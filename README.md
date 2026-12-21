@@ -247,6 +247,11 @@ relay-panel's development is backed by these LLM API relay platforms — product
 
 Interested in sponsoring? Open an [issue](https://github.com/3api-pro/relay-panel/issues).
 
+## Upstream Supply & Diagnostics
+
+- **Industry Peer / Wholesale Upstream**: Running your own `sub2api` or `new-api` relay and looking for stable Anthropic/OpenAI/Gemini upstream supply or partner pricing? See [llmapi.pro/partners](https://llmapi.pro/partners).
+- **Endpoint Diagnostics CLI**: Need to quickly test `401`/`403`/`404`/`429` errors, proxy TLS, and SSE TTFT across relay endpoints? Try [claude-code-relay-doctor](https://github.com/97wow/claude-code-relay-doctor) (zero-dependency Node.js CLI, MIT).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). The **engine adapter layer (`packages/adapter-*`) is the recommended entry point** for outside contributors — it contains no billing, upstream-routing, or credential logic, is self-contained and independently testable, and breaking it cannot touch production billing or tenant isolation. Want to bring a new engine? Follow [docs/ADAPTERS.md](docs/ADAPTERS.md).
