@@ -234,6 +234,11 @@ relay-panel 的开发由这些 LLM API 中转平台支持 —— 它们正是本
 
 有意赞助？欢迎提 [issue](https://github.com/3api-pro/relay-panel/issues)。
 
+## 上游渠道合作与接口诊断
+
+- **同行上游与批发接入**：如果你正在使用 `sub2api` / `new-api` 运营中转站，寻找稳定的 Claude / GPT / Gemini 上游渠道或同行合作价，可直接查看 [llmapi.pro 商务合作页](https://llmapi.pro/partners?lang=zh)。
+- **中转接口一键诊断 CLI**：快速排查 `401`/`403`/`404`/`429`、代理 TLS 与 SSE 流式首字延迟（TTFT），可使用零依赖开源工具 [claude-code-relay-doctor](https://github.com/97wow/claude-code-relay-doctor)。
+
 ## 贡献
 
 见 [CONTRIBUTING.md](CONTRIBUTING.md)。**引擎适配层（`packages/adapter-*`）是外部贡献首选** —— 不含计费、上游路由、凭据逻辑，自包含且可独立测试，改错也不会波及生产计费或租户隔离。想接入新引擎？照 [docs/ADAPTERS.md](docs/ADAPTERS.md) 一步步来。
