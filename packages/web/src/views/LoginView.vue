@@ -4,7 +4,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { get, post, ApiError } from '../api/client';
 import { session } from '../api/session';
-import { loginRedirect } from '../api/login-redirect';
+import { afterLogin, validPlan } from '../api/acquisition';
+import { setLocale } from '../i18n';
 import type { Me } from '../api/types';
 import Button from '../components/ui/Button.vue';
 import Field from '../components/ui/Field.vue';
@@ -15,6 +16,10 @@ import LanguageSwitcher from '../components/LanguageSwitcher.vue';
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
+if (route.query.lang === 'zh' || route.query.lang === 'en') setLocale(route.query.lang);
+function destination(me: Me) {
+  return afterLogin(me.role, route.query.redirect, validPlan(route.query.plan));
+}
 
 const email = ref('');
 const password = ref('');
@@ -24,14 +29,18 @@ const loading = ref(false);
 const error = ref('');
 
 // 演示模式：后端在 demo 模式下暴露 GET /api/demo（一键账号），据此展示"进入演示"入口
-interface DemoInfo { demo: boolean; email: string; password: string; note?: string }
+interface DemoInfo { demo: boolean }
 const demo = ref<DemoInfo | null>(null);
 // 注册模式：open/invite 时展示注册入口，closed 时保留原提示
 const signupMode = ref<'open' | 'invite' | 'closed'>('closed');
 onMounted(async () => {
   try {
     const info = await get<DemoInfo>('/api/demo', { silent: true, skipAuthRedirect: true });
-    if (info?.demo) demo.value = info;
+    if (info?.demo) {
+      demo.value = info;
+      if (route.query.demo === '1') await enterDemo();
+      return;
+    }
   } catch {
     /* 非演示环境：无此端点，忽略 */
   }
@@ -52,7 +61,7 @@ async function doLogin(em: string, pw: string): Promise<void> {
     if (result.mfaRequired && result.challenge) { challenge.value = result.challenge; return; }
     const me = result;
     session.setUser(me);
-    await router.push(loginRedirect(route.query.redirect));
+    await router.push(destination(me));
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : t('login.errorFail');
   } finally {
@@ -63,7 +72,7 @@ async function doLogin(em: string, pw: string): Promise<void> {
 async function submit(): Promise<void> {
   if (challenge.value) {
     loading.value = true; error.value = '';
-    try { const me = await post<Me>('/api/auth/mfa/login', { challenge: challenge.value, code: code.value }, { silent: true, skipAuthRedirect: true }); session.setUser(me); await router.push(loginRedirect(route.query.redirect)); }
+    try { const me = await post<Me>('/api/auth/mfa/login', { challenge: challenge.value, code: code.value }, { silent: true, skipAuthRedirect: true }); session.setUser(me); await router.push(destination(me)); }
     catch (err) { error.value = err instanceof Error ? err.message : t('login.errorFail'); }
     finally { loading.value = false; }
     return;
@@ -76,7 +85,18 @@ async function submit(): Promise<void> {
 }
 
 async function enterDemo(): Promise<void> {
-  if (demo.value) await doLogin(demo.value.email, demo.value.password);
+  if (!demo.value || loading.value) return;
+  loading.value = true;
+  error.value = '';
+  try {
+    const me = await post<Me>('/api/demo/login', undefined, { silent: true, skipAuthRedirect: true });
+    session.setUser(me);
+    await router.replace('/');
+  } catch {
+    error.value = t('login.errorFail');
+  } finally {
+    loading.value = false;
+  }
 }
 </script>
 
@@ -94,41 +114,40 @@ async function enterDemo(): Promise<void> {
         <div
           class="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] text-[19px] font-bold text-accent shadow-[inset_0_1px_0_var(--glass-highlight),var(--glass-shadow)] backdrop-blur-xl"
         >
-          r<span class="text-violet">/</span>p
+          3<span class="text-violet">A</span>
         </div>
         <p class="text-[22px] font-semibold tracking-tight">
-          relay<span class="text-accent">/</span>panel
+          3API<span class="text-accent">.PRO</span>
         </p>
         <p class="mt-1 text-xs text-muted">{{ t('login.tagline') }}</p>
       </div>
 
       <!-- 演示入口：仅演示环境显示 -->
       <div v-if="demo" class="rp-glass mb-4 space-y-3 p-5 text-center">
-        <p class="text-[13px] text-muted">{{ demo.note || t('login.demoNote') }}</p>
+        <p class="text-[13px] text-muted">{{ t('login.demoNote') }}</p>
         <Button variant="primary" block :loading="loading" @click="enterDemo">{{ t('login.demoEnter') }}</Button>
-        <p class="text-[11px] text-muted/70">
-          {{ t('login.demoCreds') }}
-          <code class="text-muted">{{ demo.email }}</code> · <code class="text-muted">{{ demo.password }}</code>
-        </p>
+        <p v-if="error" role="alert" class="text-sm text-red">{{ error }}</p>
       </div>
 
-      <form class="rp-glass space-y-4 p-6" @submit.prevent="submit">
-        <Field :label="t('login.email')">
-          <Input v-model="email" type="email" placeholder="you@example.com" autocomplete="username" autofocus />
-        </Field>
-        <Field :label="t('login.password')" :error="error">
-          <Input v-model="password" type="password" placeholder="········" autocomplete="current-password" />
-        </Field>
-        <Field v-if="challenge" :label="t('security.code')"><Input v-model="code" autocomplete="one-time-code" :placeholder="t('security.codeHint')" /></Field>
-        <Button variant="primary" type="submit" block :loading="loading">{{ t('login.submit') }}</Button>
-      </form>
+      <template v-else>
+        <form class="rp-glass space-y-4 p-6" @submit.prevent="submit">
+          <Field :label="t('login.email')">
+            <Input v-model="email" type="email" placeholder="you@example.com" autocomplete="username" autofocus />
+          </Field>
+          <Field :label="t('login.password')" :error="error">
+            <Input v-model="password" type="password" placeholder="········" autocomplete="current-password" />
+          </Field>
+          <Field v-if="challenge" :label="t('security.code')"><Input v-model="code" autocomplete="one-time-code" :placeholder="t('security.codeHint')" /></Field>
+          <Button variant="primary" type="submit" block :loading="loading">{{ t('login.submit') }}</Button>
+        </form>
 
-      <p class="mt-4 text-center text-xs"><RouterLink to="/account-recovery" class="text-accent">{{ t('security.recoveryLink') }}</RouterLink></p>
-      <p v-if="signupMode === 'closed'" class="mt-4 text-center text-[11px] text-muted/80">{{ t('login.noRegister') }}</p>
-      <p v-else class="mt-4 text-center text-[11px] text-muted/80">
-        {{ t('login.newHere') }}
-        <RouterLink to="/signup" class="text-accent hover:underline">{{ t('login.toSignup') }}</RouterLink>
-      </p>
+        <p class="mt-4 text-center text-xs"><RouterLink to="/account-recovery" class="text-accent">{{ t('security.recoveryLink') }}</RouterLink></p>
+        <p v-if="signupMode === 'closed'" class="mt-4 text-center text-[11px] text-muted/80">{{ t('login.noRegister') }}</p>
+        <p v-else class="mt-4 text-center text-[11px] text-muted/80">
+          {{ t('login.newHere') }}
+          <RouterLink to="/signup" class="text-accent hover:underline">{{ t('login.toSignup') }}</RouterLink>
+        </p>
+      </template>
     </div>
   </div>
 </template>

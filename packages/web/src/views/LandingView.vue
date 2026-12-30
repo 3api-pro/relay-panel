@@ -1,18 +1,28 @@
 <script setup lang="ts">
-/**
- * LandingView —— panel.3api.pro 登出态门面（获客漏斗）。
- *
- * 忠实移植自成品 landing-dashboard.html（已过老板 UI 红线），只做「搬进 Vue」的工程整合：
- *   · CSS 全部命名空间到 `.landing-root`（非 scoped，因为舰队表格行由 JS 动态注入，
- *     scoped 的 data 属性无法覆盖到运行时创建的节点）。类名/关键帧全部带命名空间防全局冲突。
- *   · 原生 JS 的「活舰队控制台」动画（滚动数字 / sparkline 漂移 / 批量任务循环 / 中英切换 /
- *     滚动揭示 / 顶栏阴影）搬进 onMounted，全部 setInterval / rAF / 事件监听 / IntersectionObserver /
- *     异步 sleep 循环在 onUnmounted 清理，防内存泄漏与路由切走后残留。
- *   · 保留组件自带的中英切换（不接 vue-i18n，维持成品原样最保真）；DOM 查询全部限定在组件根内。
- *   · 保留 prefers-reduced-motion 降级。
- *   · CTA 真链接：Start free→/signup，Sign in→/login（RouterLink）；Demo / GitHub→新标签外链。
- */
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+
+import { currentLocale, setLocale } from '../i18n';
+import { get } from '../api/client';
+import { track, type Plan } from '../api/acquisition';
+import type { Me } from '../api/types';
+
+const mode = ref<Me['signupMode']>();
+const zh = computed(() => currentLocale() === 'zh');
+const demoUrl = computed(() => 'https://demo.3api.pro/login?demo=1&lang=' + (zh.value ? 'zh' : 'en'));
+function cta(plan?: Plan) {
+  if (!mode.value) return zh.value ? '查看注册方式' : 'Check access';
+  if (mode.value === 'closed') return zh.value ? '加入候补' : 'Join waitlist';
+  if (mode.value === 'invite') return zh.value ? '申请邀请' : 'Request invite';
+  if (plan === 'pro' || plan === 'scale') return (zh.value ? '选择 ' : 'Choose ') + (plan === 'pro' ? 'Pro' : 'Scale');
+  return zh.value ? '免费开始' : 'Start free';
+}
+onMounted(async () => {
+  track('welcome');
+  try {
+    const cfg = await get<Pick<Me, 'signupMode'>>('/api/auth/config', { silent: true, skipAuthRedirect: true });
+    mode.value = cfg.signupMode;
+  } catch { /* Keep a neutral CTA until the signup page can recheck. */ }
+});
 
 const rootRef = ref<HTMLElement | null>(null);
 
@@ -66,11 +76,11 @@ onMounted(() => {
   const I18N: Record<Lang, Record<string, string>> = {
     en: {
       'nav.product': 'Product', 'nav.pricing': 'Pricing', 'nav.demo': 'Demo', 'nav.docs': 'Docs',
-      'nav.signin': 'Sign in', 'nav.start': 'Start free',
+      'nav.signin': 'Sign in',
       'hero.eyebrow': '— control plane for LLM relays',
       'hero.h1': 'Run every LLM relay from <em class="ser">one</em> control plane.',
-      'hero.lede': 'Spinning up a single relay is easy. Running many — different brands, domains and engine versions — means repeating deploys, upgrades, key rotations and dashboards for every instance, on every update. relay-panel does all of it once, across your whole fleet.',
-      'cta.start': 'Start free', 'cta.demo': 'Watch live demo', 'cta.star': 'Star on GitHub',
+      'hero.lede': 'Connect your Sub2API and New API sites. Monitor health, compare costs and margins, and update channels across sites in one place.',
+      'cta.demo': 'Watch live demo', 'cta.star': 'Star on GitHub',
       'trust.oss': 'Open source & self-hostable', 'trust.engine': 'Engines run unmodified', 'trust.isolate': 'Per-site data isolation',
       'con.title': 'Fleet overview', 'con.all': 'all sites',
       'con.s1': 'Active sites', 'con.s2': '24h requests', 'con.s3': '24h spend', 'con.s4': 'Gross margin',
@@ -95,13 +105,13 @@ onMounted(() => {
       'dep.self.d': 'One command on your own box. Fully open source, yours to read and extend. Data never leaves your infrastructure. Community beta.',
       'dep.self.cta': 'View on GitHub',
       'price.eyebrow': 'Pricing',
-      'price.title': 'Start free. <em class="ser">Scale</em> when you do.',
-      'price.mo': '/month', 'price.pop': 'MOST POPULAR',
+      'price.title': 'Choose a plan for your <em class="ser">sites</em>.',
+      'price.mo': '/month', 'price.pop': 'RECOMMENDED',
       'price.free.n': 'Free', 'price.free.cap': 'Manage 1 relay station',
       'price.free.1': '1 relay station', 'price.free.2': 'Batch operations & dry-run', 'price.free.3': 'Community alerts', 'price.free.4': 'Self-host anytime',
-      'price.pro.cap': 'Manage up to 5 stations', 'price.pro.cta': 'Start Pro',
+      'price.pro.cap': 'Manage up to 5 stations',
       'price.pro.1': 'Everything in Free, plus', 'price.pro.2': '5 relay stations', 'price.pro.3': 'Channel marketplace + ledger', 'price.pro.4': 'Email + webhook alerts', 'price.pro.5': 'Team workspaces',
-      'price.scale.n': 'Scale', 'price.scale.cap': 'Manage up to 20 stations', 'price.scale.cta': 'Start Scale',
+      'price.scale.n': 'Scale', 'price.scale.cap': 'Manage up to 20 stations',
       'price.scale.1': 'Everything in Pro, plus', 'price.scale.2': '20 relay stations', 'price.scale.3': 'Priority alerting', 'price.scale.4': 'Dry-run automation', 'price.scale.5': 'Priority support',
       'price.note': 'Plans cover panel management, not relay servers, hardware or upstream API usage. Self-hosting is available.',
       'final.title': 'Bring your whole relay fleet under <em class="ser">one</em> panel.',
@@ -113,13 +123,13 @@ onMounted(() => {
     },
     zh: {
       'nav.product': '产品', 'nav.pricing': '价格', 'nav.demo': '演示', 'nav.docs': '文档',
-      'nav.signin': '登录', 'nav.start': '免费开始',
+      'nav.signin': '登录',
       'hero.eyebrow': '· LLM 中转站控制平面',
-      'hero.h1': '在<em class="ser">一个</em>控制台里，运营你的整支中转站舰队。',
-      'hero.lede': '开一个中转站很容易。但同时管很多个——不同品牌、不同域名、不同引擎版本——就意味着为每个实例、每次更新，重复部署、升级、换 key 和看板。relay-panel 把这些只做一次，覆盖你的整支舰队。',
-      'cta.start': '免费开始', 'cta.demo': '观看在线 Demo', 'cta.star': '去 GitHub 点 Star',
+      'hero.h1': '用<em class="ser">一个</em>控制台，管理所有中转站。',
+      'hero.lede': '接入已有的 Sub2API 和 New API 站点，集中查看健康状态、追踪成本与毛利，批量更新渠道配置。',
+      'cta.demo': '观看在线 Demo', 'cta.star': '去 GitHub 点 Star',
       'trust.oss': '开源，可自部署', 'trust.engine': '引擎零修改运行', 'trust.isolate': '每站数据隔离',
-      'con.title': '舰队总览', 'con.all': '全部站点',
+      'con.title': '站点总览', 'con.all': '全部站点',
       'con.s1': '在线站点', 'con.s2': '24h 请求', 'con.s3': '24h 花费', 'con.s4': '毛利率',
       'con.h1': '站点', 'con.h2': '引擎', 'con.h3': '24h 流量', 'con.h4': '请求数',
       'job.name': '轮换上游 key · claude-max 分组',
@@ -127,7 +137,7 @@ onMounted(() => {
       'job.running': '正在应用到', 'job.done': '已应用到 5 / 5 个站点 · 干跑通过',
       'pain.line': '一个中转站是一个项目。<b>十个中转站是第二份全职工作</b>——同样的部署、升级、换 key 和看板，乘以每一个实例、每一次引擎更新。',
       'feat.eyebrow': '你能得到什么',
-      'feat.title': '运营一支<em class="ser">舰队</em>所需的一切，而不只是一台服务器。',
+      'feat.title': '从日常巡检到<em class="ser">批量操作</em>。',
       'f1.t': '自有服务器，统一管理', 'f1.d': '在自己的服务器部署引擎，再接入面板。硬件、引擎升级与数据始终由你掌握。',
       'f2.t': '批量操作', 'f2.d': '一次改所有站点的渠道。换 key 不用逐站点打开面板。先干跑预览 diff，确认后再执行。',
       'f3.t': '接入已有站点', 'f3.d': '5 分钟把现有的 sub2api 或 new-api 实例接入统一管理。不用迁移，不用搬数据。',
@@ -142,18 +152,18 @@ onMounted(() => {
       'dep.self.d': '在你自己的机器上一条命令搞定。完全开源，可读可改。数据永不离开你的基础设施。社区 Beta。',
       'dep.self.cta': '在 GitHub 查看',
       'price.eyebrow': '价格',
-      'price.title': '免费开始，<em class="ser">随规模</em>成长。',
-      'price.mo': '/月', 'price.pop': '最受欢迎',
+      'price.title': '按<em class="ser">站点规模</em>选择套餐。',
+      'price.mo': '/月', 'price.pop': '推荐',
       'price.free.n': '免费版', 'price.free.cap': '管理 1 个中转站',
       'price.free.1': '1 个中转站', 'price.free.2': '批量操作与干跑', 'price.free.3': '社区告警', 'price.free.4': '随时可自部署',
-      'price.pro.cap': '最多管理 5 个站点', 'price.pro.cta': '开通专业版',
+      'price.pro.cap': '最多管理 5 个站点',
       'price.pro.1': '包含免费版全部，另加', 'price.pro.2': '5 个中转站', 'price.pro.3': '渠道市场 + 分账账本', 'price.pro.4': '邮件 + webhook 告警', 'price.pro.5': '团队工作区',
-      'price.scale.n': '规模版', 'price.scale.cap': '最多管理 20 个站点', 'price.scale.cta': '开通规模版',
+      'price.scale.n': '规模版', 'price.scale.cap': '最多管理 20 个站点',
       'price.scale.1': '包含专业版全部，另加', 'price.scale.2': '20 个中转站', 'price.scale.3': '优先告警', 'price.scale.4': '干跑自动化', 'price.scale.5': '优先支持',
       'price.note': '套餐提供面板管理服务，不包含服务器、硬件和上游 API 用量。也可自行部署面板。',
-      'final.title': '把你的整支中转站舰队，收进<em class="ser">一个</em>面板。',
+      'final.title': '在<em class="ser">一个</em>面板里管理所有中转站。',
       'final.self': '或者自己跑 — <a href="https://github.com/3api-pro/relay-panel" target="_blank" rel="noopener">docker compose up →</a>',
-      'foot.tag': '面向 LLM 中转站舰队的控制平面。开源 Beta。',
+      'foot.tag': '多站点 AI API 运营管理平台。开源 Beta。',
       'foot.product': '产品', 'foot.overview': '总览', 'foot.demo': '在线演示', 'foot.changelog': '更新日志',
       'foot.resources': '资源', 'foot.docs': '文档', 'foot.selfhost': '自部署指南', 'foot.status': '状态',
       'foot.company': '公司', 'foot.contact': '联系我们', 'foot.rights': '开源 Beta · 随时可自部署',
@@ -184,7 +194,7 @@ onMounted(() => {
   root.querySelectorAll<HTMLElement>('[data-setlang]').forEach((b) => {
     const fn: EventListener = () => {
       const l = b.getAttribute('data-setlang');
-      if (l === 'en' || l === 'zh') applyLang(l);
+      if (l === 'en' || l === 'zh') { setLocale(l); applyLang(l); }
     };
     b.addEventListener('click', fn);
     langHandlers.push({ el: b, fn });
@@ -400,7 +410,7 @@ onMounted(() => {
   }
 
   /* ========================================================== BOOT ========================================================== */
-  applyLang('en');
+  applyLang(zh.value ? 'zh' : 'en');
 
   if (!reduce) {
     rafId = requestAnimationFrame(frame);
@@ -471,17 +481,17 @@ onUnmounted(() => {
     <!-- ============================== NAV ============================== -->
     <header class="nav" id="nav">
       <div class="wrap nav-in">
-        <a class="brand" href="#top" aria-label="relay-panel">
+        <a class="brand" href="#top" aria-label="3API.PRO">
           <span class="mark">
             <!-- lucide: layers -->
             <svg class="icon" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="M2 12.5l8.58 3.91a2 2 0 0 0 1.66 0L21 12.5"/><path d="M2 17l8.58 3.91a2 2 0 0 0 1.66 0L21 17"/></svg>
           </span>
-          relay-panel
+          3API.PRO
         </a>
         <nav class="nav-links">
           <a href="#features" data-i18n="nav.product">Product</a>
           <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
-          <a href="https://demo.3api.pro" target="_blank" rel="noopener" data-i18n="nav.demo">Demo</a>
+          <a :href="demoUrl" @click="track('demo_click')" target="_blank" rel="noopener" data-i18n="nav.demo">Demo</a>
           <a href="https://github.com/3api-pro/relay-panel" target="_blank" rel="noopener" data-i18n="nav.docs">Docs</a>
         </nav>
         <div class="nav-right">
@@ -490,7 +500,7 @@ onUnmounted(() => {
             <button data-setlang="zh" aria-pressed="false">中</button>
           </div>
           <RouterLink class="btn btn-ghost btn-sm" to="/login" data-i18n="nav.signin">Sign in</RouterLink>
-          <RouterLink class="btn btn-primary btn-sm" to="/signup" data-i18n="nav.start">Start free</RouterLink>
+          <RouterLink class="btn btn-primary btn-sm" to="/signup">{{ cta() }}</RouterLink>
         </div>
       </div>
     </header>
@@ -501,15 +511,15 @@ onUnmounted(() => {
         <div class="wrap hero-grid">
           <!-- LEFT: copy -->
           <div class="hero-copy">
-            <div class="eyebrow rise" style="--d:.02s"><b>relay-panel</b> <span data-i18n="hero.eyebrow">— control plane for LLM relays</span></div>
+            <div class="eyebrow rise" style="--d:.02s"><b>3API.PRO</b> <span data-i18n="hero.eyebrow">— control plane for LLM relays</span></div>
             <h1 class="rise" style="--d:.09s" data-i18n-html="hero.h1">Run every LLM relay from <em class="ser">one</em> control plane.</h1>
-            <p class="lede rise" style="--d:.17s" data-i18n="hero.lede">Spinning up a single relay is easy. Running many — different brands, domains and engine versions — means repeating deploys, upgrades, key rotations and dashboards for every instance, on every update. relay-panel does all of it once, across your whole fleet.</p>
+            <p class="lede rise" style="--d:.17s" data-i18n="hero.lede">Connect your Sub2API and New API sites. Monitor health, compare costs and margins, and update channels across sites in one place.</p>
             <div class="hero-cta rise" style="--d:.25s">
               <RouterLink class="btn btn-primary" to="/signup">
-                <span data-i18n="cta.start">Start free</span>
+                <span>{{ cta() }}</span>
                 <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
               </RouterLink>
-              <a class="btn btn-ghost" href="https://demo.3api.pro" target="_blank" rel="noopener">
+              <a class="btn btn-ghost" :href="demoUrl" @click="track('demo_click')" target="_blank" rel="noopener">
                 <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
                 <span data-i18n="cta.demo">Watch live demo</span>
               </a>
@@ -532,8 +542,7 @@ onUnmounted(() => {
               <span class="mark"><svg class="icon" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="M2 12.5l8.58 3.91a2 2 0 0 0 1.66 0L21 12.5"/><path d="M2 17l8.58 3.91a2 2 0 0 0 1.66 0L21 17"/></svg></span>
               <span class="con-title" data-i18n="con.title">Fleet overview</span>
               <span class="con-crumb">/ <span data-i18n="con.all">all sites</span></span>
-              <span class="tag">PROD</span>
-              <span class="live"><span class="dot"></span>LIVE</span>
+              <span class="tag">{{ zh ? '模拟数据' : 'SAMPLE DATA' }}</span>
               <span class="updated" id="con-updated">updated just now</span>
             </div>
 
@@ -632,7 +641,7 @@ onUnmounted(() => {
                 <span class="pill" data-i18n="dep.host.pill">MANAGED</span>
               </div>
               <p data-i18n="dep.host.d">We host the management panel. Connect your own relay stations with a self-serve subscription. Servers, engine upgrades and backups remain under your control.</p>
-              <RouterLink class="btn btn-primary" to="/signup"><span data-i18n="cta.start">Start free</span><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></RouterLink>
+              <RouterLink class="btn btn-primary" to="/signup"><span>{{ cta() }}</span><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></RouterLink>
             </div>
             <div class="dcard">
               <div class="dhead">
@@ -653,7 +662,7 @@ onUnmounted(() => {
         <div class="wrap">
           <div class="sec-head reveal">
             <div class="eyebrow" data-i18n="price.eyebrow">Pricing</div>
-            <h2 data-i18n-html="price.title">Start free. <em class="ser">Scale</em> when you do.</h2>
+            <h2 data-i18n-html="price.title">Choose a plan for your <em class="ser">sites</em>.</h2>
           </div>
           <div class="pgrid reveal">
             <!-- Free -->
@@ -661,7 +670,7 @@ onUnmounted(() => {
               <div class="pname" data-i18n="price.free.n">Free</div>
               <div class="price"><span class="amt">¥0</span></div>
               <div class="pcap" data-i18n="price.free.cap">Manage 1 relay station</div>
-              <RouterLink class="btn btn-ghost" to="/signup" data-i18n="cta.start">Start free</RouterLink>
+              <RouterLink class="btn btn-ghost" to="/signup?plan=free" @click="track('choose_free')">{{ cta('free') }}</RouterLink>
               <ul class="plist">
                 <li><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="price.free.1">1 relay station</span></li>
                 <li><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="price.free.2">Batch operations &amp; dry-run</span></li>
@@ -671,10 +680,10 @@ onUnmounted(() => {
             </div>
             <!-- Pro -->
             <div class="pcard pop">
-              <div class="pname">Pro<span class="badge-pop" data-i18n="price.pop">MOST POPULAR</span></div>
+              <div class="pname">Pro<span class="badge-pop" data-i18n="price.pop">RECOMMENDED</span></div>
               <div class="price"><span class="amt">¥29</span><span class="per" data-i18n="price.mo">/month</span></div>
               <div class="pcap" data-i18n="price.pro.cap">Manage up to 5 stations</div>
-              <RouterLink class="btn btn-primary" to="/signup" data-i18n="price.pro.cta">Start Pro</RouterLink>
+              <RouterLink class="btn btn-primary" to="/signup?plan=pro" @click="track('choose_pro')">{{ cta('pro') }}</RouterLink>
               <ul class="plist">
                 <li><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="price.pro.1">Everything in Free, plus</span></li>
                 <li><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="price.pro.2">5 relay stations</span></li>
@@ -688,7 +697,7 @@ onUnmounted(() => {
               <div class="pname" data-i18n="price.scale.n">Scale</div>
               <div class="price"><span class="amt">¥99</span><span class="per" data-i18n="price.mo">/month</span></div>
               <div class="pcap" data-i18n="price.scale.cap">Manage up to 20 stations</div>
-              <RouterLink class="btn btn-ghost" to="/signup" data-i18n="price.scale.cta">Start Scale</RouterLink>
+              <RouterLink class="btn btn-ghost" to="/signup?plan=scale" @click="track('choose_scale')">{{ cta('scale') }}</RouterLink>
               <ul class="plist">
                 <li><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="price.scale.1">Everything in Pro, plus</span></li>
                 <li><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="price.scale.2">20 relay stations</span></li>
@@ -708,8 +717,8 @@ onUnmounted(() => {
           <div class="cta-box reveal">
             <h2 data-i18n-html="final.title">Bring your whole relay fleet under <em class="ser">one</em> panel.</h2>
             <div class="row">
-              <RouterLink class="btn btn-primary" to="/signup"><span data-i18n="cta.start">Start free</span><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></RouterLink>
-              <a class="btn btn-ghost" href="https://demo.3api.pro" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span data-i18n="cta.demo">Watch live demo</span></a>
+              <RouterLink class="btn btn-primary" to="/signup"><span>{{ cta() }}</span><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></RouterLink>
+              <a class="btn btn-ghost" :href="demoUrl" @click="track('demo_click')" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span data-i18n="cta.demo">Watch live demo</span></a>
             </div>
             <span class="self" data-i18n-html="final.self">or run it yourself — <a href="https://github.com/3api-pro/relay-panel" target="_blank" rel="noopener">docker compose up →</a></span>
           </div>
@@ -722,32 +731,34 @@ onUnmounted(() => {
       <div class="wrap">
         <div class="fgrid2">
           <div class="fcol fbrand">
-            <a class="brand" href="#top"><span class="mark"><svg class="icon" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="M2 12.5l8.58 3.91a2 2 0 0 0 1.66 0L21 12.5"/><path d="M2 17l8.58 3.91a2 2 0 0 0 1.66 0L21 17"/></svg></span>relay-panel</a>
+            <a class="brand" href="#top"><span class="mark"><svg class="icon" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="M2 12.5l8.58 3.91a2 2 0 0 0 1.66 0L21 12.5"/><path d="M2 17l8.58 3.91a2 2 0 0 0 1.66 0L21 17"/></svg></span>3API.PRO</a>
             <p data-i18n="foot.tag">The control plane for LLM relay fleets. Open-source beta.</p>
           </div>
           <div class="fcol">
             <h4 data-i18n="foot.product">Product</h4>
             <a href="#features" data-i18n="foot.overview">Overview</a>
             <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
-            <a href="https://demo.3api.pro" target="_blank" rel="noopener" data-i18n="foot.demo">Live demo</a>
+            <a :href="demoUrl" @click="track('demo_click')" target="_blank" rel="noopener" data-i18n="foot.demo">Live demo</a>
             <a href="https://github.com/3api-pro/relay-panel/releases" target="_blank" rel="noopener" data-i18n="foot.changelog">Changelog</a>
           </div>
           <div class="fcol">
             <h4 data-i18n="foot.resources">Resources</h4>
             <a href="https://github.com/3api-pro/relay-panel" target="_blank" rel="noopener" data-i18n="foot.docs">Docs</a>
             <a href="https://github.com/3api-pro/relay-panel" target="_blank" rel="noopener">GitHub</a>
-            <a href="https://github.com/3api-pro/relay-panel#self-host" target="_blank" rel="noopener" data-i18n="foot.selfhost">Self-host guide</a>
-            <a href="https://demo.3api.pro" target="_blank" rel="noopener" data-i18n="foot.status">Status</a>
+            <a href="https://github.com/3api-pro/relay-panel/blob/main/docs/SELF-HOST.md" target="_blank" rel="noopener" data-i18n="foot.selfhost">Self-host guide</a>
+            <a href="/status" data-i18n="foot.status">Status</a>
           </div>
           <div class="fcol">
             <h4 data-i18n="foot.company">Company</h4>
-            <RouterLink to="/signup" data-i18n="nav.start">Start free</RouterLink>
+            <RouterLink to="/signup">{{ cta() }}</RouterLink>
             <RouterLink to="/login" data-i18n="nav.signin">Sign in</RouterLink>
+            <RouterLink to="/privacy">{{ zh ? '数据与隐私' : 'Data and privacy' }}</RouterLink>
+            <RouterLink to="/service-scope">{{ zh ? '服务与订阅说明' : 'Service and billing' }}</RouterLink>
             <a href="mailto:support@3api.pro" data-i18n="foot.contact">Contact</a>
           </div>
         </div>
         <div class="fbot">
-          <span>© 2026 relay-panel</span>
+          <span>© 2026 3API.PRO</span>
           <span data-i18n="foot.rights">Open-source beta · self-host anytime</span>
           <div class="lang" role="group" aria-label="Language">
             <button data-setlang="en" aria-pressed="true">EN</button>
@@ -1367,4 +1378,10 @@ onUnmounted(() => {
   .landing-root .hero { padding: 52px 0 68px; }
   .landing-root .hero-copy { max-width: none; }
 }
+@media (max-width: 520px) {
+  .landing-root .nav-in, .landing-root .nav-right { gap: 6px; }
+  .landing-root .nav-right .btn-primary { padding: 0 8px; font-size: 12px; }
+  .landing-root .brand { font-size: 16px; }
+}
+@media (max-width: 390px) { .landing-root .nav-in .mark { display: none; } }
 </style>

@@ -8,7 +8,7 @@ const { t } = useI18n();
 const route = useRoute();
 const fragment = new URLSearchParams(location.hash.slice(1));
 const token = ref(fragment.get('reset') ?? fragment.get('verify') ?? '');
-const purpose = ref(fragment.has('verify') ? 'verify' : 'reset');
+const purpose = ref(fragment.has('verify') || (!token.value && route.query.sent === '1') ? 'verify' : 'reset');
 // Remove token from history once captured; never put it into a query parameter.
 if (token.value) history.replaceState(history.state, '', location.pathname);
 const email = ref(''), password = ref(''), confirm = ref(''), code = ref('');

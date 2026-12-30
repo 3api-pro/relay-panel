@@ -36,7 +36,8 @@ import VersionBadge from '../components/VersionBadge.vue';
  * 导航文案走 i18n t('nav.*')。
  */
 const route = useRoute();
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const publicDemo = location.hostname === 'demo.3api.pro';
 
 provide('canWrite', session.canWrite);
 
@@ -142,7 +143,7 @@ async function onLogout(): Promise<void> {
       @keydown="onRailKeydown"
     >
       <div class="flex h-16 shrink-0 items-center justify-between px-5">
-        <RouterLink to="/" class="text-[16px] font-semibold tracking-tight">relay<span class="text-accent">/</span>panel</RouterLink>
+        <RouterLink to="/" class="text-[16px] font-semibold tracking-tight">3API<span class="text-accent">.PRO</span></RouterLink>
         <button class="rounded-lg p-2 text-muted lg:hidden" :aria-label="t('nav.closeMenu')" @click="closeMenu()"><X :size="18" /></button>
       </div>
       <div class="mx-3 mb-2 flex items-center gap-2.5 rounded-xl border border-[var(--glass-border)] bg-panel-2/50 px-3 py-2.5">
@@ -226,6 +227,10 @@ async function onLogout(): Promise<void> {
       </header>
 
       <main id="main-content" tabindex="-1" class="min-w-0 flex-1 px-4 py-5 outline-none sm:px-6">
+        <div v-if="publicDemo" class="mb-4 flex flex-wrap justify-between gap-2 rounded-xl bg-accent/10 px-4 py-3 text-sm">
+          <span>{{ locale === 'zh' ? '只读演示 · 数据均为模拟，请勿填写真实信息。' : 'Read-only demo · Sample data only. Do not enter real information.' }}</span>
+          <a class="font-medium text-accent underline" :href="'https://panel.3api.pro/signup?lang=' + locale">{{ locale === 'zh' ? '查看注册方式' : 'Check registration' }}</a>
+        </div>
         <RouterView v-slot="{ Component: ViewComponent }">
           <component :is="ViewComponent" :key="route.path" class="rp-page" />
         </RouterView>

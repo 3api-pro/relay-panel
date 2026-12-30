@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch, type ComputedRef } from 'vue';
+import { useRoute } from 'vue-router';
+import { track, validPlan } from '../api/acquisition';
 import { useI18n } from 'vue-i18n';
 import QRCode from 'qrcode';
 import { AlertTriangle, Check, CreditCard, ExternalLink, Plus, QrCode, Wallet } from 'lucide-vue-next';
@@ -100,7 +102,9 @@ interface ProviderView {
   configKeys: string[];
 }
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const route = useRoute();
+const requested = computed(() => validPlan(route.query.plan));
 const canWrite = inject<ComputedRef<boolean>>('canWrite');
 const isRoot = session.isRoot;
 
@@ -154,7 +158,10 @@ async function refresh(initial = false): Promise<void> {
   }
 }
 
-onMounted(() => void refresh(true));
+onMounted(() => {
+  if (requested.value && selfServe.value) track('billing_view');
+  void refresh(true);
+});
 
 // ---- 格式化 ----
 function toMs(iso: string): number {
@@ -734,13 +741,16 @@ async function doCancel(): Promise<void> {
           v-for="p in plans"
           :key="p.key"
           class="rp-panel flex flex-col p-4"
-          :class="isCurrentPlan(p.key) ? 'border-accent/50 shadow-[0_0_0_1px_rgb(109_139_255/0.25)]' : ''"
+          :class="(isCurrentPlan(p.key) || (selfServe && requested === p.key)) ? 'border-accent/50 shadow-[0_0_0_1px_rgb(109_139_255/0.25)]' : ''"
         >
           <div class="flex items-start justify-between gap-2">
             <h3 class="truncate text-sm font-semibold">{{ p.title }}</h3>
             <Badge v-if="isCurrentPlan(p.key)" tone="accent" size="sm">{{ t('billing.current') }}</Badge>
           </div>
 
+          <p v-if="selfServe && requested === p.key" class="mt-2 text-xs font-medium text-accent">
+            {{ locale === 'zh' ? '官网所选套餐 · 请核对价格和权益' : 'Your selection · Review pricing and benefits' }}
+          </p>
           <p class="mt-2 flex items-baseline gap-1">
             <span class="tnum text-2xl font-semibold tracking-tight">{{ priceText(p.priceMonthly) }}</span>
           </p>

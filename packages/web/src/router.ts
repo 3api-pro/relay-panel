@@ -27,6 +27,9 @@ const routes: RouteRecordRaw[] = [
   { path: '/login', component: LoginView, meta: { title: '登录', public: true } },
   { path: '/signup', component: () => import('./views/SignupView.vue'), meta: { title: '注册', public: true } },
   // 登出态门面（获客漏斗落地页）：裸首页未登录时由守卫重定向到此
+  { path: '/privacy', component: () => import('./views/InfoView.vue'), meta: { public: true } },
+  { path: '/service-scope', component: () => import('./views/InfoView.vue'), meta: { public: true } },
+  { path: '/status', component: () => import('./views/StatusView.vue'), meta: { public: true } },
   { path: '/welcome', component: () => import('./views/LandingView.vue'), meta: { title: '', public: true } },
   // 组件厨房：仅 dev 构建注册
   ...(import.meta.env.DEV
@@ -110,7 +113,9 @@ router.beforeEach(async (to) => {
   const me = await session.ensureLoaded();
   if (!me) {
     // 裸首页未登录 → 落地页（获客门面，不带 redirect）；其它深链 → 登录页带回跳地址
-    if (to.path === '/') return { path: '/welcome' };
+    if (to.path === '/') return location.hostname === 'demo.3api.pro'
+      ? { path: '/login', query: { demo: '1' } }
+      : { path: '/welcome' };
     return { path: '/login', query: { redirect: to.fullPath } };
   }
   if (!canVisit(me.role, to.path)) return { path: '/', replace: true };
@@ -121,5 +126,5 @@ router.beforeEach(async (to) => {
 
 router.afterEach((to) => {
   const title = typeof to.meta.title === 'string' ? to.meta.title : '';
-  document.title = title ? `${title} · relay-panel` : 'relay-panel';
+  document.title = title ? `${title} · 3API.PRO` : '3API.PRO';
 });

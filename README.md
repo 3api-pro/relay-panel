@@ -9,9 +9,9 @@ Connect, manage, and monitor any number of self-hosted [sub2api](https://github.
 [![License: MIT](https://img.shields.io/badge/License-MIT-3d5afe.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.12-43d17f.svg)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg)](https://www.typescriptlang.org/)
-[![Live demo](https://img.shields.io/badge/live%20demo-demo.3api.pro-6d8bff.svg)](https://demo.3api.pro)
+[![Live demo](https://img.shields.io/badge/live%20demo-demo.3api.pro-6d8bff.svg)](https://demo.3api.pro/login?demo=1)
 
-**English** · [简体中文](README.zh-CN.md) — [**Live demo →**](https://demo.3api.pro)
+**English** · [简体中文](README.zh-CN.md) — [**Live demo →**](https://demo.3api.pro/login?demo=1)
 
 <br/>
 
@@ -137,7 +137,7 @@ Includes scoped evidence exports, eight case workflows with checklists and progr
 
 ## Screenshots
 
-> Try it live at **[demo.3api.pro](https://demo.3api.pro)** — read-only demo, sample data, resets periodically.
+> Try it live at **[demo.3api.pro](https://demo.3api.pro/login?demo=1)** — read-only demo, sample data, resets periodically.
 
 <table>
 <tr>
@@ -165,7 +165,7 @@ Includes scoped evidence exports, eight case workflows with checklists and progr
 | You manage | Your relay servers, engines and backups | The panel + your relay servers |
 | Best for | Ship fast, connect existing stations, pay as you grow | Full control, air-gapped, or your own SaaS |
 
-- **Try before anything** → [demo.3api.pro](https://demo.3api.pro) (read-only, sample data).
+- **Try before anything** → [demo.3api.pro](https://demo.3api.pro/login?demo=1) (read-only, sample data).
 - **Hosted panel**: connect your own Sub2API / New API instances. Plans cover management and site quotas; they do not include hardware, upstream usage, engine hosting or engine backups.
 - **Self-hosted**: one command brings up the full stack; the [self-host guide](docs/SELF-HOST.md) covers reverse proxy, backups, and metering.
 

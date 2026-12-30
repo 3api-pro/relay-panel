@@ -9,9 +9,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-3d5afe.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.12-43d17f.svg)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg)](https://www.typescriptlang.org/)
-[![在线演示](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-demo.3api.pro-6d8bff.svg)](https://demo.3api.pro)
+[![在线演示](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-demo.3api.pro-6d8bff.svg)](https://demo.3api.pro/login?demo=1)
 
-[English](README.md) · **简体中文** — [**在线演示 →**](https://demo.3api.pro)
+[English](README.md) · **简体中文** — [**在线演示 →**](https://demo.3api.pro/login?demo=1)
 
 <br/>
 
@@ -137,7 +137,7 @@ relay-panel 把这些收敛成一个控制面：
 
 ## 截图
 
-> 在线体验 **[demo.3api.pro](https://demo.3api.pro)** —— 只读演示、示例数据、定期重置。
+> 在线体验 **[demo.3api.pro](https://demo.3api.pro/login?demo=1)** —— 只读演示、示例数据、定期重置。
 
 <table>
 <tr>
