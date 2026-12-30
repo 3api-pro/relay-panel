@@ -132,6 +132,8 @@ export interface Config {
   updateManaged: boolean;
   /** RP_DEMO==='1' 时进入演示模式：纯罐装数据、不连生产、不起容器、公开一键登录（见 src/demo/*） */
   demo: boolean;
+  /** Set false only in isolated lifecycle simulations. */
+  demoReadOnly?: boolean;
 }
 
 const envSchema = z.object({

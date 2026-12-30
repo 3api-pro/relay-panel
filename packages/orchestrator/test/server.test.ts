@@ -279,3 +279,14 @@ describe('静态托管与 404 回落', () => {
     }
   });
 });
+
+it('counts only allowed anonymous events and rejects forged completion or extra data', async () => {
+  const send = (payload: Record<string, string>) =>
+    ts.app.inject({ method: 'POST', url: '/api/public/events', payload });
+  expect((await send({ event: 'welcome' })).statusCode).toBe(204);
+  expect((await send({ event: 'signup_success' })).statusCode).toBe(400);
+  expect((await send({ event: 'welcome', email: 'private@example.test' })).statusCode).toBe(400);
+  const response = await ts.app.inject({ method: 'GET', url: '/metrics', cookies: { rp_session: rootCookie } });
+  expect(response.body).toContain('rp_acquisition_total{event="welcome"} 1');
+  expect(response.body).not.toContain('private@example.test');
+});

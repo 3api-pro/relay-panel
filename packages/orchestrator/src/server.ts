@@ -120,7 +120,7 @@ export interface BuildServerOptions {
 }
 
 /** 免认证的 API 路径（其余 /api/* 一律要求合法 session） */
-const PUBLIC_API_PATHS = new Set(['/api/auth/login', '/api/auth/signup', '/api/auth/config', '/api/auth/recovery/request', '/api/auth/recovery/complete', '/api/auth/mfa/login']);
+const PUBLIC_API_PATHS = new Set(['/api/public/events', '/api/auth/login', '/api/auth/signup', '/api/auth/config', '/api/auth/recovery/request', '/api/auth/recovery/complete', '/api/auth/mfa/login']);
 
 const WEB_NOT_BUILT_HTML = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>relay-panel</title></head>
@@ -206,6 +206,12 @@ export async function buildServer(deps: ServerDeps, opts: BuildServerOptions = {
     const isApi = path.startsWith('/api/');
     // 非 /api 的静态路径放行；/metrics 也在此解析 session（Bearer 判定在 handler 内）
     if (!isApi && path !== '/metrics') return;
+    // A public demo is shared. Only session operations and anonymous counters may write.
+    if (config.demo && config.demoReadOnly !== false && isApi &&
+        !['GET', 'HEAD'].includes(req.method) &&
+        !['/api/demo/login', '/api/auth/login', '/api/auth/logout', '/api/public/events'].includes(path)) {
+      return reply.code(403).send({ error: 'Read-only demo / 只读演示' });
+    }
     if (isApi && PUBLIC_API_PATHS.has(path)) return;
     // 演示模式：/api/demo* 公开免认证（仅当 config.demo，非 demo 行为完全不变）
     if (isApi && config.demo && (path === '/api/demo' || path.startsWith('/api/demo/'))) return;

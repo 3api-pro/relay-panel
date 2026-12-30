@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { SlidingWindowLimiter } from './auth/ratelimit.js';
 import { eq, sql } from 'drizzle-orm';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
@@ -61,6 +63,27 @@ function lines(name: string, help: string, rows: { labels: Record<string, string
 export function registerMetricsRoutes(app: FastifyInstance, deps: MetricsRoutesDeps): void {
   const { config, db } = deps;
 
+  // Fixed labels only, no URLs, credentials or visitor IDs. Scrape before restart.
+  const event = z.enum(['welcome', 'demo_click', 'invite_click', 'signup_view', 'billing_view',
+    'choose_free', 'choose_pro', 'choose_scale']);
+  const input = z.object({ event }).strict();
+  const counts = new Map<string, number>();
+  const increment = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+  const limits = new SlidingWindowLimiter();
+  app.post('/api/public/events', { bodyLimit: 128 }, async (req, reply) => {
+    const parsed = input.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send();
+    if (limits.tooMany(req.ip, 60000, 300)) return reply.code(429).send();
+    limits.record(req.ip);
+    increment(parsed.data.event);
+    return reply.code(204).send();
+  });
+  app.addHook('onResponse', async (req, reply) => {
+    if (req.method !== 'POST' || reply.statusCode < 200 || reply.statusCode >= 300) return;
+    if (req.routeOptions.url === '/api/auth/signup') increment('signup_success');
+    if (req.routeOptions.url === '/api/demo/login') increment('demo_success');
+  });
+
   app.get('/metrics', async (req, reply) => {
     const bearerOk = config.metricsToken !== undefined && tokenMatches(req.headers.authorization, config.metricsToken);
     // 全局指标含全租户 slug/24h 成本/计数，operator 会话读到会破坏 canAccessSite 隔离——
@@ -110,6 +133,10 @@ export function registerMetricsRoutes(app: FastifyInstance, deps: MetricsRoutesD
         'Open alerts by severity',
         alertRows.map((r) => ({ labels: { severity: r.severity }, value: r.n })),
       ),
+      '# HELP rp_acquisition_total Anonymous entry events and successful requests since process start',
+      '# TYPE rp_acquisition_total counter',
+      ...[...event.options, 'signup_success', 'demo_success'].map(key =>
+        `rp_acquisition_total{event="${key}"} ${counts.get(key) ?? 0}`),
       lines('rp_site_up', 'Site reachability from latest snapshot (1=up)', upRows),
       lines('rp_usage24h_cost', 'Site 24h usage cost from latest snapshot', costRows),
     ].join('\n');

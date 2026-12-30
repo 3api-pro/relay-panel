@@ -41,7 +41,7 @@ beforeAll(async () => {
   clearSiteCaches();
   db = await makeDb('pglite:memory');
   await runMigrations(db);
-  const config = makeTestConfig({ demo: true });
+  const config = makeTestConfig({ demo: true, demoReadOnly: false });
   await seedDemo(db);
 
   jobs = new JobEngine(db);
