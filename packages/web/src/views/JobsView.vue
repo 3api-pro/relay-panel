@@ -5,7 +5,8 @@ import { ListChecks, RefreshCw } from 'lucide-vue-next';
 import { get, post } from '../api/client';
 import { session } from '../api/session';
 import type { JobResponse, JobsResponse, JobView } from '../api/types';
-import { Badge, Button, Drawer, EmptyState, StatusDot, Table, Field, Select } from '../components/ui';
+import { filterJobs } from './job-search';
+import { Input, Badge, Button, Drawer, EmptyState, StatusDot, Table, Field, Select } from '../components/ui';
 import type { TableColumn } from '../components/ui';
 
 /**
@@ -136,8 +137,9 @@ function stepTextClass(status: string): string {
 }
 
 // ---- Table 行桥接（Table 行类型为 Record<string, unknown>）----
+const search = ref('');
 const tableRows = computed<Record<string, unknown>[]>(
-  () => jobs.value as unknown as Record<string, unknown>[],
+  () => filterJobs(jobs.value, search.value, jobKindText) as unknown as Record<string, unknown>[],
 );
 function asJob(row: Record<string, unknown>): JobView {
   return row as unknown as JobView;
@@ -170,7 +172,7 @@ function scheduleListPoll(): void {
   const delay = hasActiveJobs.value ? 5_000 : 30_000;
   listTimer = window.setTimeout(() => {
     void (async () => {
-      if(!expanded.value)await refreshList();
+      if (!expanded.value && !loading.value) await refreshList();
       if (alive) scheduleListPoll();
     })();
   }, delay);
@@ -328,7 +330,7 @@ onBeforeUnmount(() => {
           <h1 class="text-[15px] font-semibold leading-tight">{{ t('jobs.title') }}</h1>
           <p class="mt-0.5 text-xs text-muted">
             {{ t('jobs.subtitle') }}
-            <span v-if="hasActiveJobs" class="ml-1 inline-flex items-center">
+            <span v-if="hasActiveJobs && !expanded" class="ml-1 inline-flex items-center">
               <StatusDot tone="accent" pulse :label="t('jobs.activePolling')" />
             </span>
           </p>
@@ -341,7 +343,15 @@ onBeforeUnmount(() => {
     </header>
 
     <!-- 列表 -->
-    <div class="flex flex-wrap items-end gap-3"><Field :label="l('任务状态','Job status')"><Select v-model="statusFilter" :options="[{value:'',label:l('全部','All')},{value:'uncertain',label:l('结果待复核','Needs review')},{value:'queued',label:l('排队中','Queued')},{value:'running',label:l('运行中','Running')},{value:'failed',label:l('失败','Failed')},{value:'resolved',label:l('已人工复核','Manually reviewed')},{value:'succeeded',label:l('已成功','Succeeded')},{value:'cancelled',label:l('已取消','Cancelled')}]" /></Field><Button v-if="hasMore" :disabled="loading" @click="olderJobs">{{ l('加载更早任务','Load older jobs') }}</Button><p v-if="expanded" class="text-xs text-muted">{{ l('查看历史时暂停列表自动刷新；点击刷新返回最新记录。','List refresh pauses while browsing history. Refresh to return to current records.') }}</p></div>
+    <div class="flex flex-wrap items-end gap-3"><Field :label="l('任务状态','Job status')"><Select v-model="statusFilter" :options="[{value:'',label:l('全部','All')},{value:'uncertain',label:l('结果待复核','Needs review')},{value:'queued',label:l('排队中','Queued')},{value:'running',label:l('运行中','Running')},{value:'failed',label:l('失败','Failed')},{value:'resolved',label:l('已人工复核','Manually reviewed')},{value:'succeeded',label:l('已成功','Succeeded')},{value:'cancelled',label:l('已取消','Cancelled')}]" /></Field>
+      <Field class="min-w-0 grow" :label="l('搜索已加载任务', 'Search loaded jobs')">
+        <Input v-model="search" :placeholder="l('#编号、站点、操作人或任务类型', '#ID, site, creator or job type')" @keydown.esc="search = ''" />
+      </Field>
+      <span role="status" class="py-2 text-xs tabular-nums text-muted">
+        {{ tableRows.length }} / {{ jobs.length }} {{ l('条已加载', 'loaded') }}
+      </span>
+      <Button v-if="search" variant="outline" @click="search = ''">{{ l('清空搜索', 'Clear search') }}</Button>
+      <Button v-if="hasMore" :disabled="loading" @click="olderJobs">{{ l('加载更早任务','Load older jobs') }}</Button><p v-if="expanded" class="text-xs text-muted">{{ l('查看历史时暂停列表自动刷新；点击刷新返回最新记录。','List refresh pauses while browsing history. Refresh to return to current records.') }}</p></div>
     <p v-if="loadError && jobs.length > 0" role="alert" class="text-sm text-red">{{ loadError }}</p>
     <div v-if="loadError && jobs.length === 0" class="rp-panel p-8">
       <EmptyState :title="t('jobs.loadFailed')" :description="loadError">
@@ -355,11 +365,12 @@ onBeforeUnmount(() => {
         :rows="tableRows"
         row-key="id"
         :loading="loading"
-        :empty="t('jobs.emptyList')"
+        :empty="search.trim() ? l('已加载的任务中没有匹配项', 'No matches in loaded jobs') : t('jobs.emptyList')"
         clickable
         @row-click="openDrawer"
       >
         <template #cell-kind="{ row }">
+          <div class="mb-1 font-mono text-xs text-muted">#{{ asJob(row).id }}</div>
           <Badge tone="muted" size="sm">{{ jobKindText(asJob(row).kind) }}</Badge>
         </template>
         <template #cell-status="{ row }">
