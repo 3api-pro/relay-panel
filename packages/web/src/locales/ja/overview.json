@@ -1,4 +1,11 @@
 {
+  "dashboard": "運営ダッシュボード",
+  "ranking": "サイト別粗利益順位",
+  "change": "前期比コスト変化",
+  "comparable": "比較可能なサイト {n} 件",
+  "attention": "要確認サイト",
+  "loss": "赤字",
+  "missing": "コスト不明",
   "coverage": "集計対象サイト · {n}/{total}",
   "alertsUnavailable": "アラートを取得できません",
   "statSites": "サイト総数",

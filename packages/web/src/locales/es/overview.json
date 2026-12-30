@@ -1,4 +1,11 @@
 {
+  "dashboard": "Panel de operaciones",
+  "ranking": "Beneficio bruto por sitio",
+  "change": "Coste frente al periodo anterior",
+  "comparable": "{n} sitios comparables",
+  "attention": "Sitios a revisar",
+  "loss": "Pérdida",
+  "missing": "Sin coste disponible",
   "coverage": "Sitios incluidos · {n}/{total}",
   "alertsUnavailable": "Alertas no disponibles",
   "statSites": "Sitios totales",

@@ -1,4 +1,11 @@
 {
+  "dashboard": "Painel operacional",
+  "ranking": "Lucro bruto por site",
+  "change": "Custo vs. período anterior",
+  "comparable": "{n} sites comparáveis",
+  "attention": "Sites para revisar",
+  "loss": "Prejuízo",
+  "missing": "Custo indisponível",
   "coverage": "Sites incluídos · {n}/{total}",
   "alertsUnavailable": "Alertas indisponíveis",
   "statSites": "Total de sites",

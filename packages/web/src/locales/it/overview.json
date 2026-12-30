@@ -1,4 +1,11 @@
 {
+  "dashboard": "Pannello operativo",
+  "ranking": "Utile lordo per sito",
+  "change": "Costo rispetto al periodo precedente",
+  "comparable": "{n} siti comparabili",
+  "attention": "Siti da verificare",
+  "loss": "Perdita",
+  "missing": "Costo non disponibile",
   "coverage": "Siti inclusi · {n}/{total}",
   "alertsUnavailable": "Avvisi non disponibili",
   "statSites": "Siti totali",

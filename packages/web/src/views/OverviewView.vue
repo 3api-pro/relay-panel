@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import OperationsPanel from './OperationsPanel.vue';
 import OnboardingCard from '../components/OnboardingCard.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -25,6 +26,7 @@ const loadError = ref('');
 let timer: number | null = null;
 
 let pending: AbortController | undefined;
+const revision = ref(0);
 const refreshing = ref(false);
 const alertsUnavailable = ref(false);
 const lastUpdate = ref('');
@@ -141,7 +143,7 @@ function jobKindText(kind: string): string {
       <span v-if="loadError" class="text-red">{{ loadError }}</span>
       <span v-if="alertsUnavailable" class="text-amber">{{ t('overview.alertsUnavailable') }}</span>
       <span v-if="lastUpdate" class="tnum">{{ t('overview.sitesSection') }} · {{ lastUpdate }}</span>
-      <Button size="sm" variant="outline" :loading="refreshing" :disabled="refreshing" @click="refresh">
+      <Button size="sm" variant="outline" :loading="refreshing" :disabled="refreshing" @click="revision++; refresh()">
         {{ t('common.refresh') }}
       </Button>
     </div>
@@ -183,6 +185,8 @@ function jobKindText(kind: string): string {
         </p>
       </StatCard>
     </div>
+
+    <OperationsPanel v-if="visibleSites.length" :sites="visibleSites" :alerts="alertsUnavailable ? [] : alerts" :revision="revision" />
 
     <!-- open 告警条 -->
     <section v-if="alerts.length > 0" class="rp-panel overflow-hidden">

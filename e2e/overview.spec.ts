@@ -23,3 +23,16 @@ test('overview separates currencies and recovers from unavailable alerts', async
   await page.getByRole('button', { name: '刷新', exact: true }).click();
   await expect(warning).toHaveCount(0);
 });
+
+test('demo dashboard shows comparable periods and rankings on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('http://127.0.0.1:17352/login?demo=1&lang=zh');
+  const panel = page.getByTestId('operations');
+  await expect(panel.getByText(/同口径可比站点 [1-9]/)).toBeVisible({ timeout: 15000 });
+  await expect(panel.getByRole('img')).toBeVisible();
+  await expect(panel.getByTestId('ranking').locator('tbody tr').first()).toBeVisible();
+  await panel.getByRole('button', { name: '近 30 天' }).click();
+  await expect(panel.getByText(/同口径可比站点 [1-9]/)).toBeVisible({ timeout: 15000 });
+  await expect(panel.getByRole('button', { name: '近 30 天' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

@@ -1,4 +1,11 @@
 {
+  "dashboard": "经营驾驶舱",
+  "ranking": "站点毛利排行",
+  "change": "成本较上期变化",
+  "comparable": "同口径可比站点 {n} 个",
+  "attention": "需关注站点",
+  "loss": "毛利为负",
+  "missing": "缺少成本数据",
   "coverage": "已纳入统计的站点 · {n}/{total}",
   "alertsUnavailable": "告警数据暂不可用",
   "statSites": "站点总数",

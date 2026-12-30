@@ -1,4 +1,11 @@
 {
+  "dashboard": "Dasbor operasional",
+  "ranking": "Laba kotor per situs",
+  "change": "Biaya vs periode lalu",
+  "comparable": "{n} situs sebanding",
+  "attention": "Situs perlu ditinjau",
+  "loss": "Rugi",
+  "missing": "Biaya tidak tersedia",
   "coverage": "Situs tercakup · {n}/{total}",
   "alertsUnavailable": "Peringatan tidak tersedia",
   "statSites": "Total situs",

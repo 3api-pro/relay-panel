@@ -1,4 +1,11 @@
 {
+  "dashboard": "운영 대시보드",
+  "ranking": "사이트별 매출총이익 순위",
+  "change": "이전 기간 대비 비용",
+  "comparable": "비교 가능 사이트 {n}개",
+  "attention": "확인 필요 사이트",
+  "loss": "손실",
+  "missing": "비용 누락",
   "coverage": "집계된 사이트 · {n}/{total}",
   "alertsUnavailable": "알림을 불러올 수 없습니다",
   "statSites": "총 사이트",

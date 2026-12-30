@@ -1,4 +1,11 @@
 {
+  "dashboard": "Tableau de bord",
+  "ranking": "Marge brute par site",
+  "change": "Coût par rapport à la période précédente",
+  "comparable": "{n} sites comparables",
+  "attention": "Sites à vérifier",
+  "loss": "Perte",
+  "missing": "Coût indisponible",
   "coverage": "Sites inclus · {n}/{total}",
   "alertsUnavailable": "Alertes indisponibles",
   "statSites": "Total des sites",

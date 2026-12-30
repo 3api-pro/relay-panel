@@ -1,4 +1,11 @@
 {
+  "dashboard": "Betriebsübersicht",
+  "ranking": "Bruttogewinn je Site",
+  "change": "Kosten zur Vorperiode",
+  "comparable": "{n} vergleichbare Sites",
+  "attention": "Sites prüfen",
+  "loss": "Verlust",
+  "missing": "Kosten fehlen",
   "coverage": "Erfasste Sites · {n}/{total}",
   "alertsUnavailable": "Warnungen nicht verfügbar",
   "statSites": "Sites gesamt",

@@ -1,4 +1,11 @@
 {
+  "dashboard": "Operations dashboard",
+  "ranking": "Gross profit by site",
+  "change": "Cost vs previous period",
+  "comparable": "{n} comparable sites",
+  "attention": "Sites to review",
+  "loss": "Negative profit",
+  "missing": "Missing cost",
   "coverage": "Sites reporting · {n}/{total}",
   "alertsUnavailable": "Alerts unavailable",
   "statSites": "Total sites",
