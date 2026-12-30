@@ -139,7 +139,10 @@ function pathOf(url: string): string {
  */
 export async function buildServer(deps: ServerDeps, opts: BuildServerOptions = {}): Promise<FastifyInstance> {
   const { config, db } = deps;
-  const app = Fastify({ logger: opts.logger === true });
+  const app = Fastify({
+    logger: opts.logger === true,
+    trustProxy: config.trustLoopbackProxy ? 'loopback' : false,
+  });
 
   await app.register(fastifyCookie);
   const maintenance = deps.updateMaintenance;

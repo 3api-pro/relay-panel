@@ -122,6 +122,14 @@ export interface VendorBalanceView {
   daysLeft: number | null;
   /** 低余额红标：daysLeft 有值且 < lowDaysThreshold */
   low: boolean;
+  /** 上游账单实测最新扣费倍率（actual_cost / cost，仅 sub2api /v1/usage 提供） */
+  observedRateMultiplier?: number | null;
+  /** 同期基线扣费倍率（用于对比是否悄悄涨价） */
+  previousRateMultiplier?: number | null;
+  /** 倍率较基线变化百分比（正数=涨价） */
+  rateChangePct?: number | null;
+  /** 是否检测到上游暗涨（rateChangePct >= 5%） */
+  rateHiked?: boolean;
   note?: string;
   /** 应用的显示修正系数（!=1 时前端标注，避免"面板和上游站点对不上"的困惑） */
   balanceDivisor: number;
@@ -341,6 +349,10 @@ interface ProbeResult {
   balance: number | null;
   costMonthToDate: number | null;
   costCoverage?: 'exact' | 'partial' | 'none';
+  observedRateMultiplier?: number | null;
+  previousRateMultiplier?: number | null;
+  rateChangePct?: number | null;
+  rateHiked?: boolean;
   reason?: string;
 }
 
@@ -396,9 +408,51 @@ async function getJson(url: string, headers: Record<string, string>): Promise<un
   }
 }
 
-/** 单把 key 的 /v1/usage 结果 */
-async function sub2apiUsage(baseUrl: string, key: string, monthStart: string):
-  Promise<{ balance: number | null; cost: number | null }> {
+interface Sub2ApiUsageStats {
+  balance: number | null;
+  cost: number | null;
+  observedRateMultiplier: number | null;
+  previousRateMultiplier: number | null;
+  rateChangePct: number | null;
+  rateHiked: boolean;
+}
+
+/** 从 sub2api daily_usage 中审计真实采购倍率（actual_cost / cost）与暗涨漂移 */
+function auditSub2ApiDailyRates(
+  daily: Array<{ date?: unknown; cost?: unknown; actual_cost?: unknown }>,
+): Pick<Sub2ApiUsageStats, 'observedRateMultiplier' | 'previousRateMultiplier' | 'rateChangePct' | 'rateHiked'> {
+  const valid = daily
+    .filter((d) => typeof d.date === 'string' && typeof d.cost === 'number' && d.cost > 0 && typeof d.actual_cost === 'number' && d.actual_cost >= 0)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (valid.length === 0) {
+    return { observedRateMultiplier: null, previousRateMultiplier: null, rateChangePct: null, rateHiked: false };
+  }
+  const latestSlice = valid.slice(-3);
+  const latestList = latestSlice.reduce((s, d) => s + Number(d.cost), 0);
+  const latestAct = latestSlice.reduce((s, d) => s + Number(d.actual_cost), 0);
+  const observed = latestList > 0 ? Math.round((latestAct / latestList) * 10000) / 10000 : null;
+
+  let previous: number | null = null;
+  if (valid.length >= 4) {
+    const earlierSlice = valid.slice(0, -3);
+    const earlierList = earlierSlice.reduce((s, d) => s + Number(d.cost), 0);
+    const earlierAct = earlierSlice.reduce((s, d) => s + Number(d.actual_cost), 0);
+    if (earlierList > 0) previous = Math.round((earlierAct / earlierList) * 10000) / 10000;
+  }
+  const changePct =
+    observed !== null && previous !== null && previous > 0
+      ? Math.round(((observed - previous) / previous) * 1000) / 10
+      : null;
+  return {
+    observedRateMultiplier: observed,
+    previousRateMultiplier: previous,
+    rateChangePct: changePct,
+    rateHiked: changePct !== null && changePct >= 5,
+  };
+}
+
+/** 单把 key 的 /v1/usage 结果（优先以 actual_cost 计真实采购成本，并审计实测倍率） */
+async function sub2apiUsage(baseUrl: string, key: string, monthStart: string): Promise<Sub2ApiUsageStats> {
   const raw = await getWalletResponse(`${baseUrl}/v1/usage`, {
     Authorization: `Bearer ${key}`,
   });
@@ -409,27 +463,53 @@ async function sub2apiUsage(baseUrl: string, key: string, monthStart: string):
   const j = JSON.parse(raw.body.replace(/^\uFEFF/, '')) as { daily_usage?: unknown };
   const balance = parsed.balance;
   let cost: number | null = null;
+  let rateAudit: Pick<Sub2ApiUsageStats, 'observedRateMultiplier' | 'previousRateMultiplier' | 'rateChangePct' | 'rateHiked'> = {
+    observedRateMultiplier: null,
+    previousRateMultiplier: null,
+    rateChangePct: null,
+    rateHiked: false,
+  };
   if (Array.isArray(j.daily_usage)) {
+    const daily = j.daily_usage as Array<{ date?: unknown; cost?: unknown; actual_cost?: unknown }>;
     cost = 0;
-    for (const d of j.daily_usage as Array<{ date?: unknown; cost?: unknown }>) {
-      if (typeof d.date === 'string' && d.date >= monthStart && typeof d.cost === 'number') cost += d.cost;
+    for (const d of daily) {
+      if (typeof d.date === 'string' && d.date >= monthStart) {
+        const spend = typeof d.actual_cost === 'number' ? d.actual_cost : typeof d.cost === 'number' ? d.cost : 0;
+        cost += spend;
+      }
     }
+    rateAudit = auditSub2ApiDailyRates(daily);
   }
-  return { balance, cost };
+  return { balance, cost, ...rateAudit };
 }
 
 /**
- * sub2api 系：GET /v1/usage → balance + daily_usage[].cost。
+ * sub2api 系：GET /v1/usage → balance + daily_usage[].actual_cost + 实测采购倍率审计。
  * 余额取主 key 一次（同家多 key 共享钱包）；成本把 apiKey + costKeys 全部累加（账单按 key 分记）。
  */
 async function probeSub2api(cfg: VendorConfig, monthStart: string): Promise<ProbeResult> {
   const primary = await sub2apiUsage(cfg.baseUrl, cfg.apiKey, monthStart);
   let cost = primary.cost;
   let partial = false;
+  let observed = primary.observedRateMultiplier;
+  let previous = primary.previousRateMultiplier;
+  let changePct = primary.rateChangePct;
+  let hiked = primary.rateHiked;
   for (const k of cfg.costKeys ?? []) {
     try {
       const extra = await sub2apiUsage(cfg.baseUrl, k, monthStart);
       if (extra.cost !== null) cost = (cost ?? 0) + extra.cost;
+      if (observed === null && extra.observedRateMultiplier !== null) {
+        observed = extra.observedRateMultiplier;
+        previous = extra.previousRateMultiplier;
+        changePct = extra.rateChangePct;
+        hiked = extra.rateHiked;
+      } else if (extra.rateHiked && !hiked) {
+        observed = extra.observedRateMultiplier;
+        previous = extra.previousRateMultiplier;
+        changePct = extra.rateChangePct;
+        hiked = true;
+      }
     } catch {
       partial = true;
     }
@@ -438,6 +518,10 @@ async function probeSub2api(cfg: VendorConfig, monthStart: string): Promise<Prob
     balance: primary.balance,
     costMonthToDate: cost,
     costCoverage: cost === null ? 'none' : partial ? 'partial' : 'exact',
+    observedRateMultiplier: observed,
+    previousRateMultiplier: previous,
+    rateChangePct: changePct,
+    rateHiked: hiked,
     ...(primary.balance === null ? { reason: '接口未返回 balance' } : {}),
   };
 }
@@ -566,7 +650,11 @@ export function buildVendorView(
     costCoverage: probe.costCoverage ?? (probe.costMonthToDate === null ? 'none' : 'exact'),
     avgDailyCost,
     daysLeft,
-    low: daysLeft !== null && lowDaysThreshold > 0 && daysLeft < lowDaysThreshold,
+    low: (balance !== null && balance <= 0) || (daysLeft !== null && lowDaysThreshold > 0 && daysLeft < lowDaysThreshold),
+    ...(probe.observedRateMultiplier !== undefined ? { observedRateMultiplier: probe.observedRateMultiplier } : {}),
+    ...(probe.previousRateMultiplier !== undefined ? { previousRateMultiplier: probe.previousRateMultiplier } : {}),
+    ...(probe.rateChangePct !== undefined ? { rateChangePct: probe.rateChangePct } : {}),
+    ...(probe.rateHiked !== undefined ? { rateHiked: probe.rateHiked } : {}),
     ...(cfg.note ? { note: cfg.note } : {}),
     balanceDivisor: divisor,
   };

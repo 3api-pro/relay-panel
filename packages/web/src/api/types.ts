@@ -756,6 +756,10 @@ export interface VendorBalanceView {
   /** 还能撑几天；null=无法推算（不编造） */
   daysLeft: number | null;
   low: boolean;
+  observedRateMultiplier?: number | null;
+  previousRateMultiplier?: number | null;
+  rateChangePct?: number | null;
+  rateHiked?: boolean;
   note?: string;
   /** 显示修正系数；!=1 时前端标注，避免与上游站点显示对不上 */
   balanceDivisor: number;

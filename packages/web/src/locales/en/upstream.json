@@ -116,5 +116,8 @@
   "vendorOptional": "Optional",
   "vendorSecretHint": "Security: tokens are used only in server memory for read-only balance queries and encrypted at rest with AES-256-GCM. APIs, logs, and audit records never return plaintext.",
   "vendorSaveRefresh": "Save and refresh balance",
+  "vendorRateHikeCount": "{n} rate hike",
+  "vendorObservedRate": "Observed {r}×",
+  "vendorRateHiked": "Hiked +{pct}% ({prev}×→{curr}×)",
   "vendorConfigSaved": "Upstream profile saved; refreshing balance"
 }

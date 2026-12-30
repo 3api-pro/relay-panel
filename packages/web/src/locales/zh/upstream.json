@@ -116,5 +116,8 @@
   "vendorOptional": "可选",
   "vendorSecretHint": "安全说明：令牌仅在服务端内存中用于只读余额查询，数据库采用 AES-256-GCM 加密；接口、日志和审计均不返回明文。",
   "vendorSaveRefresh": "保存并刷新余额",
-  "vendorConfigSaved": "上游档案已保存，正在刷新余额"
+  "vendorConfigSaved": "上游档案已保存，正在刷新余额",
+  "vendorRateHikeCount": "{n} 家疑似暗涨",
+  "vendorObservedRate": "实测倍率 {r}×",
+  "vendorRateHiked": "暗涨 +{pct}% ({prev}×→{curr}×)"
 }

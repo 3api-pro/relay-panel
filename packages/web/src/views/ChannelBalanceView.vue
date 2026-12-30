@@ -194,6 +194,7 @@ async function saveVendor(): Promise<void> {
 // 天数格式化直接复用下方已有的 fmtDays（同样 null → '—'，不编造）
 /** 告急家数（用于顶部提示） */
 const lowVendorCount = computed(() => vendors.value?.rows.filter((r) => r.low).length ?? 0);
+const rateHikedVendorCount = computed(() => vendors.value?.rows.filter((r) => r.rateHiked).length ?? 0);
 /** 数据截至时刻（本地时间 HH:MM） */
 const vendorsFetchedAt = computed(() => {
   const iso = vendors.value?.fetchedAt;
@@ -450,6 +451,9 @@ onMounted(() => {
             <Badge v-if="lowVendorCount > 0" tone="red">
               {{ t('upstream.vendorLowCount', { n: lowVendorCount }) }}
             </Badge>
+            <Badge v-if="rateHikedVendorCount > 0" tone="red">
+              {{ t('upstream.vendorRateHikeCount', { n: rateHikedVendorCount }) }}
+            </Badge>
           </h2>
           <p class="mt-1 max-w-2xl text-[12px] leading-relaxed text-muted">
             {{ t('upstream.vendorSubtitle') }}
@@ -478,7 +482,7 @@ onMounted(() => {
           v-for="v in vendors?.rows ?? []"
           :key="v.vendor"
           class="rounded-md border p-3"
-          :class="v.low ? 'border-red-500/40 bg-red-500/5' : 'border-subtle bg-elevated'"
+          :class="(v.low || v.rateHiked) ? 'border-red-500/40 bg-red-500/5' : 'border-subtle bg-elevated'"
         >
           <div class="flex items-center justify-between gap-2">
             <div class="flex min-w-0 items-center gap-1.5">
@@ -492,6 +496,12 @@ onMounted(() => {
               </Badge>
               <Badge v-if="v.stale" tone="amber" size="sm" :title="t('upstream.vendorStaleTitle')">
                 {{ t('upstream.vendorStale') }}
+              </Badge>
+              <Badge v-if="v.rateHiked && v.rateChangePct != null" tone="red" size="sm">
+                {{ t('upstream.vendorRateHiked', { pct: v.rateChangePct, prev: v.previousRateMultiplier, curr: v.observedRateMultiplier }) }}
+              </Badge>
+              <Badge v-else-if="v.observedRateMultiplier != null" tone="muted" size="sm">
+                {{ t('upstream.vendorObservedRate', { r: v.observedRateMultiplier }) }}
               </Badge>
             </div>
             <Badge :tone="v.low ? 'red' : v.available ? 'green' : 'muted'">

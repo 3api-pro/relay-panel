@@ -39,6 +39,7 @@ export interface Config {
   pgDumpCommand: string;
   /** 监听端口 */
   port: number;
+  trustLoopbackProxy?: boolean;
   /** 监听地址；容器部署设 0.0.0.0 */
   host: string;
   /** postgres://… | pglite:<dir> | pglite:memory */
@@ -151,6 +152,7 @@ const envSchema = z.object({
   RP_REQUIRE_ADMIN_MFA: z.enum(['0', '1']).default('0'),
   RP_LOCAL_PROVISION_ENABLED: z.enum(['0', '1']).default('1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(7100),
+  RP_TRUST_LOOPBACK_PROXY: z.enum(['0', '1']).default('0'),
   RP_HOST: z.string().default('127.0.0.1'),
   RP_DB: z.string().default('pglite:./data/orchestrator-db'),
   RP_SECRET_KEY: z.string().min(1).optional(),
@@ -264,6 +266,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     localProvisionEnabled: e.RP_DEPLOYMENT_MODE === 'self-hosted' && e.RP_LOCAL_PROVISION_ENABLED === '1',
     port: e.PORT,
     host: e.RP_HOST,
+    trustLoopbackProxy: e.RP_TRUST_LOOPBACK_PROXY === '1',
     dbUrl: e.RP_DB,
     ...(e.RP_SECRET_KEY !== undefined ? { secretKey: e.RP_SECRET_KEY } : {}),
     ...(e.RP_ADMIN_EMAIL !== undefined ? { adminEmail: e.RP_ADMIN_EMAIL } : {}),
