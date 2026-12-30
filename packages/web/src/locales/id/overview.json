@@ -1,4 +1,6 @@
 {
+  "coverage": "Situs tercakup · {n}/{total}",
+  "alertsUnavailable": "Peringatan tidak tersedia",
   "statSites": "Total situs",
   "statSitesHint": "Tidak termasuk yang dihancurkan",
   "statHealthy": "Situs sehat",

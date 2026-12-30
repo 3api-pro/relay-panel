@@ -19,6 +19,7 @@ export class ApiError extends Error {
 }
 
 export interface RequestOptions {
+  signal?: AbortSignal;
   /** 不弹错误 toast（调用方自行处理） */
   silent?: boolean;
   /** 401 时不触发跳登录（登录前的会话探测用） */
@@ -49,6 +50,7 @@ async function request<T>(method: string, path: string, body?: unknown, opts: Re
   try {
     res = await fetch(buildUrl(path, opts.query), {
       method,
+      signal: opts.signal,
       credentials: 'same-origin',
       headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...workspaceHeaders() },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),

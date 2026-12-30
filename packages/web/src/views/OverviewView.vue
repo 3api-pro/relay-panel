@@ -6,16 +6,14 @@ import { useI18n } from 'vue-i18n';
 import { Activity, ArrowRight, CircleDollarSign, HeartPulse, Server } from 'lucide-vue-next';
 import { get } from '../api/client';
 import type { AlertsResponse, AlertView, SitesResponse, SiteView } from '../api/types';
+import { summarizeUsage } from './overview-usage';
+import Button from '../components/ui/Button.vue';
 import Badge from '../components/ui/Badge.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import Skeleton from '../components/ui/Skeleton.vue';
 import StatCard from '../components/ui/StatCard.vue';
 import StatusDot from '../components/ui/StatusDot.vue';
 
-/**
- * 总览：4 统计卡 + open 告警条 + 站点卡网格。玻璃化 + i18n 样板视图。
- * 数据源 GET /api/sites 与 GET /api/alerts?status=open；告警 501 时静默隐藏。
- */
 const router = useRouter();
 const { t } = useI18n();
 
@@ -26,29 +24,46 @@ const loadError = ref('');
 
 let timer: number | null = null;
 
-async function refresh(initial = false): Promise<void> {
-  if (initial) loading.value = true;
-  try {
-    const res = await get<SitesResponse>('/api/sites', { silent: true });
-    sites.value = res.sites;
+let pending: AbortController | undefined;
+const refreshing = ref(false);
+const alertsUnavailable = ref(false);
+const lastUpdate = ref('');
+
+async function refresh(): Promise<void> {
+  if (refreshing.value) return;
+  refreshing.value = true;
+  pending = new AbortController();
+  const { signal } = pending;
+  const deadline = window.setTimeout(() => pending?.abort(), 20_000);
+  const [inventory, incidents] = await Promise.allSettled([
+    get<SitesResponse>('/api/sites', { signal, silent: true }),
+    get<AlertsResponse>('/api/alerts', { signal, silent: true, query: { status: 'open' } }),
+  ]);
+  window.clearTimeout(deadline);
+  pending = undefined;
+  if (inventory.status === 'fulfilled' && Array.isArray(inventory.value?.sites)) {
+    sites.value = inventory.value.sites;
     loadError.value = '';
-  } catch (err) {
-    if (initial) loadError.value = err instanceof Error ? err.message : t('overview.loadFailed');
+    lastUpdate.value = new Date().toLocaleTimeString();
+  } else {
+    loadError.value = t('overview.loadFailed');
   }
-  try {
-    const res = await get<AlertsResponse>('/api/alerts', { silent: true, query: { status: 'open' } });
-    alerts.value = Array.isArray(res?.alerts) ? res.alerts : [];
-  } catch {
-    alerts.value = [];
+  if (incidents.status === 'fulfilled' && Array.isArray(incidents.value?.alerts)) {
+    alerts.value = incidents.value.alerts;
+    alertsUnavailable.value = false;
+  } else {
+    alertsUnavailable.value = true;
   }
   loading.value = false;
+  refreshing.value = false;
 }
 
 onMounted(() => {
-  void refresh(true);
+  void refresh();
   timer = window.setInterval(() => void refresh(), 30_000);
 });
 onBeforeUnmount(() => {
+  pending?.abort();
   if (timer !== null) window.clearInterval(timer);
 });
 
@@ -56,37 +71,30 @@ onBeforeUnmount(() => {
 const visibleSites = computed(() => sites.value.filter((s) => s.status !== 'destroyed'));
 
 const healthStat = computed(() => {
-  const probed = visibleSites.value.filter((s) => s.ok !== undefined);
+  const probed = visibleSites.value.filter((s) => typeof s.ok === 'boolean');
   if (probed.length === 0) return { value: '—', hint: t('overview.healthyNoData'), tone: 'default' as const };
   const up = probed.filter((s) => s.ok === true).length;
+  if (up === probed.length && up < visibleSites.value.length) {
+    return { value: `${up}/${visibleSites.value.length}`, hint: coverage(probed.length), tone: 'amber' as const };
+  }
   return {
-    value: `${up}/${probed.length}`,
+    value: `${up}/${visibleSites.value.length}`,
     hint: up === probed.length ? t('overview.healthyAll') : t('overview.healthyDown', { n: probed.length - up }),
     tone: up === probed.length ? ('green' as const) : ('red' as const),
   };
 });
 
-const usageStat = computed(() => {
-  let requests = 0;
-  let cost = 0;
-  let unit = '';
-  let has = false;
-  for (const s of visibleSites.value) {
-    if (s.usage24h) {
-      has = true;
-      requests += s.usage24h.requests ?? 0;
-      cost += s.usage24h.cost ?? 0;
-      if (!unit && s.usage24h.costUnit) unit = s.usage24h.costUnit;
-    }
-  }
-  return { has, requests, cost, unit };
-});
+function coverage(n: number): string {
+  return t('overview.coverage', { n, total: visibleSites.value.length });
+}
+const usageStat = computed(() => summarizeUsage(visibleSites.value));
+const totals = computed(() => usageStat.value.costs.map(([unit, cost]) => fmtCost(cost, unit)));
 
 function fmtInt(n: number): string {
   return n.toLocaleString('en-US');
 }
 function fmtCost(n: number, unit: string): string {
-  const v = n >= 100 ? n.toFixed(0) : n.toFixed(2);
+  const v = n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
   return unit ? `${v} ${unit}` : v;
 }
 
@@ -129,12 +137,20 @@ function jobKindText(kind: string): string {
 
 <template>
   <div class="space-y-5">
+    <div class="flex flex-wrap items-center justify-end gap-3 text-xs text-muted" aria-live="polite">
+      <span v-if="loadError" class="text-red">{{ loadError }}</span>
+      <span v-if="alertsUnavailable" class="text-amber">{{ t('overview.alertsUnavailable') }}</span>
+      <span v-if="lastUpdate" class="tnum">{{ t('overview.sitesSection') }} · {{ lastUpdate }}</span>
+      <Button size="sm" variant="outline" :loading="refreshing" :disabled="refreshing" @click="refresh">
+        {{ t('common.refresh') }}
+      </Button>
+    </div>
     <OnboardingCard />
     <!-- 统计卡 -->
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <StatCard
         :label="t('overview.statSites')"
-        :value="loading ? '' : visibleSites.length"
+        :value="loading ? '' : lastUpdate ? visibleSites.length : '—'"
         :loading="loading"
         :icon="Server"
         :hint="t('overview.statSitesHint')"
@@ -149,18 +165,23 @@ function jobKindText(kind: string): string {
       />
       <StatCard
         :label="t('overview.stat24hReq')"
-        :value="loading ? '' : usageStat.has ? fmtInt(usageStat.requests) : '—'"
+        :value="loading ? '' : usageStat.reporting ? fmtInt(usageStat.requests) : '—'"
         :loading="loading"
         :icon="Activity"
-        :hint="t('overview.statAllSites')"
+        :hint="coverage(usageStat.reporting)"
       />
       <StatCard
         :label="t('overview.stat24hCost')"
-        :value="loading ? '' : usageStat.has ? fmtCost(usageStat.cost, usageStat.unit) : '—'"
+        :value="loading ? '' : totals[0] ?? '—'"
         :loading="loading"
         :icon="CircleDollarSign"
-        :hint="t('overview.statAllSites')"
-      />
+        :hint="coverage(usageStat.priced)"
+        class="break-words"
+      >
+        <p v-for="amount in totals.slice(1)" :key="amount" class="tnum mt-1 text-lg font-semibold">
+          {{ amount }}
+        </p>
+      </StatCard>
     </div>
 
     <!-- open 告警条 -->
@@ -203,8 +224,8 @@ function jobKindText(kind: string): string {
         </div>
       </div>
 
-      <div v-else-if="loadError" class="rp-panel p-8">
-        <EmptyState :title="t('overview.loadFailed')" :description="loadError" />
+      <div v-else-if="loadError && !lastUpdate" class="rp-panel p-8">
+        <EmptyState :title="t('overview.loadFailed')" />
       </div>
 
       <div v-else-if="visibleSites.length === 0" class="rp-panel p-8">

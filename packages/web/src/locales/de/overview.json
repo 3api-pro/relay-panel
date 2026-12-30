@@ -1,4 +1,6 @@
 {
+  "coverage": "Erfasste Sites · {n}/{total}",
+  "alertsUnavailable": "Warnungen nicht verfügbar",
   "statSites": "Sites gesamt",
   "statSitesHint": "Ohne entfernte",
   "statHealthy": "Gesunde Sites",

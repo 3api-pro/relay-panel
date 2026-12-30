@@ -1,4 +1,6 @@
 {
+  "coverage": "Siti inclusi · {n}/{total}",
+  "alertsUnavailable": "Avvisi non disponibili",
   "statSites": "Siti totali",
   "statSitesHint": "Esclusi quelli eliminati",
   "statHealthy": "Siti integri",

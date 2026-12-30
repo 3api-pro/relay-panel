@@ -1,4 +1,6 @@
 {
+  "coverage": "已纳入统计的站点 · {n}/{total}",
+  "alertsUnavailable": "告警数据暂不可用",
   "statSites": "站点总数",
   "statSitesHint": "不含已销毁",
   "statHealthy": "健康站点",

@@ -1,4 +1,6 @@
 {
+  "coverage": "집계된 사이트 · {n}/{total}",
+  "alertsUnavailable": "알림을 불러올 수 없습니다",
   "statSites": "총 사이트",
   "statSitesHint": "삭제된 항목 제외",
   "statHealthy": "정상 사이트",

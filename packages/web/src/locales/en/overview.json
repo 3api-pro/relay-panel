@@ -1,4 +1,6 @@
 {
+  "coverage": "Sites reporting · {n}/{total}",
+  "alertsUnavailable": "Alerts unavailable",
   "statSites": "Total sites",
   "statSitesHint": "Excluding destroyed",
   "statHealthy": "Healthy sites",

@@ -1,4 +1,6 @@
 {
+  "coverage": "集計対象サイト · {n}/{total}",
+  "alertsUnavailable": "アラートを取得できません",
   "statSites": "サイト総数",
   "statSitesHint": "破棄済みを除く",
   "statHealthy": "正常なサイト",
