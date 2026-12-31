@@ -7,5 +7,11 @@
   "switch": "Cambiar de base de datos",
   "warning": "Se perderán los cambios posteriores a la instantánea. Detenga las escrituras y vuelva a iniciar sesión tras el cambio.",
   "remote": "Precopia en línea y reanudación de transferencia",
-  "convert": "Conversión entre motores (requiere revisión)"
+  "convert": "Conversión entre motores (requiere revisión)",
+  "repair": "Restaurar modelos o prioridad importados",
+  "heartbeat": "Último mensaje",
+  "pause": "Pausar réplica",
+  "resume": "Reanudar réplica",
+  "setup": "Sin réplica configurada",
+  "returning": "Operadores nuevos en 90 días · acceso el día N"
 }

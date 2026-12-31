@@ -7,5 +7,11 @@
   "switch": "Alihkan basis data",
   "warning": "Perubahan setelah snapshot akan hilang. Hentikan penulisan dan masuk lagi setelah peralihan.",
   "remote": "Prasalin daring dan lanjutkan transfer",
-  "convert": "Konversi antar mesin (perlu ditinjau)"
+  "convert": "Konversi antar mesin (perlu ditinjau)",
+  "repair": "Pulihkan model atau prioritas impor",
+  "heartbeat": "Pesan terakhir",
+  "pause": "Jeda replikasi",
+  "resume": "Lanjutkan replikasi",
+  "setup": "Replikasi belum diatur",
+  "returning": "Operator baru dalam 90 hari · masuk pada hari ke-N"
 }

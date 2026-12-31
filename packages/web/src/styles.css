@@ -360,3 +360,14 @@ body::after {
  .rp-page :where(summary){display:list-item;line-height:1.6}
  .rp-page :where(.rp-panel){min-width:0;overflow-wrap:anywhere}
 }
+
+.rp-page :where(button,a,summary,input,select,textarea):focus-visible {
+ outline: 2px solid var(--color-accent);
+ outline-offset: 3px;
+}
+.rp-page :where(button,summary,a,input,select,textarea){scroll-margin-block:5rem}
+.rp-page :where(td,th){font-variant-numeric:tabular-nums;vertical-align:middle}
+.rp-page :where(button:disabled){cursor:not-allowed}
+@media(pointer:coarse){
+ .rp-page :where(button,summary,select){min-height:44px}
+}

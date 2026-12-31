@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {phrase} from "../phrases";
+import ContinuityPanel from '../components/ContinuityPanel.vue';
 import DisasterPanel from "../components/DisasterPanel.vue";
 import RestorePanel from "../components/RestorePanel.vue";
 import Diagnostics from "../components/Diagnostics.vue";
@@ -135,6 +136,7 @@ onBeforeUnmount(() => { alive = false; ++generation; ++detailGeneration; });
         </div></Card>
         <Card><template #title>{{ t('operations.audit') }}</template><p class="mb-3 text-sm text-muted">{{ t('operations.auditHint') }}</p><a href="/api/audit/export.csv" class="text-accent">{{ t('operations.export') }} ↓</a></Card>
       </div>
+      <ContinuityPanel/>
       <DisasterPanel/>
       <Card>
         <template #title>{{ l('备份历史与文件核验','Backup history and file checks') }}</template>

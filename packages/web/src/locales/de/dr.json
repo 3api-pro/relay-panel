@@ -7,5 +7,11 @@
   "switch": "Datenbank wechseln",
   "warning": "Änderungen seit dem Snapshot gehen verloren. Schreibzugriffe stoppen und nach dem Wechsel erneut anmelden.",
   "remote": "Online-Vorkopie und fortsetzbare Übertragung",
-  "convert": "Engine-Konvertierung (Prüfung erforderlich)"
+  "convert": "Engine-Konvertierung (Prüfung erforderlich)",
+  "repair": "Importierte Modelle oder Priorität wiederherstellen",
+  "heartbeat": "Letzte Nachricht",
+  "pause": "Replikation pausieren",
+  "resume": "Replikation fortsetzen",
+  "setup": "Keine Replikation konfiguriert",
+  "returning": "Betreiber der letzten 90 Tage · Anmeldung an Tag N"
 }

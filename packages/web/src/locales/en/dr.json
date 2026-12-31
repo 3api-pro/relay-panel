@@ -7,5 +7,11 @@
   "switch": "Switch database",
   "warning": "Changes after the snapshot will be lost. Stop writes first and sign in again after switching.",
   "remote": "Online pre-copy and resumable transfer",
-  "convert": "Cross-engine conversion (review required)"
+  "convert": "Cross-engine conversion (review required)",
+  "repair": "Restore imported models or priority",
+  "heartbeat": "Last message",
+  "pause": "Pause replication",
+  "resume": "Resume replication",
+  "setup": "No replication job configured",
+  "returning": "Operators registered in 90 days · login on day N"
 }

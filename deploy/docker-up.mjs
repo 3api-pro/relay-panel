@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync, appendFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 const file = resolve('deploy/.env.quick');
@@ -8,10 +8,38 @@ function compose(...args) {
   if (result.status !== 0)
     throw Error('Docker Compose unavailable or deployment failed / 请检查 Docker Compose 与运行日志');
 }
+const log = resolve('deploy/.env.quick.results');
+function report() {
+  const results = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) : [];
+  const ready = results.filter((x) => x.endsWith(' ready')).length;
+  console.log(
+    JSON.stringify({
+      attempts: results.length,
+      ready,
+      successRate: results.length ? ready / results.length : null,
+    }),
+  );
+}
+if (process.argv.includes('--stats')) {
+  report();
+  process.exit(0);
+}
+let ready = false;
+process.on('exit', () => {
+  try {
+    appendFileSync(log, new Date().toISOString() + (ready ? ' ready' : ' failed') + '\n', { mode: 0o600 });
+    report();
+  } catch {
+    console.warn('Local installation statistics unavailable');
+  }
+});
 compose('version');
-if (spawnSync('docker',['info','--format','{{.ServerVersion}}'],{stdio:'ignore'}).status!==0)
+if (spawnSync('docker', ['info', '--format', '{{.ServerVersion}}'], { stdio: 'ignore' }).status !== 0)
   throw Error('Docker daemon unavailable / 请先启动 Docker 并确认当前用户有权限');
-if (process.env.RP_PORT && (!/^\d+$/.test(process.env.RP_PORT) || +process.env.RP_PORT<1 || +process.env.RP_PORT>65535))
+if (
+  process.env.RP_PORT &&
+  (!/^\d+$/.test(process.env.RP_PORT) || +process.env.RP_PORT < 1 || +process.env.RP_PORT > 65535)
+)
   throw Error('Invalid RP_PORT / 端口必须在 1–65535 之间');
 if (!existsSync(file)) {
   const email = process.env.RP_ADMIN_EMAIL || 'admin@localhost.test';
@@ -24,7 +52,9 @@ if (!existsSync(file)) {
       randomBytes(24).toString('hex') +
       '\nRP_SECRET_KEY=' +
       randomBytes(32).toString('hex') +
-      '\nRP_BACKUP_KEY=' + randomBytes(32).toString('hex') + '\n',
+      '\nRP_BACKUP_KEY=' +
+      randomBytes(32).toString('hex') +
+      '\n',
     { flag: 'wx', mode: 0o600 },
   );
 }
@@ -32,6 +62,7 @@ for (const key of ['RP_ADMIN_PASSWORD', 'RP_ADMIN_EMAIL', 'RP_SECRET_KEY']) dele
 const base = ['--env-file', file, '-f', 'deploy/compose.quick.yml'];
 compose(...base, 'config', '--quiet');
 compose(...base, 'up', '-d', '--build', '--wait', '--wait-timeout', '180');
+ready = true;
 console.log(
   'http://127.0.0.1:' +
     (process.env.RP_PORT || 7100) +

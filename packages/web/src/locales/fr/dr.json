@@ -7,5 +7,11 @@
   "switch": "Basculer la base de données",
   "warning": "Les modifications après l’instantané seront perdues. Suspendez les écritures puis reconnectez-vous après la bascule.",
   "remote": "Précopie en ligne et reprise de transfert",
-  "convert": "Conversion entre moteurs (à vérifier)"
+  "convert": "Conversion entre moteurs (à vérifier)",
+  "repair": "Restaurer les modèles ou la priorité importés",
+  "heartbeat": "Dernier message",
+  "pause": "Suspendre la réplication",
+  "resume": "Reprendre la réplication",
+  "setup": "Aucune réplication configurée",
+  "returning": "Opérateurs inscrits sur 90 jours · connexion à J+N"
 }

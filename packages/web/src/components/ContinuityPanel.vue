@@ -1,0 +1,117 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { get, post } from '../api/client';
+import { Card, Button } from './ui';
+const { t } = useI18n();
+const base = '/api/admin/operations/';
+type Link = {
+  configured: boolean;
+  ok: boolean;
+  job: string;
+  linked: boolean;
+  enabled: boolean;
+  ready: boolean;
+  lagBytes: string | null;
+  silenceSeconds: number | null;
+  delayed: boolean;
+  wal: string;
+  tables: { relation: string; state: string }[];
+};
+const link = ref<Link>(),
+  cohorts = ref<{ n: number; eligible: number; returned: number }[]>([]),
+  password = ref(''),
+  busy = ref(false),
+  error = ref(false);
+let timer: ReturnType<typeof setInterval>;
+async function refresh(change = false) {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = false;
+  try {
+    const current = link.value;
+    if (change && current)
+      await post(base + 'wal', {
+        job: current.job,
+        password: password.value,
+        action: current.enabled ? 'pause' : 'resume',
+      });
+    const next = await get<Link>(base + 'wal');
+    if (next.job !== current?.job || next.enabled !== current?.enabled || change) password.value = '';
+    link.value = next;
+  } catch {
+    error.value = true;
+    link.value = undefined;
+    password.value = '';
+  } finally {
+    busy.value = false;
+  }
+}
+onMounted(() => {
+  void refresh();
+  void get<typeof cohorts.value>(base + 'retention')
+    .then((rows) => (cohorts.value = rows))
+    .catch(() => {
+      cohorts.value = [];
+    });
+  timer = setInterval(() => {
+    if (!document.hidden) void refresh();
+  }, 30000);
+});
+onUnmounted(() => clearInterval(timer));
+</script>
+<template>
+  <Card data-testid="continuity">
+    <div class="grid gap-5 p-4 text-sm md:grid-cols-2">
+      <section class="min-w-0 space-y-3" aria-live="polite">
+        <div class="flex items-center justify-between">
+          <strong>PostgreSQL · WAL</strong
+          ><Button :disabled="busy" @click="refresh()">↻ {{ t('common.refresh') }}</Button>
+        </div>
+        <p v-if="error || (link?.configured && !link.ok)" class="text-amber">{{ t('move.review') }}</p>
+        <template v-else-if="link?.configured">
+          <p :class="link.ready && !link.delayed ? 'text-accent' : 'text-amber'">
+            {{ link.job }} · {{ link.ready && !link.delayed ? '✓' : '⚠' }} {{ link.wal || '—' }} · Δ
+            {{ link.lagBytes ?? '—' }} B · {{ t('dr.heartbeat') }} {{ link.silenceSeconds ?? '—' }} s
+          </p>
+          <details>
+            <summary>{{ t('dr.tables') }} · {{ link.tables.length }}</summary>
+            <div v-for="row in link.tables" :key="row.relation">{{ row.relation }} · {{ row.state }}</div>
+          </details>
+          <form v-if="link.linked" class="flex flex-wrap gap-2" @submit.prevent="refresh(true)">
+            <input
+              v-model="password"
+              class="rounded border border-border bg-panel p-2"
+              type="password"
+              autocomplete="current-password"
+              :placeholder="t('move.password')"
+            />
+            <Button
+              type="submit"
+              :disabled="busy || !password || (!link.enabled && !['reserved', 'extended'].includes(link.wal))"
+              >{{ t(link.enabled ? 'dr.pause' : 'dr.resume') }}</Button
+            >
+          </form>
+        </template>
+        <p v-else-if="link" class="text-muted">{{ t('dr.setup') }}</p>
+      </section>
+      <section class="space-y-3">
+        <strong>{{ t('dr.returning') }}</strong>
+        <div v-if="cohorts.length" class="flex flex-wrap gap-4">
+          <div v-for="c in cohorts" :key="c.n" class="rounded bg-panel-2 p-3">
+            <div class="text-muted">D{{ c.n }} · {{ c.returned }} / {{ c.eligible }}</div>
+            <b class="text-xl tabular-nums">{{ ((100 * c.returned) / c.eligible).toFixed(1) }}%</b>
+          </div>
+        </div>
+        <p v-else>—</p>
+        <a
+          class="text-accent"
+          href="https://github.com/3api-pro/relay-panel/issues/new/choose"
+          target="_blank"
+          rel="noopener noreferrer"
+          >GitHub Issues ↗</a
+        >
+      </section>
+    </div>
+  </Card>
+</template>

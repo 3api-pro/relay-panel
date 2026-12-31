@@ -7,5 +7,11 @@
   "switch": "Cambia database",
   "warning": "Le modifiche dopo lo snapshot andranno perse. Interrompi le scritture e accedi di nuovo dopo il cambio.",
   "remote": "Pre-copia online e ripresa del trasferimento",
-  "convert": "Conversione tra motori (verifica necessaria)"
+  "convert": "Conversione tra motori (verifica necessaria)",
+  "repair": "Ripristina modelli o priorità importati",
+  "heartbeat": "Ultimo messaggio",
+  "pause": "Sospendi replica",
+  "resume": "Riprendi replica",
+  "setup": "Replica non configurata",
+  "returning": "Operatori registrati in 90 giorni · accesso al giorno N"
 }
