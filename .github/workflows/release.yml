@@ -45,6 +45,8 @@ jobs:
           printf '[fixture]\nhost=127.0.0.1\nport=5432\nuser=postgres\npassword=%s\ndbname=publisher\n' "$POSTGRES_PASSWORD" | docker exec -i -u postgres "$id" sh -c 'umask 077 && cat > /tmp/test-service.conf'
           node deploy/test-wal.mjs
           npm run test:million
+          npm run typecheck
+          node deploy/test-tenants.mjs
       - run: npm run typecheck && npm run build && npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -54,9 +56,9 @@ jobs:
         run: |
           version=$(node -p 'require("./package.json").version')
           python3 deploy/bundle.py "v$version"
-          gh release download v2.30.0 -p relay-panel-v2.30.0-bundle.zip -D "$RUNNER_TEMP"
-          echo "b6d61ef50aa7fb74c05ac72cd206a9c547b4a13e5ae79712fe44f872b3eb41e0  $RUNNER_TEMP/relay-panel-v2.30.0-bundle.zip" | sha256sum -c -
-          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.30.0-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
+          gh release download v2.31.0 -p relay-panel-v2.31.0-bundle.zip -D "$RUNNER_TEMP"
+          echo "6a2cd8970af3257db2be7a86932bfb014568f212c7b67199fa727a62a99e8539  $RUNNER_TEMP/relay-panel-v2.31.0-bundle.zip" | sha256sum -c -
+          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.31.0-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
           cd dist && sha256sum -c SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -91,6 +93,6 @@ jobs:
           echo "$hash  $file" | sha256sum -c -
           test "$(unzip -p "$file" '*/release-manifest.json' | jq -r .commit)" = "$GITHUB_SHA"
           sha256sum -c SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes --notes 'Try the [read-only demo](https://demo.3api.pro/) or [share installation feedback](https://github.com/3api-pro/relay-panel/issues/new?template=install.yml). Verify downloads with SHA256SUMS.txt.
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes --notes 'Explore [3API](https://panel.3api.pro/), [contribute](https://github.com/3api-pro/relay-panel/compare) or try the [read-only demo](https://demo.3api.pro/) or [share installation feedback](https://github.com/3api-pro/relay-panel/issues/new?template=install.yml). Verify downloads with SHA256SUMS.txt.
 
           [在线演示](https://demo.3api.pro/) · [安装反馈](https://github.com/3api-pro/relay-panel/issues/new?template=install.yml) · 下载后请核对 SHA256SUMS.txt。' "$file" "relay-panel-$GITHUB_REF_NAME-source.tar.gz" SHA256SUMS.txt
