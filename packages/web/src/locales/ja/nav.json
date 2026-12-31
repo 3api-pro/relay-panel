@@ -11,5 +11,10 @@
   "logout": "ログアウト",
   "roleRoot": "管理者",
   "roleOperator": "オペレーター",
-  "roleViewer": "閲覧のみ"
+  "roleViewer": "閲覧のみ",
+  "analyticsCenter": "事業分析",
+  "procurementCenter": "調達",
+  "financeCenter": "財務センター",
+  "operations": "運用とバックアップ",
+  "team": "チームとワークスペース"
 }

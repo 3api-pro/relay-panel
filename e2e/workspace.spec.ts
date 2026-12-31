@@ -31,3 +31,37 @@ test('dashboard preferences, keyboard search and mobile update dialog', async ({
   await page.locator('.rp-chip-btn').last().click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+test('public profit lab, mobile ordering, read-only migration preview and diagnostics', async ({ page }) => {
+  const base = 'http://127.0.0.1:17352';
+  await page.goto(base + '/welcome');
+  const lab = page.getByTestId('product-lab');
+  await lab.getByRole('button', { name: 'New API' }).click();
+  await lab.getByRole('button', { name: /30/ }).click();
+  await expect(lab.locator('.bars div')).toHaveCount(30);
+  const before = await lab.locator('strong').last().innerText();
+  await lab.getByRole('slider').press('End');
+  await expect(lab.locator('strong').last()).not.toHaveText(before);
+  await page.goto(base + '/login?demo=1&lang=en');
+  const box = page.getByTestId('customize');
+  await box.locator('summary').click();
+  await box.locator('[draggable=true]').first().getByText('↓').click();
+  await expect(page.getByTestId('metrics')).toHaveCSS('order', '1');
+  await page.goto(base + '/sites');
+  const transfer = page.getByTestId('transfer');
+  await transfer.locator('summary').click();
+  await transfer
+    .locator('textarea')
+    .fill(
+      JSON.stringify(
+        ['newapi', 'sub2api', 'newapi'].map((engine) => ({
+          engine,
+          label: engine,
+          baseUrl: 'https://' + engine + '.example.org',
+        })),
+      ),
+    );
+  await transfer.getByRole('button', { name: /Validate/ }).click();
+  await expect(transfer.locator('input[type=password]')).toHaveCount(2);
+  await page.goto(base + '/admin/operations');
+  await expect(page.getByTestId('diagnostics')).toContainText('RSS');
+});

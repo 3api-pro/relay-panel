@@ -11,5 +11,10 @@
   "logout": "Keluar",
   "roleRoot": "Admin",
   "roleOperator": "Operator",
-  "roleViewer": "Baca-saja"
+  "roleViewer": "Baca-saja",
+  "analyticsCenter": "Analisis bisnis",
+  "procurementCenter": "Pengadaan",
+  "financeCenter": "Keuangan",
+  "operations": "Operasi dan pencadangan",
+  "team": "Tim dan ruang kerja"
 }

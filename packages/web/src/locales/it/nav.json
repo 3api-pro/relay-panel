@@ -11,5 +11,10 @@
   "logout": "Esci",
   "roleRoot": "Amministratore",
   "roleOperator": "Operatore",
-  "roleViewer": "Sola lettura"
+  "roleViewer": "Sola lettura",
+  "analyticsCenter": "Analisi aziendale",
+  "procurementCenter": "Acquisti",
+  "financeCenter": "Finanze",
+  "operations": "Operazioni e backup",
+  "team": "Team e spazi di lavoro"
 }

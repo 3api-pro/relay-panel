@@ -11,5 +11,10 @@
   "logout": "로그아웃",
   "roleRoot": "관리자",
   "roleOperator": "운영자",
-  "roleViewer": "읽기 전용"
+  "roleViewer": "읽기 전용",
+  "analyticsCenter": "경영 분석",
+  "procurementCenter": "구매",
+  "financeCenter": "재무 센터",
+  "operations": "운영 및 백업",
+  "team": "팀 및 작업 공간"
 }

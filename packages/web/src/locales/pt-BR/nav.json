@@ -11,5 +11,10 @@
   "logout": "Sair",
   "roleRoot": "Administrador",
   "roleOperator": "Operador",
-  "roleViewer": "Somente leitura"
+  "roleViewer": "Somente leitura",
+  "analyticsCenter": "Análise de negócios",
+  "procurementCenter": "Compras",
+  "financeCenter": "Finanças",
+  "operations": "Operações e backups",
+  "team": "Equipes e espaços"
 }

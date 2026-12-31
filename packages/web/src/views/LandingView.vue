@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProductLab from "../components/ProductLab.vue";
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 import { currentLocale, setLocale } from '../i18n';
@@ -77,9 +78,9 @@ onMounted(() => {
     en: {
       'nav.product': 'Product', 'nav.pricing': 'Pricing', 'nav.demo': 'Demo', 'nav.docs': 'Docs',
       'nav.signin': 'Sign in',
-      'hero.eyebrow': '— control plane for LLM relays',
-      'hero.h1': 'Run every LLM relay from <em class="ser">one</em> control plane.',
-      'hero.lede': 'Connect your Sub2API and New API sites. Monitor health, compare costs and margins, and update channels across sites in one place.',
+      'hero.eyebrow': '· Open-source Relay Panel',
+      'hero.h1': 'See what each relay <em class="ser">earns.</em>',
+      'hero.lede': 'Connect Sub2API and New API. Compare supplier costs, reconcile customer bills and trace changes in margin back to individual channels.',
       'cta.demo': 'Watch live demo', 'cta.star': 'Star on GitHub',
       'trust.oss': 'Open source & self-hostable', 'trust.engine': 'Engines run unmodified', 'trust.isolate': 'Per-site data isolation',
       'con.title': 'Fleet overview', 'con.all': 'all sites',
@@ -124,9 +125,9 @@ onMounted(() => {
     zh: {
       'nav.product': '产品', 'nav.pricing': '价格', 'nav.demo': '演示', 'nav.docs': '文档',
       'nav.signin': '登录',
-      'hero.eyebrow': '· LLM 中转站控制平面',
-      'hero.h1': '用<em class="ser">一个</em>控制台，管理所有中转站。',
-      'hero.lede': '接入已有的 Sub2API 和 New API 站点，集中查看健康状态、追踪成本与毛利，批量更新渠道配置。',
+      'hero.eyebrow': '· 开源中转站经营面板',
+      'hero.h1': '看清每个中转站的<em class="ser">真实毛利</em>。',
+      'hero.lede': '接入 Sub2API 和 New API，对比上游采购成本，核对客户账单，从利润变化追查到具体渠道。',
       'cta.demo': '观看在线 Demo', 'cta.star': '去 GitHub 点 Star',
       'trust.oss': '开源，可自部署', 'trust.engine': '引擎零修改运行', 'trust.isolate': '每站数据隔离',
       'con.title': '站点总览', 'con.all': '全部站点',
@@ -511,9 +512,9 @@ onUnmounted(() => {
         <div class="wrap hero-grid">
           <!-- LEFT: copy -->
           <div class="hero-copy">
-            <div class="eyebrow rise" style="--d:.02s"><b>3API.PRO</b> <span data-i18n="hero.eyebrow">— control plane for LLM relays</span></div>
-            <h1 class="rise" style="--d:.09s" data-i18n-html="hero.h1">Run every LLM relay from <em class="ser">one</em> control plane.</h1>
-            <p class="lede rise" style="--d:.17s" data-i18n="hero.lede">Connect your Sub2API and New API sites. Monitor health, compare costs and margins, and update channels across sites in one place.</p>
+            <div class="eyebrow rise" style="--d:.02s"><b>3API.PRO</b> <span data-i18n="hero.eyebrow">· Open-source Relay Panel</span></div>
+            <h1 class="rise" style="--d:.09s" data-i18n-html="hero.h1">See what each relay <em class="ser">earns.</em></h1>
+            <p class="lede rise" style="--d:.17s" data-i18n="hero.lede">Connect Sub2API and New API. Compare supplier costs, reconcile customer bills and trace changes in margin back to individual channels.</p>
             <div class="hero-cta rise" style="--d:.25s">
               <RouterLink class="btn btn-primary" to="/signup">
                 <span>{{ cta() }}</span>
@@ -523,6 +524,7 @@ onUnmounted(() => {
                 <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
                 <span data-i18n="cta.demo">Watch live demo</span>
               </a>
+              <a class="btn btn-ghost" href="#profit-lab">{{zh?"试算毛利":"Simulate margin"}}</a>
               <a class="link-git" href="https://github.com/3api-pro/relay-panel" target="_blank" rel="noopener">
                 <svg class="icon" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
                 <svg class="icon star" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M11.48 3.5a.56.56 0 0 1 1.04 0l2.12 5.11a.56.56 0 0 0 .48.35l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 0 0-.19.56l1.29 5.38a.56.56 0 0 1-.84.61l-4.73-2.88a.56.56 0 0 0-.58 0l-4.73 2.88a.56.56 0 0 1-.84-.61l1.29-5.38a.56.56 0 0 0-.19-.56l-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44a.56.56 0 0 0 .48-.35Z"/></svg>
@@ -576,6 +578,7 @@ onUnmounted(() => {
           </div>
         </div>
       </section>
+<ProductLab id="profit-lab" :zh="zh"/>
 
       <!-- ============================== PAIN BAND ============================== -->
       <section class="pain">
@@ -964,7 +967,7 @@ onUnmounted(() => {
 .landing-root .lang button[aria-pressed='true'] { color: var(--ink); background: rgba(255, 255, 255, 0.07); }
 
 /* ========================================================= HERO ========================================================= */
-.landing-root .hero { position: relative; padding: 78px 0 96px; }
+.landing-root .hero { position: relative; padding: 64px 0 60px; }
 .landing-root .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr); gap: 60px; align-items: center; }
 .landing-root .hero-copy { max-width: 560px; min-width: 0; }
 .landing-root h1 {

@@ -11,5 +11,10 @@
   "logout": "Cerrar sesión",
   "roleRoot": "Administrador",
   "roleOperator": "Operador",
-  "roleViewer": "Solo lectura"
+  "roleViewer": "Solo lectura",
+  "analyticsCenter": "Análisis del negocio",
+  "procurementCenter": "Compras",
+  "financeCenter": "Finanzas",
+  "operations": "Operaciones y copias de seguridad",
+  "team": "Equipos y espacios"
 }
