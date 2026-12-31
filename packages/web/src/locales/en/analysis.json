@@ -1,0 +1,15 @@
+{
+  "title": "Channel health and costs",
+  "sample": "First 100 logs per day · {cut} days capped · {failed} days failed · {skipped} unmatched records",
+  "urgent": "Quota warnings",
+  "changes": "Rate changes",
+  "saving": "Savings opportunities",
+  "caution": "Sample estimate at the target cost factor. Both channels must serve the same model on this site, cover the source routes and have at least 10 priced records across two or more days. Verify capacity, quality and contract rates before switching. No automatic changes.",
+  "noAdvice": "No qualifying alternatives. Missing supplier costs, insufficient samples or failed days prevent estimates.",
+  "health": "Channel health score",
+  "logs": "{n} logs · {e} errors",
+  "rules": "Routing score, not uptime. Disabled, unschedulable or exhausted channels score zero. From 100 deduct 30 for quota risk, 10 for price order and 60 times the error share. Missing signals carry no penalty. Local quota divided by mean daily spend over {days} days gives runway. Warnings cover exhaustion, low quota or less than three days.",
+  "compare": "Cost by model",
+  "factor": "Factor = sampled account cost / list cost for the same usage. Expand for account rate history. Without supplier costs, use configured rates and status only.",
+  "history": "Daily mean account rate vs previous observed day, flag changes ≥ 5%"
+}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChannelAnalysis from './ChannelAnalysis.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -440,6 +441,8 @@ onMounted(() => {
         </Button>
       </div>
     </div>
+
+    <ChannelAnalysis v-if="data" :balances="data" />
 
     <!-- ── 上游供应商钱包（采购视角，按供应商聚合，不按站点）───────────────────── -->
     <section class="rounded-lg border border-subtle bg-surface p-4">
