@@ -76,11 +76,11 @@ const channelCreateBody = z.object({
   baseUrl: z.string().url(),
   apiKey: z.string().min(1),
   models: z.array(z.string().min(1)).min(1),
-  modelMapping: z.record(z.string()).optional(),
+  modelMapping: z.record(z.string(), z.string()).optional(),
   groups: z.array(z.string().min(1)).optional(),
   priority: z.number().int().optional(),
   weight: z.number().int().optional(),
-  raw: z.record(z.unknown()).optional(),
+  raw: z.record(z.string(), z.unknown()).optional(),
 });
 
 const channelPatchBody = z.object({
@@ -89,11 +89,11 @@ const channelPatchBody = z.object({
   baseUrl: z.string().url().optional(),
   apiKey: z.string().min(1).optional(),
   models: z.array(z.string().min(1)).min(1).optional(),
-  modelMapping: z.record(z.string()).optional(),
+  modelMapping: z.record(z.string(), z.string()).optional(),
   groups: z.array(z.string().min(1)).optional(),
   priority: z.number().int().optional(),
   weight: z.number().int().optional(),
-  raw: z.record(z.unknown()).optional(),
+  raw: z.record(z.string(), z.unknown()).optional(),
   enabled: z.boolean().optional(),
 });
 

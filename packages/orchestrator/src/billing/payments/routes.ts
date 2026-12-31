@@ -29,7 +29,7 @@ const providerUpsertBody = z.object({
   enabled: z.boolean().default(true),
   sortOrder: z.number().int().min(0).max(999).default(0),
   paymentMode: z.enum(['', 'redirect']).default(''),
-  config: z.record(z.string()).optional(),
+  config: z.record(z.string(), z.string()).optional(),
 });
 
 function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {

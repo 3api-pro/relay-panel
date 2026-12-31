@@ -40,10 +40,10 @@ const templatePatchBody = z.object({
   protocol: protocolEnum.optional(),
   models: z.array(z.string().min(1)).min(1).optional(),
   suggestedRatio: z.number().positive().nullable().optional(),
-  modelMapping: z.record(z.string()).nullable().optional(),
+  modelMapping: z.record(z.string(), z.string()).nullable().optional(),
   source: z.enum(['byo', 'managed']).optional(),
-  paramsSchema: z.record(z.unknown()).nullable().optional(),
-  raw: z.record(z.unknown()).nullable().optional(),
+  paramsSchema: z.record(z.string(), z.unknown()).nullable().optional(),
+  raw: z.record(z.string(), z.unknown()).nullable().optional(),
   enabled: z.boolean().optional(),
 });
 

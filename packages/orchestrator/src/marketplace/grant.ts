@@ -65,10 +65,10 @@ export const templateInputSchema = z.object({
   protocol: z.enum(['anthropic', 'openai', 'openai-responses', 'gemini']),
   models: z.array(z.string().min(1)).min(1),
   suggestedRatio: z.number().positive().optional(),
-  modelMapping: z.record(z.string()).optional(),
+  modelMapping: z.record(z.string(), z.string()).optional(),
   source: z.enum(['byo', 'managed']).default('byo'),
-  paramsSchema: z.record(z.unknown()).optional(),
-  raw: z.record(z.unknown()).optional(),
+  paramsSchema: z.record(z.string(), z.unknown()).optional(),
+  raw: z.record(z.string(), z.unknown()).optional(),
   enabled: z.boolean().default(true),
 });
 

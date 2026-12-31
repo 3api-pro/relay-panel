@@ -1,6 +1,6 @@
 {
   "name": "@relay-panel/web",
-  "version": "2.29.0",
+  "version": "2.30.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,14 +16,14 @@
     "happy-dom": "21.0.4",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
-    "vite": "^7.3.6",
+    "vite": "^7.3.8",
     "vue-tsc": "^3.3.7"
   },
   "dependencies": {
     "lucide-vue-next": "^0.577.0",
     "qrcode": "^1.5.4",
     "vue": "^3.5.40",
-    "vue-i18n": "^10.0.7",
+    "vue-i18n": "^11.7.3",
     "vue-router": "^5.2.0"
   }
 }
