@@ -3,6 +3,7 @@ import { ref, reactive, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get, post } from '../api/client';
 import Button from '../components/ui/Button.vue';
+const props = defineProps<{ procurement?: boolean }>();
 type V = number | null;
 type Account = {
   id: string;
@@ -104,7 +105,10 @@ async function load(payload?: object) {
   error.value = '';
   try {
     if (payload) await post(path, payload, { silent: true });
-    const r = await get<Report>(path, { query: { change: String(change.value) }, silent: true });
+    const r = await get<Report>(path, {
+      query: { view: props.procurement ? 'procurement' : 'analytics', change: String(change.value) },
+      silent: true,
+    });
     if (!report.value || !selected.value) selected.value = r.accounts[0]?.id ?? '';
     report.value = r;
     if (!to.value) {
@@ -142,160 +146,166 @@ onMounted(() => load());
 <template>
   <section class="rp-panel min-w-0 space-y-3 p-4 text-xs" data-testid="supply">
     <div class="flex flex-wrap items-center gap-2">
-      <h2 class="mr-auto text-base font-semibold">{{ t('采购与合并经营', 'Procurement & portfolio') }}</h2>
+      <h2 class="mr-auto text-base font-semibold">
+        {{ procurement ? t('采购中心', 'Procurement') : t('经营分析中心', 'Business analytics') }}
+      </h2>
       <span>{{ report?.from }} — {{ report?.to }} · USD</span>
-      <label
+      <label v-if="!procurement"
         >{{ t('采购成本变动', 'Cost shock') }} %
         <input type="number" step="1" min="-100" max="500" v-model.number="change"
       /></label>
-      <Button size="sm" :disabled="busy" @click="load()">{{ t('刷新并模拟', 'Refresh & simulate') }}</Button>
+      <Button size="sm" :disabled="busy" @click="load()">{{
+        procurement ? t('刷新', 'Refresh') : t('刷新并模拟', 'Refresh & simulate')
+      }}</Button>
     </div>
     <p v-if="error" class="text-red">{{ error }}</p>
     <template v-if="report">
       <p v-if="report.demo">{{ t('演示数据 · 只读', 'Demo · read only') }}</p>
-      <p v-if="report.failed.length || report.sites.some((s) => s.days < 30)" class="text-amber">
-        {{ t('部分数据，合计仅含已采集日。读取失败站点', 'Partial coverage. Failed sites') }}
-        {{ report.failed.join(', ') || '—' }}
-      </p>
-      <div data-testid="portfolio" class="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <div
-          v-for="(v, i) in [
-            report.totals.revenue,
-            report.totals.cost,
-            report.totals.profit,
-            report.totals.scenario,
-            report.totals.net,
-            report.totals.ar,
-            report.totals.ap,
-            report.totals.overdue,
-          ]"
-          :key="i"
-          class="rounded-md border border-subtle p-3"
-        >
-          {{
-            [
-              t('收入', 'Revenue'),
-              t('成本', 'Cost'),
-              t('毛利', 'Gross profit'),
-              t('模拟毛利', 'Scenario'),
-              t('净现金流', 'Net cash'),
-              t('应收', 'AR'),
-              t('应付', 'AP'),
-              t('逾期应收', 'Overdue'),
-            ][i]
-          }}
-          <strong class="block break-all text-base" :class="(v ?? 0) < 0 ? 'text-red' : ''">{{ fmt(v) }}</strong>
-        </div>
-      </div>
-      <details>
-        <summary>{{ t('站点合并明细与未来 7 / 30 天预测', 'Sites & 7 / 30 day forecast') }}</summary>
-        <div class="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th
-                  v-for="h in [
-                    t('站点', 'Site'),
-                    t('天数', 'Days'),
-                    t('收入', 'Revenue'),
-                    t('成本', 'Cost'),
-                    t('毛利', 'Profit'),
-                    t('净现金流', 'Net flow'),
-                    'AR',
-                    'AP',
-                  ]"
-                  :key="h"
-                >
-                  {{ h }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="s in report.sites" :key="s.slug">
-                <td>{{ s.slug }}</td>
-                <td>{{ s.days }}</td>
-                <td v-for="(v, i) in [s.revenue, s.cost, s.profit, s.net, s.ar, s.ap]" :key="i">{{ fmt(v) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p>
-          {{
-            t(
-              '成本按近 30 天采集日均值外推，每站至少 7 天。现金流仅按未来到期账款推算，不含逾期款和新增交易。',
-              'Cost uses a 30-day mean with at least 7 days per site. Cash uses scheduled balances only, excluding overdue and new sales.',
-            )
-          }}
+      <template v-if="!procurement">
+        <p v-if="report.failed.length || report.sites.some((s) => s.days < 30)" class="text-amber">
+          {{ t('部分数据，合计仅含已采集日。读取失败站点', 'Partial coverage. Failed sites') }}
+          {{ report.failed.join(', ') || '—' }}
         </p>
-        <div class="grid gap-2 sm:grid-cols-2">
-          <p v-for="f in report.forecast" :key="f.days" class="rounded border border-subtle p-2">
-            <strong>{{ f.days }} {{ t('天', 'days') }}</strong> · {{ t('成本', 'Cost') }} {{ fmt(f.cost) }} ·
-            {{ t('收', 'In') }} {{ fmt(f.incoming) }} · {{ t('付', 'Out') }} {{ fmt(f.outgoing) }} ·
-            {{ t('净额', 'Net') }} {{ fmt(f.net) }}
+        <div data-testid="portfolio" class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <div
+            v-for="(v, i) in [
+              report.totals.revenue,
+              report.totals.cost,
+              report.totals.profit,
+              report.totals.scenario,
+              report.totals.net,
+              report.totals.ar,
+              report.totals.ap,
+              report.totals.overdue,
+            ]"
+            :key="i"
+            class="rounded-md border border-subtle p-3"
+          >
+            {{
+              [
+                t('收入', 'Revenue'),
+                t('成本', 'Cost'),
+                t('毛利', 'Gross profit'),
+                t('模拟毛利', 'Scenario'),
+                t('净现金流', 'Net cash'),
+                t('应收', 'AR'),
+                t('应付', 'AP'),
+                t('逾期应收', 'Overdue'),
+              ][i]
+            }}
+            <strong class="block break-all text-base" :class="(v ?? 0) < 0 ? 'text-red' : ''">{{ fmt(v) }}</strong>
+          </div>
+        </div>
+        <details open>
+          <summary>{{ t('站点合并明细与未来 7 / 30 天预测', 'Sites & 7 / 30 day forecast') }}</summary>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th
+                    v-for="h in [
+                      t('站点', 'Site'),
+                      t('天数', 'Days'),
+                      t('收入', 'Revenue'),
+                      t('成本', 'Cost'),
+                      t('毛利', 'Profit'),
+                      t('净现金流', 'Net flow'),
+                      'AR',
+                      'AP',
+                    ]"
+                    :key="h"
+                  >
+                    {{ h }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="s in report.sites" :key="s.slug">
+                  <td>{{ s.slug }}</td>
+                  <td>{{ s.days }}</td>
+                  <td v-for="(v, i) in [s.revenue, s.cost, s.profit, s.net, s.ar, s.ap]" :key="i">{{ fmt(v) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            {{
+              t(
+                '成本按近 30 天采集日均值外推，每站至少 7 天。现金流仅按未来到期账款推算，不含逾期款和新增交易。',
+                'Cost uses a 30-day mean with at least 7 days per site. Cash uses scheduled balances only, excluding overdue and new sales.',
+              )
+            }}
           </p>
-        </div>
-      </details>
-      <details>
-        <summary>{{ t('模型毛利排行与采购单价变化', 'Model margins & price changes') }}</summary>
-        <p>
-          {{
-            t(
-              '按已采集用量核算，无法归属的订阅收入与缺失成本标为 —。模拟保持销量及收入不变。',
-              'Collected usage only. Missing cost or unattributed subscription revenue shows —. Simulations hold volume and revenue constant.',
-            )
-          }}
-        </p>
-        <div class="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th
-                  v-for="h in [
-                    t('模型', 'Model'),
-                    'Token',
-                    t('收入', 'Revenue'),
-                    t('成本', 'Cost'),
-                    t('毛利', 'Profit'),
-                    t('模拟', 'Scenario'),
-                  ]"
-                  :key="h"
-                >
-                  {{ h }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="m in report.rank" :key="m.model">
-                <td>{{ m.model }}</td>
-                <td v-for="(v, i) in [m.tokens, m.revenue, m.cost, m.profit, m.scenario]" :key="i">
-                  {{ fmt(v) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>{{ t('站点 / 渠道 / 模型 · 每百万 Token', 'Site / channel / model · per 1M tokens') }}</th>
-                <th>{{ t('前 7 天', 'Previous 7d') }}</th>
-                <th>{{ t('近 7 天', 'Last 7d') }}</th>
-                <th>Δ %</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="p in report.prices" :key="p.name">
-                <td>{{ p.name }}</td>
-                <td>{{ fmt(p.before) }}</td>
-                <td>{{ fmt(p.after) }}</td>
-                <td>{{ fmt(p.delta) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </details>
-      <details>
+          <div class="grid gap-2 sm:grid-cols-2">
+            <p v-for="f in report.forecast" :key="f.days" class="rounded border border-subtle p-2">
+              <strong>{{ f.days }} {{ t('天', 'days') }}</strong> · {{ t('成本', 'Cost') }} {{ fmt(f.cost) }} ·
+              {{ t('收', 'In') }} {{ fmt(f.incoming) }} · {{ t('付', 'Out') }} {{ fmt(f.outgoing) }} ·
+              {{ t('净额', 'Net') }} {{ fmt(f.net) }}
+            </p>
+          </div>
+        </details>
+        <details open>
+          <summary>{{ t('模型毛利排行与采购单价变化', 'Model margins & price changes') }}</summary>
+          <p>
+            {{
+              t(
+                '按已采集用量核算，无法归属的订阅收入与缺失成本标为 —。模拟保持销量及收入不变。',
+                'Collected usage only. Missing cost or unattributed subscription revenue shows —. Simulations hold volume and revenue constant.',
+              )
+            }}
+          </p>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th
+                    v-for="h in [
+                      t('模型', 'Model'),
+                      'Token',
+                      t('收入', 'Revenue'),
+                      t('成本', 'Cost'),
+                      t('毛利', 'Profit'),
+                      t('模拟', 'Scenario'),
+                    ]"
+                    :key="h"
+                  >
+                    {{ h }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="m in report.rank" :key="m.model">
+                  <td>{{ m.model }}</td>
+                  <td v-for="(v, i) in [m.tokens, m.revenue, m.cost, m.profit, m.scenario]" :key="i">
+                    {{ fmt(v) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ t('站点 / 渠道 / 模型 · 每百万 Token', 'Site / channel / model · per 1M tokens') }}</th>
+                  <th>{{ t('前 7 天', 'Previous 7d') }}</th>
+                  <th>{{ t('近 7 天', 'Last 7d') }}</th>
+                  <th>Δ %</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="p in report.prices" :key="p.name">
+                  <td>{{ p.name }}</td>
+                  <td>{{ fmt(p.before) }}</td>
+                  <td>{{ fmt(p.after) }}</td>
+                  <td>{{ fmt(p.delta) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </template>
+      <details v-else open data-testid="procurement">
         <summary>
           {{ t('供应商账户、采购账单与补款审批', 'Suppliers, invoices & approvals') }} ·
           {{ report.accounts.length }}

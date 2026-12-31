@@ -1,4 +1,7 @@
 {
+  "analyticsCenter": "Business analytics",
+  "procurementCenter": "Procurement",
+  "financeCenter": "Finance center",
   "overview": "Overview",
   "finance": "Business analytics",
   "upstream": "Upstream Management",

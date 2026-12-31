@@ -1,4 +1,7 @@
 {
+  "analyticsCenter": "经营分析中心",
+  "procurementCenter": "采购中心",
+  "financeCenter": "财务中心",
   "overview": "总览",
   "finance": "经营分析",
   "upstream": "上游管理",

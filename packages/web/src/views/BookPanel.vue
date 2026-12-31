@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, reactive } from 'vue';
+import { watch, ref, computed, onMounted, onBeforeUnmount, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get, post, getBlob } from '../api/client';
 import type { SitesResponse } from '../api/types';
@@ -91,8 +91,55 @@ const entry = reactive({
 });
 const path = () => '/api/customers/books/' + encodeURIComponent(slug.value);
 const detail = computed(() => data.value?.days.find((d) => d.day === selected.value));
-const filtered = computed(() =>
-  (detail.value?.lines ?? data.value?.summary.customers ?? []).filter((r) => r.user.includes(query.value)),
+const filtered = ref<Line[]>([]),
+  total = ref(0),
+  lineError = ref(''),
+  lineBusy = ref(false);
+watch(
+  [data, selected, query, page],
+  (_, __, cleanup) => {
+    const controller = new AbortController();
+    filtered.value = [];
+    total.value = 0;
+    lineError.value = '';
+    lineBusy.value = false;
+    if (!data.value) return;
+    if (!/^\d{0,20}$/.test(query.value)) return;
+    lineBusy.value = true;
+    const id = window.setTimeout(
+      async () => {
+        try {
+          const result = await get<{ total: number; rows: Line[] }>(path() + '/lines', {
+            query: {
+              month: month.value,
+              page: String(page.value),
+              search: query.value,
+              ...(selected.value ? { day: selected.value } : {}),
+            },
+            silent: true,
+            signal: controller.signal,
+          });
+          if (controller.signal.aborted) return;
+          if (page.value && page.value * 20 >= result.total) {
+            page.value = 0;
+            return;
+          }
+          filtered.value = result.rows;
+          total.value = result.total;
+        } catch (e) {
+          if (!controller.signal.aborted) lineError.value = String(e);
+        } finally {
+          if (!controller.signal.aborted) lineBusy.value = false;
+        }
+      },
+      query.value ? 220 : 0,
+    );
+    cleanup(() => {
+      controller.abort();
+      window.clearTimeout(id);
+    });
+  },
+  { flush: 'post' },
 );
 const money = (x: number | null) =>
   x === null ? '—' : x.toLocaleString('en-US', { maximumFractionDigits: 8, minimumFractionDigits: 2 });
@@ -110,7 +157,7 @@ async function load(reset = false) {
     query.value = '';
   }
   try {
-    const res = await get<Data>(path(), { query: { month: month.value }, silent: true });
+    const res = await get<Data>(path(), { query: { month: month.value, compact: '1' }, silent: true });
     data.value = res;
     if (reset) {
       form.auto = res.job.auto;
@@ -477,7 +524,7 @@ onBeforeUnmount(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="r in filtered.slice(page * 20, page * 20 + 20)" :key="r.user">
+            <tr v-for="r in filtered" :key="r.user">
               <td>{{ r.user }}</td>
               <td>{{ r.count }}</td>
               <td>{{ money(r.charge) }}</td>
@@ -487,9 +534,12 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </div>
-      <div v-if="filtered.length > 20" class="flex justify-end gap-3">
-        <button :disabled="!page" @click="page--">←</button>{{ page + 1 }} / {{ Math.ceil(filtered.length / 20)
-        }}<button :disabled="(page + 1) * 20 >= filtered.length" @click="page++">→</button>
+      <p v-if="lineError" role="alert" class="text-red">{{ lineError }}</p>
+      <p v-else-if="lineBusy">…</p>
+      <p v-else-if="!total">{{ t('没有匹配的客户', 'No matching customers') }}</p>
+      <div v-if="total > 20" class="flex justify-end gap-3">
+        <button :disabled="!page" @click="page--">←</button>{{ page + 1 }} / {{ Math.ceil(total / 20)
+        }}<button :disabled="(page + 1) * 20 >= total" @click="page++">→</button>
       </div>
     </template>
   </section>

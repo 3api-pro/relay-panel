@@ -35,6 +35,11 @@ export function navigationFor(role: OperatorRole): NavigationGroup[] {
       item('/jobs', 'jobs', 'jobs'),
     ] },
     { key: root ? 'groupOperations' : 'groupFinance', items: [
+      ...(root ? [
+        item('/admin/analytics','analyticsCenter','overview'),
+        item('/admin/procurement','procurementCenter','upstream'),
+        item('/admin/finance','financeCenter','finance'),
+      ]:[]),
       item('/finance', 'finance', 'finance'),
       item('/budgets', 'budgets', 'finance'),
       item('/settlements', 'settlements', 'finance', ['root', 'operator']),

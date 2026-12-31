@@ -4,7 +4,7 @@ test('demo monthly books and mobile layout', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + '/login?demo=1&lang=zh');
   await expect(page.getByText('Acme Relay').first()).toBeVisible({ timeout: 15000 });
-  await page.goto(base + '/customers');
+  await page.goto(base + '/admin/finance');
   await page.getByTestId('book-site').selectOption('acme-relay');
   await expect(page.getByTestId('book-totals')).toBeVisible();
   await expect(page.getByTestId('settlement')).toContainText('75%');
@@ -24,7 +24,7 @@ test('multi-site procurement and model report', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + '/login?demo=1&lang=zh');
   await expect(page.getByText('Acme Relay').first()).toBeVisible({ timeout: 15000 });
-  await page.goto(base + '/customers');
+  await page.goto(base + '/admin/analytics');
   await expect(page.getByTestId('portfolio')).toBeVisible();
   const url = base + '/api/customers/supply';
   const r = await (await page.request.get(url)).json();
@@ -34,6 +34,9 @@ test('multi-site procurement and model report', async ({ page }) => {
   expect(r.forecast[1].cost).toBeCloseTo(r.totals.cost);
   expect(r.accounts[0].suggested).toBeGreaterThan(0);
   expect((await page.request.post(url, { data: {} })).status()).toBe(403);
-  for (const el of await page.getByTestId('supply').locator('summary').all()) await el.click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.goto(base+'/admin/procurement');
+  await expect(page.getByTestId('procurement')).toContainText('OpenAI');
+  await expect(page.getByTestId('portfolio')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
