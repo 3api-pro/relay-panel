@@ -62,6 +62,7 @@ const updateChannel = config.updateManaged && process.send ? createUpdateChannel
   throw new Error('更新操作无效');
 }) : null;
 if (updateChannel) process.on('disconnect', () => void shutdown());
+const leader=process.env.RP_HA==='1' ? await (await import('./operations/leader.js')).acquire(config.dbUrl,!!updateChannel||config.demo||config.localProvisionEnabled) : undefined
 const db = await makeDb(config.dbUrl);
 const migrated = await runMigrations(db);
 
@@ -215,6 +216,7 @@ async function shutdown(exitCode = 0): Promise<void> {
   await stopWorkers();
   await app.close().catch(() => undefined);
   await db.close().catch(() => undefined);
+  await leader?.();
   process.exit(exitCode);
 }
 process.on('SIGINT', () => void shutdown());

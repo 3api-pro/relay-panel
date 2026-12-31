@@ -35,7 +35,7 @@ export interface Db {
 export async function makeDb(url: string): Promise<Db> {
   if (url.startsWith('postgres://') || url.startsWith('postgresql://')) {
     const pg = (await import('pg')).default;
-    const pool = new pg.Pool({ connectionString: url, options: '-c timezone=UTC' });
+    const pool = new pg.Pool({ connectionTimeoutMillis: 10000, max: Math.max(2,Math.min(80,parseInt(process.env.RP_POOL_SIZE||'',10)||10)), connectionString: url, options: '-c timezone=UTC' });
     const { drizzle } = await import('drizzle-orm/node-postgres');
     const insights=observe(pool);
     const orm = drizzle(pool, { schema });

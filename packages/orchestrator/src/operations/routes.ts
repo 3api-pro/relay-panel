@@ -1,3 +1,4 @@
+import {walControl} from './wal.js'
 import {SlidingWindowLimiter} from '../auth/ratelimit.js'
 import {cloud,saveCloud,provider,destination} from './cloud.js'
 import {objectStore,offsiteKey} from './offsite.js'
@@ -23,6 +24,37 @@ import {verifyPassword} from '../auth/passwords.js'
 import type {PanelUpdater} from '../system/update-types.js'
 export function registerOperationsRoutes(app: FastifyInstance, { db, config,updater }: { db: Db; config: Config;updater?:PanelUpdater|undefined }): void {
   const attempts=new SlidingWindowLimiter()
+  app.get('/api/admin/operations/retention',async req=>{
+    requireRoot(req.ctx!)
+    if(config.demo)return []
+    return db.query(`with members as (
+      select email,created_at::date joined from operators where role='operator' and created_at >= current_date - 90 and created_at < current_date
+    ), visits as (
+      select distinct actor,created_at::date visited from audit_events
+      where created_at >= current_date - 90 and ok and action in ('auth.login','auth.mfa.login')
+    ) select n, count(*)::int eligible,count(v.actor)::int returned
+    from (values(1),(7),(30)) days(n) join members m on m.joined+n<current_date
+    left join visits v on v.actor=m.email and v.visited=m.joined+n group by n order by n`)
+  })
+  app.get('/api/admin/operations/wal',async req=>{
+    requireRoot(req.ctx!)
+    return config.demo ? {configured:false}:walControl()
+  })
+  app.post('/api/admin/operations/wal',async req=>{
+    const ctx=req.ctx!;requireRoot(ctx);requireWrite(ctx)
+    if(config.demo||ctx.memberId) throw new ApiError(403,'Denied')
+    const {action,password,job}=parse(z.object({action:z.enum(['pause','resume']),password:z.string().min(1).max(512),job:z.string().min(1)}).strict(),req.body)
+    const actor=String(ctx.operatorId)
+    if(attempts.tooMany(actor,60000,5)) throw new ApiError(429,'Please retry later')
+    attempts.record(actor)
+    const [op]=await db.orm.select().from(operators).where(eq(operators.id,ctx.operatorId))
+    if(!op||op.role!=='root'||op.status!=='active'||job!==process.env.RP_WAL_JOB||!await verifyPassword(password,op.passwordHash)) throw new ApiError(403,'Denied')
+    attempts.clear(actor)
+    const result=await walControl(action)
+    await writeAudit(db,{actor:ctx.email,action:'operations.wal.'+action,payload:{job},ok:!!result.ok})
+    if(!result.ok)throw new ApiError(409,'Check replication link')
+    return result
+  })
   let ticket:{id:number,name:string,email:string,expires:number}|undefined
   app.get('/api/admin/operations/disaster',async req=>{requireRoot(req.ctx!);return {...await evidence(db),database:await updater?.databaseStatus?.()}})
   app.post('/api/admin/operations/cloud',async req=>{
@@ -63,10 +95,10 @@ export function registerOperationsRoutes(app: FastifyInstance, { db, config,upda
   app.get('/api/onboarding', async req => {
     const ctx = req.ctx!;
     const [account] = await db.orm.select().from(operators).where(eq(operators.id, ctx.operatorId));
-    const owned = await db.orm.select({ id: sites.id, label: sites.label, readonly: sites.readonly }).from(sites)
+    const [owned] = await db.orm.select({ total: sql<number>`count(*)::int`, readonly: sql<number>`count(*) filter(where ${sites.readonly})::int` }).from(sites)
       .where(and(eq(sites.operatorId, tenantId(ctx)), ne(sites.status, 'destroyed')));
     return { mode: config.deploymentMode, emailVerified: !!account?.emailVerifiedAt, mfaEnabled: !!account?.mfaSecret,
-      connectedSites: owned.length, readonlySites: owned.filter(s => s.readonly).length, hardwareProvided: false };
+      connectedSites: owned?.total ?? 0, readonlySites: owned?.readonly ?? 0, hardwareProvided: false };
   });
   app.get('/api/admin/operations', async req => {
     requireRoot(req.ctx!);

@@ -1,0 +1,29 @@
+name: relay-ha
+x-panel: &panel
+  build: {context: .., dockerfile: deploy/Dockerfile}
+  restart: unless-stopped
+  command: ["node", "dist/index.js"]
+  stop_grace_period: 90s
+  environment:
+    RP_DB: ${RP_DB:?external PostgreSQL session endpoint required}
+    RP_HA: "1"
+    RP_SECRET_KEY: ${RP_SECRET_KEY:?shared key required}
+    RP_LOCAL_PROVISION_ENABLED: "0"
+    RP_SIGNUP_MODE: closed
+    RP_ADMIN_EMAIL: ${RP_ADMIN_EMAIL:-}
+    RP_ADMIN_PASSWORD: ${RP_ADMIN_PASSWORD:-}
+    RP_PUBLIC_URL: ${RP_PUBLIC_URL:?public origin required}
+    RP_DRILL_INTERVAL_MS: ${RP_DRILL_INTERVAL_MS:-}
+    RP_BACKUP_KEY: ${RP_BACKUP_KEY:-}
+  volumes: ["state:/app/packages/orchestrator/data"]
+services:
+  primary: *panel
+  standby: *panel
+  proxy:
+    image: haproxy:3.2-alpine
+    restart: unless-stopped
+    depends_on: [primary, standby]
+    ports: ["127.0.0.1:${RP_PORT:-7100}:7100"]
+    volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+volumes:
+  state:

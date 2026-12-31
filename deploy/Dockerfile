@@ -50,6 +50,7 @@ COPY --from=builder --chown=relay:relay /app/packages ./packages
 # 编排器默认数据目录（pglite / 站点目录默认落点；生产建议挂卷，见 compose）
 RUN mkdir -p /app/packages/orchestrator/data && chown -R relay:relay /app/packages/orchestrator/data
 
+COPY --chown=relay:relay deploy/wal.mjs /app/deploy/wal.mjs
 USER relay
 WORKDIR /app/packages/orchestrator
 

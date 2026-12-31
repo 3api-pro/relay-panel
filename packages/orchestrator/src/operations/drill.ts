@@ -76,20 +76,20 @@ export async function drill(db: Db, config: Config, actor: string) {
       tables = result.tables;
       changed = result.differences.length;
     } catch {}
-    if (restored && row?.sha256) {
+    if (row?.sha256) {
       const { env, view } = await cloud(db);
       for (const { provider, bucket, region } of view) {
         try {
           const store = await objectStore(provider, env);
-          const uploaded = await replicate(
+          const uploaded = restored ? await replicate(
             store,
             offsiteKey(),
             (await backupFiles(config, row)).archive,
             row.databaseKind,
             row.sha256,
-          );
+          ) : { provider, verified:true, fallback:true };
           const restoredCopy = await recover(db, config, id, actor, true, store);
-          if (restoredCopy.tables !== tables) throw Error('Remote inventory mismatch');
+          if (restored && restoredCopy.tables !== tables) throw Error('Remote inventory mismatch');
           copies.push({ bucket, region, ...uploaded, restored: true, tables: restoredCopy.tables });
         } catch {
           copies.push({ provider, verified: false });

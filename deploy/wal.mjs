@@ -38,7 +38,19 @@ export async function wal(a, b, job, action, tables = [], service = '') {
           )
         ).rows
       : [];
+    const heartbeat =
+      subscription &&
+      (await one(
+        b,
+        `select extract(epoch from clock_timestamp()-max(last_msg_receipt_time))::int as seconds from pg_stat_subscription where subid=$1 and relid is null`,
+        [subscription.oid],
+      ));
+    const silenceSeconds = heartbeat?.seconds ?? null;
+    const delayed =
+      silenceSeconds === null || silenceSeconds > 90 || slot?.lag == null || Number(slot.lag) > 16777216;
     return {
+      silenceSeconds,
+      delayed,
       job,
       linked: !!linked,
       enabled: !!subscription?.subenabled,
@@ -56,6 +68,7 @@ export async function wal(a, b, job, action, tables = [], service = '') {
   }
   if (['pause', 'resume', 'detach'].includes(action)) {
     requireOk(linked, 'Link mismatch');
+    if (action === 'resume') requireOk(['reserved', 'extended'].includes(slot.wal_status), 'Rebuild required');
     if (action === 'detach') {
       requireOk(!subscription.subenabled && !slot.active, 'Pause first');
       await b.query('alter subscription ' + name + ' set (slot_name=none)');

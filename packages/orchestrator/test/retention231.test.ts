@@ -1,0 +1,26 @@
+import { it, expect } from 'vitest';
+import { sql } from 'drizzle-orm';
+import { makeTestServer } from './helpers.js';
+import { auditEvents, operators } from '../src/db/schema.js';
+
+it('counts distinct successful logins on completed cohort days, for root only', async () => {
+  const ts = await makeTestServer();
+  try {
+    const url = '/api/admin/operations/retention';
+    const password = 'local-example-password';
+    const root = await ts.seedLogin({ email: 'root@example.org', password });
+    const tenant = await ts.seedLogin({ email: 'new@example.org', password, role: 'operator' });
+    expect((await ts.app.inject({ url, cookies: { rp_session: tenant.cookie } })).statusCode).toBe(403);
+    const actor = 'old@example.org';
+    await ts.db.orm.insert(operators).values({ email: actor, role: 'operator', createdAt: sql`current_date-8` });
+    await ts.db.orm.insert(auditEvents).values([
+      { actor, action: 'auth.login', ok: true, createdAt: sql`current_date-7` },
+      { actor, action: 'auth.mfa.login', ok: true, createdAt: sql`current_date-7` },
+      { actor, action: 'auth.login', ok: false, createdAt: sql`current_date-1` },
+    ]);
+    const result = await ts.app.inject({ url, cookies: { rp_session: root.cookie } });
+    expect(result.json()).toEqual([{ n: 1, eligible: 1, returned: 1 }, { n: 7, eligible: 1, returned: 0 }]);
+  } finally {
+    await ts.close();
+  }
+});
