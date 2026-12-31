@@ -45,6 +45,7 @@ jobs:
           export RP_LOAD_TEST_DB="postgresql://postgres:$POSTGRES_PASSWORD@127.0.0.1:15439/postgres"
           printf '[fixture]\nhost=127.0.0.1\nport=5432\nuser=postgres\npassword=%s\ndbname=publisher\n' "$POSTGRES_PASSWORD" | docker exec -i -u postgres "$id" sh -c 'umask 077 && cat > /tmp/test-service.conf'
           node deploy/test-wal.mjs
+          node deploy/test-native.mjs
           npm run test:million
           npm run typecheck
           node deploy/test-tenants.mjs
@@ -57,9 +58,9 @@ jobs:
         run: |
           version=$(node -p 'require("./package.json").version')
           python3 deploy/bundle.py "v$version"
-          gh release download v2.34.0 -p relay-panel-v2.34.0-bundle.zip -D "$RUNNER_TEMP"
-          echo "c71df864f98d75ac6496bb09638c1a1a049697f7039664e4d8fbb072452e836a  $RUNNER_TEMP/relay-panel-v2.34.0-bundle.zip" | sha256sum -c -
-          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.34.0-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
+          gh release download v2.35.0 -p relay-panel-v2.35.0-bundle.zip -D "$RUNNER_TEMP"
+          echo "b731fa696464922d9d80c1f46a2716106324a30b5dd405d556f27f61069c3f5f  $RUNNER_TEMP/relay-panel-v2.35.0-bundle.zip" | sha256sum -c -
+          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.35.0-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
           cd dist && sha256sum -c SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
