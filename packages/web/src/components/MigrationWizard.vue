@@ -42,6 +42,7 @@ async function run(apply = false) {
         digest: plan.value.digest,
       });
       results.value = response.results;
+      await refreshHistory();
       plan.value = undefined;
     } else plan.value = await get('/api/admin/migration/preview?' + new URLSearchParams(input));
   } catch (e) {
@@ -95,20 +96,22 @@ async function transferChannel(create = false) {
       new URL(address.value).protocol !== 'https:'
     )
       throw Error(t('move.conflict'));
-    const { channel: written } = await post<{ channel: Route }>('/api/sites/' + target.value + '/channels', {
+    const written = await post<{ verified: boolean; targetId: string }>('/api/admin/migration/channel', {
+      source: source.value,
+      target: target.value,
+      sourceId: c.id,
       name: c.name,
-      protocol: c.protocol,
       baseUrl: address.value,
       apiKey: secret.value,
       models: models.value
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
+      password: channelPassword.value,
+      confirmation: channelConfirm.value,
     });
-    const verified = (await readChannels(target.value)).some(
-      (x) => x.id === written.id && x.name === c.name && x.baseUrl === address.value,
-    );
-    routeResult.value = verified ? t('move.verified') + ' #' + written.id : t('move.review');
+    routeResult.value = written.verified ? t('move.verified') + ' #' + written.targetId : t('move.review');
+    await refreshHistory();
     channels.value = [];
     secret.value = '';
   } catch (e) {
@@ -116,6 +119,69 @@ async function transferChannel(create = false) {
   } finally {
     busy.value = false;
     secret.value = '';
+    channelPassword.value = '';
+    channelConfirm.value = '';
+  }
+}
+type Receipt = {
+  receipt: string;
+  kind: string;
+  state: string;
+  sourceId?: string;
+  targetId?: string;
+  updatedAt: string;
+};
+const entries = ref<Receipt[]>([]),
+  selected = ref(''),
+  archive = ref<File>(),
+  channelPassword = ref(''),
+  channelConfirm = ref('');
+const historyOpen = ref(false);
+function query() {
+  return new URLSearchParams({ source: source.value, target: target.value });
+}
+watch([source, target], () => {
+  entries.value = [];
+  selected.value = '';
+  archive.value = undefined;
+  historyOpen.value = false;
+  channelPassword.value = '';
+  channelConfirm.value = '';
+});
+async function refreshHistory() {
+  const q = query().toString();
+  const response = await get<{ entries: Receipt[] }>('/api/admin/migration/history?' + q);
+  if (q === query().toString()) {
+    entries.value = response.entries;
+    historyOpen.value = true;
+  }
+}
+async function manage(action: 'archive' | 'rollback' | 'history') {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = '';
+  try {
+    if (action !== 'history') {
+      const data = action === 'archive' ? JSON.parse(await archive.value!.text()) : undefined;
+      await post('/api/admin/migration/' + action, {
+        source: source.value,
+        target: target.value,
+        password: password.value,
+        confirmation: confirmation.value,
+        ...(action === 'archive' ? { data } : { receipt: selected.value }),
+      });
+      selected.value = '';
+      plan.value = undefined;
+      results.value = undefined;
+      archive.value = undefined;
+    }
+    await refreshHistory();
+  } catch (e) {
+    error.value = String(e);
+  } finally {
+    busy.value = false;
+    password.value = '';
+    confirmation.value = '';
   }
 }
 </script>
@@ -168,7 +234,7 @@ async function transferChannel(create = false) {
           </tbody>
         </table>
       </div>
-      <div v-if="plan.writable && plan.batch.length" class="flex flex-wrap items-center gap-2">
+      <div v-if="plan.writable && plan.batch.length && !selected" class="flex flex-wrap items-center gap-2">
         <label
           >3 · <code>IMPORT {{ target }}</code
           ><input v-model="confirmation" class="ml-2 rounded border border-border bg-panel p-2" autocomplete="off"
@@ -188,6 +254,98 @@ async function transferChannel(create = false) {
     <div v-if="results" role="status">
       <p v-for="r in results" :key="r.id">#{{ r.id }} → {{ r.targetId ?? '—' }} · {{ t('move.' + r.status) }}</p>
     </div>
+    <section v-if="source && target" class="space-y-3 border-t border-border pt-3">
+      <div class="flex flex-wrap gap-2">
+        <Button :disabled="busy" @click="manage('history')">{{ t('move.history') }}</Button>
+        <Button
+          v-if="plan?.writable"
+          :disabled="busy"
+          @click="
+            selected = 'archive';
+            password = '';
+            confirmation = '';
+          "
+          >{{ t('move.archive') }}</Button
+        >
+      </div>
+      <div v-if="historyOpen" class="max-h-60 space-y-2 overflow-auto">
+        <p v-if="!entries.length">—</p>
+        <div
+          v-for="r in entries"
+          :key="r.receipt"
+          class="flex flex-wrap items-center gap-2 rounded bg-panel-2 p-2"
+        >
+          <code>{{ r.kind }} · {{ r.receipt.slice(0, 8) }}</code>
+          <span v-if="r.sourceId">#{{ r.sourceId }} → #{{ r.targetId || '—' }}</span>
+          <span>{{ t('move.' + (r.state === 'pending' || r.state === 'reverting' ? 'review' : r.state)) }}</span>
+          <a
+            v-if="r.kind === 'archive' && r.state === 'verified'"
+            :href="'/api/admin/migration/archive?' + query() + '&receipt=' + r.receipt"
+            class="text-accent"
+            >JSON ↓</a
+          >
+          <button
+            v-if="r.state === 'verified'"
+            class="ml-auto text-amber"
+            :disabled="busy"
+            @click="
+              selected = r.receipt;
+              password = '';
+              confirmation = '';
+            "
+          >
+            {{ t('move.rollback') }}
+          </button>
+        </div>
+      </div>
+      <div v-if="selected" class="space-y-2 rounded border border-border p-3">
+        <template v-if="selected === 'archive'">
+          <p>{{ t('move.archiveNote') }}</p>
+          <code class="block break-all"
+            >python3 deploy/convert.py {{ sites.find((s) => s.slug === source)?.engine }} export.json
+            review.json</code
+          >
+          <input
+            type="file"
+            accept=".json"
+            class="w-full"
+            @change="archive = ($event.target as HTMLInputElement).files?.[0]"
+          />
+        </template>
+        <p v-else class="text-amber">{{ t('move.undoNote') }} · {{ selected.slice(0, 8) }}</p>
+        <label class="block"
+          ><code>{{ selected === 'archive' ? 'ARCHIVE' : 'ROLLBACK' }} {{ target }}</code
+          ><input autocomplete="off" class="ml-2 rounded border border-border bg-panel p-2" v-model="confirmation"
+        /></label>
+        <input
+          v-model="password"
+          type="password"
+          autocomplete="current-password"
+          :placeholder="t('move.password')"
+          class="rounded border border-border bg-panel p-2"
+        />
+        <Button
+          :disabled="
+            busy ||
+            !password ||
+            confirmation !== (selected === 'archive' ? 'ARCHIVE ' : 'ROLLBACK ') + target ||
+            (selected === 'archive' && (!archive || archive.size > 8000000))
+          "
+          @click="manage(selected === 'archive' ? 'archive' : 'rollback')"
+          >{{ t(selected === 'archive' ? 'move.archive' : 'move.rollback') }}</Button
+        >
+        <button
+          class="ml-2"
+          @click="
+            selected = '';
+            password = '';
+            confirmation = '';
+          "
+        >
+          {{ t('common.cancel') }}
+        </button>
+      </div>
+    </section>
     <details v-if="source && target && plan" class="space-y-2">
       <summary class="cursor-pointer">{{ t('move.channel') }}</summary>
       <Button :disabled="busy" @click="transferChannel()">{{ t('move.check') }}</Button>
@@ -216,8 +374,27 @@ async function transferChannel(create = false) {
           placeholder="API Key"
           :disabled="busy"
         />
+        <label
+          >IMPORT {{ target }} <input v-model="channelConfirm" autocomplete="off" class="rounded bg-panel-2 p-2"
+        /></label>
+        <input
+          v-model="channelPassword"
+          type="password"
+          autocomplete="current-password"
+          :placeholder="t('move.password')"
+          class="rounded bg-panel-2 p-2"
+        />
         <Button
-          :disabled="busy || !plan?.writable || !models || !secret || !address || address !== channel.baseUrl"
+          :disabled="
+            busy ||
+            !channelPassword ||
+            channelConfirm !== 'IMPORT ' + target ||
+            !plan?.writable ||
+            !models ||
+            !secret ||
+            !address ||
+            address !== channel.baseUrl
+          "
           @click="transferChannel(true)"
           >{{ t('common.create') }} · {{ target }}</Button
         >

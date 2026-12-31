@@ -629,6 +629,11 @@ export class SitesService {
     return this.adapterRead(() => client.groups.list());
   }
 
+  async migrationIdentity(ctx:SessionCtx,slug:string){
+    requireRoot(ctx)
+    const {id,engine,baseUrl}=await this.requireSite(ctx,slug)
+    return {id,engine,baseUrl}
+  }
   async migrationClient(ctx:SessionCtx,slug:string,write=false){
     requireRoot(ctx)
     const site=await this.requireSite(ctx,slug)

@@ -24,5 +24,13 @@
   "local-only": "Nur lokale Kopie",
   "unverified": "Externe Kopie ungeprüft",
   "install": "Lokal installieren",
-  "channel": "Kanal migrieren · neuer Schlüssel erforderlich"
+  "channel": "Kanal migrieren · neuer Schlüssel erforderlich",
+  "history": "Migrationsverlauf",
+  "archive": "Zuordnen und archivieren",
+  "archiveNote": "Konvertierte JSON-Datei (max. 8 MB). Verlauf mit geprüften Konten und Kanälen verknüpfen und verschlüsseln. Keine Abbuchungen oder Token-Aktivierung.",
+  "rollback": "Migration rückgängig machen",
+  "undoNote": "Nur das gewählte Zielkonto oder den Kanal deaktivieren. Bei Archiven wird die Kopie gelöscht.",
+  "disabled": "Zurückgenommen",
+  "community": "Feedback und Community",
+  "next": "Nächster Schritt"
 }

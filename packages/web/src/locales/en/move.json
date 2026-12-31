@@ -24,5 +24,13 @@
   "local-only": "Local copy only",
   "unverified": "Remote copy unverified",
   "install": "Install locally",
-  "channel": "Migrate channel · new key required"
+  "channel": "Migrate channel · new key required",
+  "history": "Migration history",
+  "archive": "Link and archive",
+  "archiveNote": "Choose converted JSON (8 MB max). History is linked to verified users and channels and encrypted in the panel. No charges or token activation.",
+  "rollback": "Roll back migration",
+  "undoNote": "Disable only the selected target account or channel. Rolling back an archive deletes that panel copy.",
+  "disabled": "Rolled back",
+  "community": "Feedback and community",
+  "next": "Next step"
 }

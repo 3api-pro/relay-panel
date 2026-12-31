@@ -24,5 +24,13 @@
   "local-only": "Hanya salinan lokal",
   "unverified": "Salinan jarak jauh belum diverifikasi",
   "install": "Instal lokal",
-  "channel": "Migrasi kanal · kunci baru diperlukan"
+  "channel": "Migrasi kanal · kunci baru diperlukan",
+  "history": "Riwayat migrasi",
+  "archive": "Tautkan dan arsipkan",
+  "archiveNote": "Pilih JSON hasil konversi (maks. 8 MB). Riwayat ditautkan ke akun dan kanal terverifikasi lalu dienkripsi. Tanpa tagihan atau aktivasi token.",
+  "rollback": "Batalkan migrasi",
+  "undoNote": "Nonaktifkan hanya akun atau kanal yang dipilih. Pembatalan arsip menghapus salinannya.",
+  "disabled": "Dibatalkan",
+  "community": "Masukan dan komunitas",
+  "next": "Langkah berikutnya"
 }

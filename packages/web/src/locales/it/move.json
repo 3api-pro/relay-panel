@@ -24,5 +24,13 @@
   "local-only": "Solo copia locale",
   "unverified": "Copia remota non verificata",
   "install": "Installa in locale",
-  "channel": "Migra canale · nuova chiave necessaria"
+  "channel": "Migra canale · nuova chiave necessaria",
+  "history": "Cronologia migrazioni",
+  "archive": "Collega e archivia",
+  "archiveNote": "JSON convertito (max 8 MB). Cronologia cifrata e collegata ad account e canali verificati. Nessun addebito o attivazione token.",
+  "rollback": "Annulla migrazione",
+  "undoNote": "Disattiva solo l’account o canale scelto. Annullare un archivio elimina la copia.",
+  "disabled": "Annullato",
+  "community": "Feedback e comunità",
+  "next": "Passaggio successivo"
 }

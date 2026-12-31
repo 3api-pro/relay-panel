@@ -24,5 +24,13 @@
   "local-only": "Apenas cópia local",
   "unverified": "Cópia remota não verificada",
   "install": "Instalar localmente",
-  "channel": "Migrar canal · nova chave necessária"
+  "channel": "Migrar canal · nova chave necessária",
+  "history": "Histórico de migração",
+  "archive": "Vincular e arquivar",
+  "archiveNote": "JSON convertido (máx. 8 MB). Histórico criptografado vinculado a contas e canais verificados. Sem cobranças ou ativação de tokens.",
+  "rollback": "Reverter migração",
+  "undoNote": "Desativa apenas a conta ou canal selecionado. Ao reverter um arquivo, a cópia será excluída.",
+  "disabled": "Revertido",
+  "community": "Opiniões e comunidade",
+  "next": "Próxima etapa"
 }

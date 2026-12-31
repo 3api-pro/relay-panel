@@ -1,7 +1,10 @@
+import { SlidingWindowLimiter } from '../auth/ratelimit.js';
+import { validateArchive } from './linkedArchive.js';
+import { encryptSecret, decryptSecret } from '../secrets.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { eq, like, desc, and, sql } from 'drizzle-orm';
 import type { SiteCustomerRecord as Customer } from '@relay-panel/adapter-core';
 import { appSettings, operators } from '../db/schema.js';
 import { ApiError, requireRoot } from '../auth/rbac.js';
@@ -46,6 +49,321 @@ export function classify(source: Customer[], target: Customer[], engine: string)
 }
 export function registerMigration(app: FastifyInstance, { db, config }: SitesServiceDeps, service: SitesService) {
   const active = new Set<number>();
+  const attempts = new SlidingWindowLimiter();
+  const base = '/api/admin/migration';
+  const historyKey = (id: number) => 'migration-log:' + id + ':';
+  const reauth = async (ctx: import('../auth/rbac.js').SessionCtx, password: string) => {
+    requireRoot(ctx);
+    if (config.demo || ctx.memberId) throw new ApiError(403, 'Denied');
+    const actor = String(ctx.operatorId);
+    if (attempts.tooMany(actor, 60000, 5)) throw new ApiError(429, 'Please retry later');
+    attempts.record(actor);
+    const [op] = await db.orm.select().from(operators).where(eq(operators.id, ctx.operatorId));
+    if (!op || op.status !== 'active' || op.role !== 'root' || !(await verifyPassword(password, op.passwordHash)))
+      throw new ApiError(403, 'Denied');
+    attempts.clear(actor);
+  };
+  const routeHash = (r: import('@relay-panel/adapter-core').ChannelRecord) =>
+    digest([
+      r.id,
+      r.name,
+      r.baseUrl,
+      r.protocol,
+      [...r.models].sort(),
+      [...(r.groups ?? [])].sort(),
+      r.priority,
+      r.weight,
+      r.modelMapping,
+    ]);
+  const customerHash = (u: { id: string; email?: string; username?: string; balance?: number; role: string }) =>
+    digest([u.id, u.username, u.email, u.balance, u.role]);
+  const bind = (s: { id: number; engine: string; baseUrl: string }) => digest([s.id, s.engine, s.baseUrl]);
+  app.get(base + '/history', async (req) => {
+    const ctx = req.ctx!;
+    requireRoot(ctx);
+    if (ctx.memberId) throw new ApiError(403, 'Denied');
+    const query = pair.safeParse(req.query);
+    if (!query.success) throw new ApiError(400, 'Invalid pair');
+    const { source, target } = query.data;
+    const a = { site: await service.migrationIdentity(ctx, source) },
+      b = { site: await service.migrationIdentity(ctx, target) };
+    const logs = await db.orm
+      .select()
+      .from(appSettings)
+      .where(like(appSettings.key, historyKey(b.site.id) + a.site.id + ':%'))
+      .orderBy(desc(appSettings.updatedAt))
+      .limit(100);
+    return {
+      entries: logs.map(({ key, value: v, updatedAt }) => ({
+        receipt: key.split(':').pop(),
+        kind: v.kind,
+        sourceId: v.sourceId,
+        targetId: v.targetId,
+        state: v.state,
+        updatedAt,
+      })),
+    };
+  });
+  app.post(base + '/channel', async (req) => {
+    const parsed = pair
+      .extend({
+        sourceId: z.string().min(1).max(80),
+        baseUrl: z.string().url().startsWith('https://'),
+        name: z.string().min(1).max(64),
+        models: z.array(z.string().min(1).max(180)).min(1).max(250),
+        apiKey: z.string().min(1).max(4096),
+        password: z.string().min(1).max(512),
+        confirmation: z.string(),
+      })
+      .strict()
+      .safeParse(req.body);
+    if (!parsed.success) throw new ApiError(400, 'Invalid channel');
+    const ctx = req.ctx!,
+      { source, target, password, sourceId, name, baseUrl, models, apiKey, confirmation } = parsed.data;
+    await reauth(ctx, password);
+    if (confirmation !== 'IMPORT ' + target) throw new ApiError(403, 'Denied');
+    const a = await service.migrationClient(ctx, source),
+      b = await service.migrationClient(ctx, target, true);
+    if (a.site.engine === b.site.engine || active.has(b.site.id)) throw new ApiError(409, 'Invalid target');
+    active.add(b.site.id);
+    try {
+      const current = (await service.listChannels(ctx, source)).find((r) => r.id === sourceId);
+      if (
+        !current ||
+        current.name !== name ||
+        current.baseUrl !== baseUrl ||
+        !current.enabled ||
+        (await service.listChannels(ctx, target)).some((r) => r.name === name)
+      )
+        throw new ApiError(409, 'Refresh preview');
+      const receipt = digest([bind(a.site), bind(b.site), 'channel', sourceId]);
+      const key = historyKey(b.site.id) + a.site.id + ':' + receipt;
+      const value = {
+        kind: 'channel',
+        identity: name.trim().toLowerCase(),
+        sourceBinding: bind(a.site),
+        sourceId,
+        binding: bind(b.site),
+        state: 'pending',
+      };
+      const claim = await db.orm
+        .insert(appSettings)
+        .values({ key, value })
+        .onConflictDoNothing()
+        .returning({ key: appSettings.key });
+      if (!claim.length) throw new ApiError(409, 'Already submitted');
+      const written = await service.createChannel(ctx, target, {
+        name,
+        baseUrl,
+        models,
+        apiKey,
+        protocol: current.protocol,
+      });
+      const fresh = (await service.listChannels(ctx, target)).find((x) => x.id === written.id);
+      const ok = fresh && fresh.name === name && fresh.baseUrl === baseUrl && fresh.protocol === current.protocol;
+      await db.orm
+        .update(appSettings)
+        .set({
+          value: {
+            ...value,
+            state: ok ? 'verified' : 'review',
+            targetId: written.id,
+            hash: fresh ? routeHash(fresh) : null,
+          },
+        })
+        .where(eq(appSettings.key, key));
+      return { receipt, targetId: written.id, verified: !!ok };
+    } finally {
+      active.delete(b.site.id);
+    }
+  });
+  app.post(base + '/archive', { bodyLimit: 8 * 1024 * 1024 }, async (req) => {
+    const parsed = pair
+      .extend({ data: z.unknown(), password: z.string().min(1).max(512), confirmation: z.string() })
+      .strict()
+      .safeParse(req.body);
+    if (!parsed.success || !config.secretKey) throw new ApiError(400, 'Invalid archive configuration');
+    const { source, target, password, data, confirmation } = parsed.data,
+      ctx = req.ctx!;
+    await reauth(ctx, password);
+    if (confirmation !== 'ARCHIVE ' + target) throw new ApiError(403, 'Denied');
+    const a = await service.migrationClient(ctx, source),
+      b = await service.migrationClient(ctx, target, true);
+    if (a.site.engine === b.site.engine) throw new ApiError(409, 'Different engines required');
+    const prefix = historyKey(b.site.id) + a.site.id + ':';
+    const records = await db.orm
+      .select()
+      .from(appSettings)
+      .where(
+        and(
+          like(appSettings.key, prefix + '%'),
+          sql`${appSettings.value}->>'state'='verified' and ${appSettings.value}->>'kind' in ('user','channel')`,
+        ),
+      );
+    const links = new Map<string, { targetId: string; identity: string }>();
+    for (const { value: v } of records)
+      if (v.binding === bind(b.site) && v.sourceBinding === bind(a.site) && typeof v.identity === 'string')
+        links.set(a.site.engine + ':' + v.kind + 's:' + v.sourceId, {
+          targetId: String(v.targetId),
+          identity: v.identity,
+        });
+    const checked = validateArchive(data, a.site.engine, b.site.engine, links);
+    const plain = JSON.stringify(checked.content);
+    const receipt = digest([bind(a.site), bind(b.site), digest(plain)]);
+    const key = prefix + receipt,
+      master = config.secretKey;
+    const value = {
+      binding: bind(b.site),
+      kind: 'archive',
+      state: 'verified',
+      counts: checked.counts,
+      hash: digest(plain),
+    };
+    await db.orm.transaction(async (tx) => {
+      const saved = await tx
+        .insert(appSettings)
+        .values({ key, value })
+        .onConflictDoNothing()
+        .returning({ key: appSettings.key });
+      if (!saved.length) throw new ApiError(409, 'Archive already received');
+      await tx
+        .insert(appSettings)
+        .values({ key: 'linked:' + receipt, value: { cipher: encryptSecret(plain, master) } });
+      const [read] = await tx
+        .select()
+        .from(appSettings)
+        .where(eq(appSettings.key, 'linked:' + receipt));
+      if (!read || decryptSecret(String(read.value.cipher), master) !== plain)
+        throw new ApiError(409, 'Readback failed');
+    });
+    await writeAudit(db, {
+      actor: ctx.email,
+      siteId: b.site.id,
+      action: 'migration.archive',
+      payload: { receipt, counts: checked.counts },
+      ok: true,
+    });
+    return { receipt, counts: checked.counts };
+  });
+  app.get(base + '/archive', async (req, reply) => {
+    const ctx = req.ctx!;
+    requireRoot(ctx);
+    const p = pair.extend({ receipt: z.string().regex(/^[a-f0-9]{64}$/) }).safeParse(req.query);
+    if (!p.success || !config.secretKey || ctx.memberId) throw new ApiError(403, 'Denied');
+    const { source, target, receipt } = p.data;
+    const a = await service.migrationIdentity(ctx, source),
+      b = await service.migrationIdentity(ctx, target);
+    const [log] = await db.orm
+      .select()
+      .from(appSettings)
+      .where(eq(appSettings.key, historyKey(b.id) + a.id + ':' + receipt));
+    if (!log || log.value.state !== 'verified' || log.value.kind !== 'archive' || log.value.binding !== bind(b))
+      throw new ApiError(404, 'Unavailable');
+    const [read] = await db.orm
+      .select()
+      .from(appSettings)
+      .where(eq(appSettings.key, 'linked:' + receipt));
+    if (!read) throw new ApiError(404, 'Unavailable');
+    const plain = decryptSecret(String(read.value.cipher), config.secretKey);
+    if (digest(plain) !== log.value.hash) throw new ApiError(409, 'Mismatch');
+    await writeAudit(db, {
+      actor: ctx.email,
+      siteId: b.id,
+      action: 'migration.export',
+      payload: { receipt },
+      ok: true,
+    });
+    return reply
+      .header('cache-control', 'no-store')
+      .header('content-disposition', 'attachment; filename="migration.json"')
+      .type('application/json')
+      .send(plain);
+  });
+  app.post(base + '/rollback', async (req) => {
+    const ctx = req.ctx!,
+      parsed = pair
+        .extend({
+          receipt: z.string().regex(/^[a-f0-9]{64}$/),
+          password: z.string().min(1).max(512),
+          confirmation: z.string(),
+        })
+        .strict()
+        .safeParse(req.body);
+    if (!parsed.success) throw new ApiError(400, 'Invalid receipt');
+    const { source, target, password, receipt, confirmation } = parsed.data;
+    await reauth(ctx, password);
+    if (confirmation !== 'ROLLBACK ' + target) throw new ApiError(403, 'Denied');
+    const a = { site: await service.migrationIdentity(ctx, source) },
+      b = await service.migrationClient(ctx, target, true);
+    if (active.has(b.site.id)) throw new ApiError(409, 'Busy');
+    active.add(b.site.id);
+    try {
+      const key = historyKey(b.site.id) + a.site.id + ':' + receipt;
+      const [row] = await db.orm.select().from(appSettings).where(eq(appSettings.key, key));
+      const v = row?.value;
+      if (!v || v.binding !== bind(b.site) || v.state !== 'verified' || !v.hash)
+        throw new ApiError(409, 'Not reversible');
+      if (v.kind === 'archive') {
+        await db.orm.transaction(async (tx) => {
+          const claimed = await tx
+            .update(appSettings)
+            .set({ value: { ...v, state: 'disabled' }, updatedAt: new Date().toISOString() })
+            .where(and(eq(appSettings.key, key), sql`${appSettings.value}->>'state'='verified'`))
+            .returning({ key: appSettings.key });
+          if (!claimed.length) throw new ApiError(409, 'Busy');
+          await tx.delete(appSettings).where(eq(appSettings.key, 'linked:' + receipt));
+        });
+        await writeAudit(db, {
+          actor: ctx.email,
+          siteId: b.site.id,
+          action: 'migration.archive.rollback',
+          payload: { receipt },
+          ok: true,
+        });
+        return { disabled: true };
+      }
+      const id = String(v.targetId);
+      const inspect = async () => {
+        if (v.kind === 'channel') {
+          const item = (await service.listChannels(ctx, target)).find((r) => r.id === id);
+          return item && routeHash(item) === v.hash ? item.enabled : undefined;
+        }
+        const item = (await b.client.users.list({ search: String(v.search) })).find((x) => x.id === id);
+        return item && item.role === 'user' && customerHash(item) === v.hash
+          ? item.status === 'active'
+          : undefined;
+      };
+      if ((await inspect()) !== true) throw new ApiError(409, 'Target changed');
+      const claim = await db.orm
+        .update(appSettings)
+        .set({ value: { ...v, state: 'reverting' } })
+        .where(and(eq(appSettings.key, key), sql`${appSettings.value}->>'state'='verified'`))
+        .returning({ key: appSettings.key });
+      if (!claim.length) throw new ApiError(409, 'Busy');
+      let ok = false;
+      try {
+        if (v.kind === 'channel') await service.updateChannel(ctx, target, id, { enabled: false });
+        else await b.client.users.setStatus(id, 'disabled');
+        ok = (await inspect()) === false;
+      } finally {
+        await db.orm
+          .update(appSettings)
+          .set({ updatedAt: new Date().toISOString(), value: { ...v, state: ok ? 'disabled' : 'review' } })
+          .where(eq(appSettings.key, key));
+        await writeAudit(db, {
+          actor: ctx.email,
+          siteId: b.site.id,
+          action: 'migration.rollback',
+          payload: { receipt, kind: v.kind, targetId: id },
+          ok,
+        });
+      }
+      if (!ok) throw new ApiError(409, 'Review required');
+      return { disabled: true };
+    } finally {
+      active.delete(b.site.id);
+    }
+  });
   for (const apply of [false, true]) {
     app.route({
       method: apply ? 'POST' : 'GET',
@@ -67,8 +385,7 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
         if (apply) {
           const body = schema.parse(req.body);
           if (config.demo || body.confirmation !== 'IMPORT ' + target) throw new ApiError(403, 'Denied');
-          const [op] = await db.orm.select().from(operators).where(eq(operators.id, ctx.operatorId));
-          if (!op || !(await verifyPassword(body.password, op.passwordHash))) throw new ApiError(403, 'Denied');
+          await reauth(ctx, body.password);
         }
         const a = await service.migrationClient(ctx, source),
           b = await service.migrationClient(ctx, target, apply);
@@ -122,6 +439,19 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
               results.push({ id: row.id, status: 'conflict' });
               continue;
             }
+            const receipt = digest([bind(a.site), bind(b.site), row.id, key]);
+            const logKey = historyKey(b.site.id) + a.site.id + ':' + receipt;
+            const log = {
+              kind: 'user',
+              identity: b.site.engine === 'newapi' ? row.username.toLowerCase() : row.email,
+              sourceBinding: bind(a.site),
+              sourceId: row.id,
+              binding: bind(b.site),
+              state: 'pending',
+              search: row.username,
+            };
+            await db.orm.insert(appSettings).values({ key: logKey, value: log });
+            let hash: string | undefined;
             let targetId: number | undefined;
             try {
               await b.client.users.importUser({
@@ -142,8 +472,10 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
                 found.status === 'active' &&
                 found.balance === row.balance &&
                 Number.isSafeInteger(Number(found.id))
-              )
+              ) {
                 targetId = Number(found.id);
+                hash = customerHash(found);
+              }
             } catch {}
             const status = targetId ? 'verified' : 'review';
             await db.orm
@@ -157,7 +489,11 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
               payload: { source: a.site.id, sourceId: row.id, targetId: targetId ?? null },
               ok: !!targetId,
             });
-            results.push({ id: row.id, status, targetId });
+            await db.orm
+              .update(appSettings)
+              .set({ value: { ...log, state: status, targetId: targetId ?? null, hash: hash ?? null } })
+              .where(eq(appSettings.key, logKey));
+            results.push({ id: row.id, status, targetId, receipt });
             if (!targetId) break;
           }
           return { results };

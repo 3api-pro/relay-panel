@@ -24,5 +24,13 @@
   "local-only": "仅有本地副本",
   "unverified": "异地副本未验证",
   "install": "本地安装",
-  "channel": "迁移渠道 · 需新密钥"
+  "channel": "迁移渠道 · 需新密钥",
+  "history": "迁移记录",
+  "archive": "关联归档",
+  "archiveNote": "选择转换后的 JSON（最多 8 MB）。核对用户与渠道后在面板加密保存历史记录，不会扣款或激活令牌。",
+  "rollback": "撤回迁移",
+  "undoNote": "仅停用所选目标账户或渠道。撤回归档将删除该份面板归档。",
+  "disabled": "已撤回",
+  "community": "反馈与社区",
+  "next": "下一步"
 }
