@@ -1,4 +1,5 @@
 {
+  "confirmInstall": "Confirm installation",
   "drill": "Disaster recovery drill",
   "restore": "Isolated restore",
   "offsite": "Encrypted offsite backup",

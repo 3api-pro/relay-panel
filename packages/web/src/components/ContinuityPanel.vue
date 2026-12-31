@@ -207,7 +207,7 @@ onUnmounted(() => clearInterval(timer));
                 'welcome',
                 'demo_click',
                 'install_open',
-                'install_copy',
+                'install_copy', 'install_confirmed', 'pr_click', 'issue_click',
                 'release_click',
                 'community_click',
                 'signup_success',

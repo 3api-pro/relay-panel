@@ -1,4 +1,5 @@
 {
+  "confirmInstall": "Conferma installazione",
   "drill": "Esercitazione di ripristino di emergenza",
   "restore": "Ripristino isolato",
   "offsite": "Backup remoto cifrato",

@@ -1,4 +1,5 @@
 {
+  "confirmInstall": "インストールを確認",
   "drill": "災害復旧訓練",
   "restore": "隔離環境での復元",
   "offsite": "暗号化オフサイトバックアップ",

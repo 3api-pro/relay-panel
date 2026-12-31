@@ -1,4 +1,5 @@
 {
+  "confirmInstall": "Confirmar instalación",
   "drill": "Simulacro de recuperación ante desastres",
   "restore": "Restauración aislada",
   "offsite": "Copia externa cifrada",

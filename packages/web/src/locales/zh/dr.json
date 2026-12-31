@@ -1,4 +1,5 @@
 {
+  "confirmInstall": "确认安装成功",
   "drill": "灾备演练",
   "restore": "隔离恢复",
   "offsite": "异地加密备份",

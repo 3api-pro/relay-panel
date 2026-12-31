@@ -1,4 +1,5 @@
 {
+  "confirmInstall": "Installation bestätigen",
   "drill": "Notfallwiederherstellungsübung",
   "restore": "Isolierte Wiederherstellung",
   "offsite": "Verschlüsseltes externes Backup",

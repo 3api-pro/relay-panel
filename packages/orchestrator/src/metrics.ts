@@ -66,7 +66,7 @@ export function registerMetricsRoutes(app: FastifyInstance, deps: MetricsRoutesD
 
   // Fixed labels only, no URLs, credentials or visitor IDs. Scrape before restart.
   const event = z.enum(['welcome', 'demo_click', 'invite_click', 'signup_view', 'billing_view',
-    'guide_existing','guide_local','guide_step','community_click','release_click','choose_free', 'choose_pro', 'choose_scale', 'install_open', 'install_copy']);
+    'guide_existing','guide_local','guide_step','community_click','release_click','choose_free', 'choose_pro', 'choose_scale', 'install_open', 'install_copy', 'install_confirmed', 'pr_click', 'issue_click']);
   const input = z.object({ event }).strict();
   const counts = new Map<string, number>();
   const pending = new Map<string,number>()

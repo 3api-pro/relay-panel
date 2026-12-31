@@ -251,7 +251,7 @@ function jobKindText(kind: string): string {
         <p class="mt-2 text-sm text-muted" v-if="!loading">{{t('overview.statHealthy')}} · {{visibleSites.filter(s=>s.ok===true).length}} / {{visibleSites.length}}</p>
       </div>
       <div class="flex min-w-0 flex-wrap gap-1.5" v-if="visibleSites.length" :aria-label="t('overview.statHealthy')">
-        <RouterLink v-for="s in visibleSites.slice(0,24)" :key="s.slug" :to="'/sites/'+s.slug" :title="s.label" :aria-label="s.label" class="rp-signal" :data-health="s.ok===true?'up':s.ok===false?'down':'unknown'">{{s.ok===true?'✓':s.ok===false?'!':'·'}}</RouterLink>
+        <RouterLink v-for="s in [...visibleSites].sort((a,b)=>Number(a.ok!==false)-Number(b.ok!==false)).slice(0,24)" :key="s.slug" :to="'/sites/'+s.slug" :title="s.label" :aria-label="s.label" class="rp-signal" :data-health="s.ok===true?'up':s.ok===false?'down':'unknown'">{{s.ok===true?'✓':s.ok===false?'!':'·'}}<span class="truncate">{{s.label}}</span></RouterLink>
       </div>
     </section>
     <nav data-testid="home-actions"  class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" :aria-label="t('nav.navigation')">

@@ -99,3 +99,5 @@ console.log(
 console.log('3API Relay Panel · '+ 'http://127.0.0.1:'+(process.env.RP_PORT||7100)+'/login')
 console.log('接入首个站点 / Connect your first site · http://127.0.0.1:'+(process.env.RP_PORT||7100)+'/sites?adopt=1')
 console.log('安装反馈 / Installation feedback · https://github.com/3api-pro/relay-panel/issues/new?template=install.yml')
+
+console.log('自愿匿名确认安装 / Optional installation confirmation · https://panel.3api.pro/welcome?installed=1')
