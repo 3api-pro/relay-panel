@@ -22,5 +22,29 @@
   "revoked": "Revoked",
   "revoke": "Revoke invitation",
   "tabScope": "Workspace selection applies only to this tab. Other tabs can work in different teams.",
-  "switchFailed": "Unable to save the workspace selection. Allow browser storage for this site and try again."
+  "switchFailed": "Unable to save the workspace selection. Allow browser storage for this site and try again.",
+  "access": "Site and feature access",
+  "limit": "No sites selected means no access. Only site overviews and checked features are available. Aggregate reports, services and batch actions are blocked. Edits require approval.",
+  "approvals": "Operation approvals",
+  "history": "Workspace history",
+  "approve": "Approve",
+  "reject": "Reject",
+  "refresh": "Refresh",
+  "next": "Older entries",
+  "empty": "No entries",
+  "pending": "Pending",
+  "approved": "Approved",
+  "rejected": "Rejected",
+  "usedTicket": "Used",
+  "review": "Requests expire in one hour. After approval, repeat the same action and confirm to execute.",
+  "features": {
+    "channels": "Channels",
+    "users": "Users",
+    "domains": "Domains",
+    "branding": "Branding",
+    "usage": "Usage",
+    "audit": "Audit",
+    "lifecycle": "Lifecycle",
+    "settings": "Settings"
+  }
 }

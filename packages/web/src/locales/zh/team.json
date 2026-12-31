@@ -22,5 +22,29 @@
   "revoked": "已撤销",
   "revoke": "撤销邀请",
   "tabScope": "工作区选择只影响当前标签页，可在不同标签页分别处理不同团队。",
-  "switchFailed": "无法保存工作区选择，请允许此站点使用浏览器存储后重试。"
+  "switchFailed": "无法保存工作区选择，请允许此站点使用浏览器存储后重试。",
+  "access": "站点与功能权限",
+  "limit": "未选择站点时无访问权。仅开放选定站点的概览和勾选功能，关闭跨站报表、服务中心与批量接口。编辑操作需审批。",
+  "approvals": "操作审批",
+  "history": "工作区操作历史",
+  "approve": "批准",
+  "reject": "拒绝",
+  "refresh": "刷新",
+  "next": "更早记录",
+  "empty": "暂无记录",
+  "pending": "待处理",
+  "approved": "已批准",
+  "rejected": "已拒绝",
+  "usedTicket": "已使用",
+  "review": "审批有效期 1 小时。批准后，成员需重新发起相同操作并二次确认。",
+  "features": {
+    "channels": "渠道",
+    "users": "用户",
+    "domains": "域名",
+    "branding": "品牌",
+    "usage": "用量",
+    "audit": "审计",
+    "lifecycle": "生命周期",
+    "settings": "站点设置"
+  }
 }

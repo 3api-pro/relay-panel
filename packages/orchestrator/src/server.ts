@@ -1,3 +1,4 @@
+import { registerGovernance } from './team/governance.js';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -240,6 +241,7 @@ export async function buildServer(deps: ServerDeps, opts: BuildServerOptions = {
     }
   });
 
+  registerGovernance(app, db, config.demo);
   app.get('/readyz', async (_req, reply) => {
     try { await db.orm.execute(sql`SELECT 1`); return { ok: true }; }
     catch { return reply.code(503).send({ ok: false }); }

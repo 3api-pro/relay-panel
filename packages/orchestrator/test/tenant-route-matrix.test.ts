@@ -21,11 +21,11 @@ describe('tenant route matrix with authorized positive controls', () => {
   const actors: Partial<Record<Role, Actor>> = {};
   const fixtures = {} as Record<EngineKind, Fixture>;
   function actor(role: Role) { return actors[role === 'editorPersonal' ? 'editor' : role === 'forgedWorkspace' ? 'stranger' : role]; }
-  function request(role: Role, input: Request) {
+  function request(role: Role, input: Request, confirm = '') {
     const who = actor(role);
     return ts.app.inject({ method: input.method ?? 'GET', url: input.url,
       ...(who ? { cookies: { rp_session: who.cookie } } : {}),
-      ...(['editor', 'reader', 'forgedWorkspace'].includes(role) ? { headers: { 'x-workspace-id': String(actors.owner!.operatorId) } } : {}),
+      ...(['editor', 'reader', 'forgedWorkspace'].includes(role) ? { headers: { 'x-team-confirm': confirm, 'x-workspace-id': String(actors.owner!.operatorId) } } : {}),
       ...(input.payload === undefined ? {} : { payload: input.payload }) });
   }
   const calls = () => engines.flatMap(engine => ts.adapters[engine].calls);
@@ -100,7 +100,19 @@ describe('tenant route matrix with authorized positive controls', () => {
         for (const input of writes(fixtures[engine])) {
           clearCalls();
           const before = await ts.db.orm.select().from(sites).where(eq(sites.id, fixtures[engine].id));
-          const response = await request(role, input);
+          let response = await request(role, input);
+          if (role === 'editor' && /\/(channels|users|domains)(\/|$)/.test(input.url)) {
+            expect(response.statusCode).toBe(428);
+            expect(calls()).toEqual([]);
+            const ticket = (await request(role,input,'request')).json().id;
+            const decision: Request = {method:'POST',url:'/api/team/approvals/'+ticket,payload:{approve:true}};
+            expect((await request(role,decision)).statusCode).toBe(409);
+            expect((await request('owner',decision)).statusCode).toBe(200);
+            expect((await request(role,input)).json().step).toBe('approved');
+            expect((await request(role,{...input,payload:{different:true}},ticket)).statusCode).toBe(428);
+            response = await request(role,input,ticket);
+            expect((await request(role,input,ticket)).statusCode).toBe(428);
+          }
           expect(response.statusCode, `${role} ${input.method} ${input.url}: ${response.body}`).toBe(writeStatus[role]);
           if (writeStatus[role] !== 200) {
             expect(calls(), input.url).toEqual([]);
@@ -129,6 +141,25 @@ describe('tenant route matrix with authorized positive controls', () => {
         clearCalls(); const r = await request(role, { url }); expect(r.statusCode).toBe(200); expect(r.body).not.toMatch(/matrix-sub2api|matrix-newapi|Owner site marker/); expect(calls()).toEqual([]);
       }
     }
+  });
+
+  it('limits member site IDs, features and indirect exports and records denials', async () => {
+    const member = (await request('owner',{url:'/api/team'})).json().members.find((m: {role:string}) => m.role === 'editor');
+    const input: Request = {method:'PUT',url:'/api/team/members/'+member.id+'/scope',payload:{sites:[fixtures.newapi.id],features:['channels']}};
+    expect((await request('stranger',input)).statusCode).toBe(404);
+    expect((await request('owner',input)).statusCode).toBe(200);
+    const list = await request('editor',{url:'/api/sites'});
+    expect(list.body).toContain('matrix-newapi');
+    expect(list.body).not.toContain('matrix-sub2api');
+    expect((await request('editor',{url:'/api/sites/matrix-newapi/channels'})).statusCode).toBe(200);
+    expect((await request('editor',{url:'/api/sites/matrix-sub2api/channels'})).statusCode).toBe(404);
+    for (const url of ['/api/sites/matrix-newapi/users','/api/services/catalog','/api/audit/export.csv','/api/jobs']) {
+      expect((await request('editor',{url})).statusCode).toBe(403);
+    }
+    const log = await request('owner',{url:'/api/team/governance'});
+    expect(log.body).toContain('team.scope');
+    expect(log.body).toContain('"status":403');
+    expect(log.body).not.toContain('digest');
   });
 
   it('rechecks revoked membership and disabled workspace owners on subsequent detail/export/write requests', async () => {

@@ -1,3 +1,5 @@
+import { policy, scopeKey } from './governance.js';
+import { readState, saveState } from '../db/state.js';
 import { randomBytes } from 'node:crypto';
 import { and, desc, eq, gt, isNull } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -16,11 +18,12 @@ export async function resolveWorkspace(db: Db, ctx: SessionCtx, header: string |
   if (!header || header === String(ctx.operatorId)) return ctx;
   const id = typeof header === 'string' && /^\d+$/.test(header) ? Number(header) : NaN;
   if (!Number.isSafeInteger(id) || ctx.role !== 'operator') throw new ApiError(403, '工作区不可访问');
-  const [member] = await db.orm.select({ role: organizationMembers.role }).from(organizationMembers)
+  const [member] = await db.orm.select({ id: organizationMembers.id, role: organizationMembers.role }).from(organizationMembers)
     .innerJoin(operators, eq(operators.id, organizationMembers.ownerId))
     .where(and(eq(organizationMembers.ownerId, id), eq(organizationMembers.operatorId, ctx.operatorId), eq(operators.status, 'active')));
   if (!member || !['reader', 'editor'].includes(member.role)) throw new ApiError(403, '工作区不可访问，请切回个人工作区');
-  return { ...ctx, tenantOwnerId: id, teamRole: member.role as 'reader' | 'editor' };
+  const value = await readState(db, scopeKey(member.id), null);
+  return { ...ctx, memberId: member.id, ...(value ? { scope: policy.parse(value) } : {}), tenantOwnerId: id, teamRole: member.role as 'reader' | 'editor' };
 }
 
 export function registerTeamRoutes(app: FastifyInstance, { db }: { db: Db }): void {
@@ -51,11 +54,11 @@ export function registerTeamRoutes(app: FastifyInstance, { db }: { db: Db }): vo
     const invites = await db.orm.select({ id: organizationInvites.id, email: organizationInvites.email, role: organizationInvites.role,
       expiresAt: organizationInvites.expiresAt, usedAt: organizationInvites.usedAt, revokedAt: organizationInvites.revokedAt })
       .from(organizationInvites).where(eq(organizationInvites.ownerId, ctx.operatorId)).orderBy(desc(organizationInvites.id)).limit(100);
-    return { organization: organization ?? null, members, invites };
+    return { organization: organization ?? null, members: await Promise.all(members.map(async m => ({ ...m, scope: await readState(db, scopeKey(m.id), null) }))), invites };
   });
   app.post('/api/team/invites', async (req, reply) => {
     const ctx = req.ctx!; writable(ctx);
-    const body = z.object({ email: z.string().email(), role: z.enum(['reader', 'editor']) }).safeParse(req.body);
+    const body = z.object({ email: z.string().email(), role: z.enum(['reader', 'editor']), scope: policy.optional() }).safeParse(req.body);
     if (!body.success) throw new ApiError(400, '邮箱或团队角色无效');
     const email = normalizeEmail(body.data.email);
     if (email === normalizeEmail(ctx.email)) throw new ApiError(400, '不能邀请自己');
@@ -68,6 +71,7 @@ export function registerTeamRoutes(app: FastifyInstance, { db }: { db: Db }): vo
       const [created] = await tx.orm.insert(organizationInvites).values({ ownerId: ctx.operatorId, email, role: body.data.role,
         tokenHash: hashToken(token), expiresAt: toPgTimestamp(new Date(Date.now() + 7 * 86_400_000)),
       }).returning({ id: organizationInvites.id });
+      if (body.data.scope) await saveState(tx, 'team.invite.' + created!.id, body.data.scope);
       await writeAudit(tx, { actor: ctx.email, action: 'team.invite', payload: { email, role: body.data.role }, ok: true });
       return created;
     });
@@ -87,8 +91,10 @@ export function registerTeamRoutes(app: FastifyInstance, { db }: { db: Db }): vo
       const [used] = await tx.orm.update(organizationInvites).set({ usedAt: toPgTimestamp(new Date()) })
         .where(and(eq(organizationInvites.id, invite.id), isNull(organizationInvites.usedAt), isNull(organizationInvites.revokedAt), gt(organizationInvites.expiresAt, toPgTimestamp(new Date())))).returning();
       if (!used) throw new ApiError(400, '邀请已失效');
-      await tx.orm.insert(organizationMembers).values({ ownerId: invite.ownerId, operatorId: ctx.operatorId, role: invite.role })
-        .onConflictDoUpdate({ target: [organizationMembers.ownerId, organizationMembers.operatorId], set: { role: invite.role } });
+      const [joined] = await tx.orm.insert(organizationMembers).values({ ownerId: invite.ownerId, operatorId: ctx.operatorId, role: invite.role })
+        .onConflictDoUpdate({ target: [organizationMembers.ownerId, organizationMembers.operatorId], set: { role: invite.role } }).returning();
+      const scope = await readState(tx, 'team.invite.' + invite.id, null);
+      if (scope) await saveState(tx, scopeKey(joined!.id), policy.parse(scope));
       await writeAudit(tx, { actor: ctx.email, action: 'team.join', payload: { ownerId: invite.ownerId, role: invite.role }, ok: true });
       return { ok: true };
     });

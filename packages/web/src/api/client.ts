@@ -45,14 +45,14 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
   return s ? `${path}?${s}` : path;
 }
 
-async function request<T>(method: string, path: string, body?: unknown, opts: RequestOptions = {}, asBlob = false): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, opts: RequestOptions = {}, asBlob = false, confirmation?:string): Promise<T> {
   let res: Response;
   try {
     res = await fetch(buildUrl(path, opts.query), {
       method,
       signal: opts.signal,
       credentials: 'same-origin',
-      headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...workspaceHeaders() },
+      headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...workspaceHeaders(), ...(confirmation ? { "x-team-confirm": confirmation } : {}) },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
   } catch {
@@ -74,6 +74,22 @@ async function request<T>(method: string, path: string, body?: unknown, opts: Re
     }
   }
 
+  if (res.status === 428 && data && typeof data === 'object' && 'step' in data) {
+    const info = data as {step:string; target?:string; id?:string};
+    const zh = document.documentElement.lang.startsWith('zh');
+    const approved = info.step === 'approved';
+    if (!confirmation && (approved || info.step === 'request')) {
+      const prompt = approved ? (zh ? '审批已通过，确认执行？' : 'Approved. Confirm execution?')
+        : (zh ? '是否提交给工作区所有者审批？' : 'Request workspace owner approval?');
+      if (window.confirm(prompt + '\n' + info.target)) {
+        return request<T>(method, path, body, opts, asBlob, approved ? info.id : 'request');
+      }
+      throw new ApiError(428, zh ? '已取消' : 'Cancelled');
+    }
+    const message = zh ? '等待所有者审批，批准后请重新提交相同操作。' : 'Awaiting approval. Repeat this action after approval.';
+    toast.info(message);
+    throw new ApiError(428, message);
+  }
   if (!res.ok) {
     // 后端两种错误体：fastify 默认序列化 {statusCode, error:'Bad Request', message:'中文'}（ApiError 路径）
     // 与手写 {error:'中文'}（jobs/404 等）。优先取 message（中文），回落 error。

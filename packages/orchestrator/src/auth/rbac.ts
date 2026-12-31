@@ -14,6 +14,8 @@ export interface SessionCtx {
   email: string;
   role: OperatorRole;
   tenantOwnerId?: number;
+  memberId?: number;
+  scope?: import("../team/governance.js").Scope;
   teamRole?: 'editor' | 'reader';
 }
 
@@ -92,7 +94,7 @@ export function requireRoot(ctx: SessionCtx): void {
 }
 
 /** root/viewer 全站可见；operator 仅自己名下的站 */
-export function canAccessSite(ctx: SessionCtx, site: Pick<SiteRow, 'operatorId'>): boolean {
+export function canAccessSite(ctx: SessionCtx, site: Pick<SiteRow, 'operatorId'> & { id?: number }): boolean {
   if (ctx.role === 'root' || ctx.role === 'viewer') return true;
-  return site.operatorId === tenantId(ctx);
+  return site.operatorId === tenantId(ctx) && (!ctx.scope || (!!site.id && ctx.scope.sites.includes(site.id)));
 }
