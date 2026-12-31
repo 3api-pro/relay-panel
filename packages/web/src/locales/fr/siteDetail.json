@@ -152,7 +152,13 @@
     "announcePlaceholder": "Saisissez l'annonce…",
     "save": "Enregistrer les paramètres",
     "readonlyNote": "Votre rôle est en lecture seule ; les paramètres ne peuvent pas être modifiés.",
-    "toastSaved": "Paramètres enregistrés"
+    "toastSaved": "Paramètres enregistrés",
+    "readonlyToggled": "Site à lire uniquement mise à jour",
+    "readonlyTitle": "Le panneau se fuse",
+    "readonlyOnDesc": "Lire seulement est ON: le panel refuse tous les moteurs (channels, utilisateurs, marque, marché) pour ce site.",
+    "readonlyOffDesc": "Lire uniquement est OFF : les opérateurs de panneaux avec accès écrit peuvent gérer les canaux, les utilisateurs et la marque sur ce site.",
+    "readonlyEnable": "- permet de lire uniquement",
+    "readonlyDisable": "- Disable de lire uniquement"
   },
   "jobs": {
     "count": "{n} tâches",

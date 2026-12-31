@@ -152,7 +152,13 @@
     "announcePlaceholder": "Masukkan pengumuman…",
     "save": "Simpan pengaturan",
     "readonlyNote": "Peran Anda baca-saja; pengaturan tidak dapat diubah.",
-    "toastSaved": "Pengaturan tersimpan"
+    "toastSaved": "Pengaturan tersimpan",
+    "readonlyToggled": "Situs yang dibaca hanya mengatur update",
+    "readonlyTitle": "Panel baca-hanya fuse",
+    "readonlyOnDesc": "Membaca hanya ada: panel menolak semua mesin menulis (saluran, pengguna, branding, pasar) untuk situs ini.",
+    "readonlyOffDesc": "Membaca saja adalah OFF: operator panel dengan akses menulis dapat mengelola saluran, pengguna dan branding di situs ini.",
+    "readonlyEnable": "Membaca-baca saja",
+    "readonlyDisable": "Tidak dapat membaca"
   },
   "jobs": {
     "count": "{n} tugas",

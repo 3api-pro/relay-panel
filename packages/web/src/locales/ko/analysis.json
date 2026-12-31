@@ -1,0 +1,15 @@
+{
+  "title": "채널 건강 및 비용",
+  "sample": "첫 번째 100 개의 로그 매일 · {cut} 캡처된 날들 {failed} 실패한 날들 {skipped} 불합리한 기록",
+  "urgent": "쿼터 경고",
+  "changes": "속도 변화",
+  "saving": "저축 기회",
+  "caution": "Sample estimate at the target cost factor. Both channels must serve the same model on this site, cover the source routes and have at least 10 priced records across two or more days. Verify capacity, quality and contract rates before switching. No automatic changes.",
+  "noAdvice": "공급자 비용, 부적절한 샘플 또는 실패한 날은 추정치를 방지합니다.",
+  "health": "채널 건강 점수",
+  "logs": "{n} 로고 · {e} 오류",
+  "rules": "Routing score, not uptime. Disabled, unschedulable or exhausted channels score zero. From 100 deduct 30 for quota risk, 10 for price order and 60 times the error share. Missing signals carry no penalty. Local quota divided by mean daily spend over {days} days gives runway. Warnings cover exhaustion, low quota or less than three days.",
+  "compare": "모델에 따라 비용",
+  "factor": "요소 = 같은 사용을 위한 샘플 계정 비용 / 목록 비용. 계정 요금 역사 확장. 공급자 비용 없이, 설정된 요금과 상태만 사용합니다.",
+  "history": "매일 평균 계좌율 대 이전 관찰 날, 깃발 변화 ≥ 5%"
+}

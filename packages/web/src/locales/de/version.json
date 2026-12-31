@@ -1,0 +1,33 @@
+{
+  "currentVersion": "Aktuelle Version",
+  "latestVersion": "Letzte Version",
+  "updateAvailable": "Update verfügbar",
+  "upToDate": "bis zum Zeitpunkt",
+  "checking": "Überprüfen Sie für Updates...",
+  "checkFailed": "Update-Check fehlte",
+  "refresh": "Überprüfen Sie erneut",
+  "published": "freigelassen",
+  "releaseNotes": "Release Notizen",
+  "upgradeHint": "Verwaltungseinrichtungen überprüfen die Release und Backup-Daten vor Aktualisierung. Schemaänderungen erfordern eine manuelle Upgrade.",
+  "oneClickUpdate": "Aktualisieren jetzt",
+  "confirmUpdate": "Backup und Update",
+  "cancel": "Abschaffung",
+  "confirmHint": "Das Panel wird seine Datenbank backup und neu starten. Das Panell wird kurz unzugänglich sein; funktionierende API-Sites werden weiterhin den Traffic dienen.",
+  "updateStatusFailed": "Update-Status ist nicht verfügbar. Dieses Panel wieder öffnen, um erneut zu überprüfen.",
+  "reconnecting": "Zurück zum Panel...",
+  "progressHint": "Sie können diese Popup schließen, während die Aktualisierung fortgesetzt wird.Wenn die Wiederverbindung zu lange dauert, überprüfen Sie den Paneldienst im Host.",
+  "updateSucceeded": "Aktualisiert auf V{version}Gesundheitsprüfungen sind vorbei.",
+  "reload": "Neue Version neu herunterladen",
+  "stableOnly": "Installieren Sie Vorlieferungen manuell mit den Release-Anweisungen.",
+  "phases": {
+    "idle": "bereit",
+    "downloading": "Download Release...",
+    "verifying": "Überprüfung der Freigabe...",
+    "installing": "Neue Version vorbereitet...",
+    "backing_up": "Backup-up Paneldaten ...",
+    "restarting": "Wieder starten Sie das Panel...",
+    "checking": "Überprüfen Sie die neue Version der Gesundheit ...",
+    "succeeded": "Update vollständig",
+    "failed": "Update fehlte"
+  }
+}

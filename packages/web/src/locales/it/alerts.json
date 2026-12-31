@@ -32,12 +32,23 @@
     "site_down": "Sito irraggiungibile",
     "channel_disabled": "Canale disattivato",
     "low_balance": "Saldo upstream basso",
-    "job_failed": "Processo non riuscito"
+    "job_failed": "Processo non riuscito",
+    "margin_low": "Basso margine grossista",
+    "cost_spike": "Costo di Spike",
+    "spend_spike": "Spedizione Spike",
+    "quota_breach": "Quota di brevi",
+    "customer_churn": "Clienti Cronaca",
+    "channel_low_balance": "Basso canale di quota"
   },
   "relTime": {
     "justNow": "proprio ora",
     "minAgo": "{n} min fa",
     "hourAgo": "{n} h fa",
     "dayAgo": "{n} g fa"
-  }
+  },
+  "settingsSaved": "Impostazioni di notifica salvate",
+  "emailDesc": "Inoltre, fornisce allarmi a una scatola postale. si verifica solo dopo che SMTP è configurato sul server.",
+  "emailLabel": "Allarme email",
+  "emailHint": "Indirizzo del destinatario per i messaggi di avviso. richiede RP_SMTP_* variabili ambientali sul server; lasciare vuoto per disattivare il messaggio.",
+  "emailInvalid": "Si prega di inserire un indirizzo email valido"
 }

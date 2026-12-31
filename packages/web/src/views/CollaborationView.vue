@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -6,7 +7,7 @@ import { get, post, del } from '../api/client';
 import { session } from '../api/session';
 import { Button, Card, Field, Input, Select, EmptyState } from '../components/ui';
 const route = useRoute(), { locale } = useI18n();
-const l = (zh:string,en:string) => locale.value.startsWith('zh') ? zh : en;
+const l = (zh:string,en:string) => phrase(locale.value,zh,en);
 const labels:Record<string,[string,string]> = {
   supplier:['供应商','Supplier'], reseller:['代理','Reseller'], operations:['运维','Operations'], support:['客服','Support'], finance:['财务','Finance'],
   open:['待处理','Open'], in_progress:['处理中','In progress'], waiting:['等待材料','Waiting'], submitted:['已提交，待复核','Submitted for review'], accepted:['已复核','Accepted'], closed:['已关闭','Closed'],

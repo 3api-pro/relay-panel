@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ExternalLink, RefreshCw } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
@@ -19,7 +20,7 @@ const updateError = ref('');
 const checkFailed = ref(false);
 const phases = ['downloading', 'verifying', 'installing', 'backing_up', 'restarting', 'checking', 'succeeded'];
 const progress = computed(() => Math.max(0, phases.indexOf(update.value?.phase ?? '') + 1));
-const l = (a: string, b: string) => (locale.value === 'zh' ? a : b);
+const l = (a: string, b: string) => (phrase(locale.value,a,b));
 
 let poll: ReturnType<typeof setTimeout> | undefined;
 let disposed = false,

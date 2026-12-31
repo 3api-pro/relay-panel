@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get, post } from '../api/client';
@@ -13,7 +14,7 @@ async function inventory() {
 }
 const emit = defineEmits(['refresh']);
 const { locale } = useI18n(),
-  l = (a: string, b: string) => (locale.value === 'zh' ? a : b);
+  l = (a: string, b: string) => (phrase(locale.value,a,b));
 const raw = ref(''),
   running = ref(false),
   error = ref(false);

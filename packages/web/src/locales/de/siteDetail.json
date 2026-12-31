@@ -152,7 +152,13 @@
     "announcePlaceholder": "Ankündigung eingeben…",
     "save": "Einstellungen speichern",
     "readonlyNote": "Ihre Rolle ist nur lesend; Einstellungen können nicht geändert werden.",
-    "toastSaved": "Einstellungen gespeichert"
+    "toastSaved": "Einstellungen gespeichert",
+    "readonlyToggled": "Site-read-only Set Updated - Aktualisierung",
+    "readonlyTitle": "Panel Lesen-nur Fusion",
+    "readonlyOnDesc": "Lesen Sie nur ist ON: Das Panel verweigert alle Motor-Schriften (Kanal, Benutzer, Marken, Marktplatz) für diese Website.",
+    "readonlyOffDesc": "Lesen-nur ist OFF: Panelbetreiber mit Schreibzugang können Kanäle, Benutzer und Marken auf dieser Website verwalten.",
+    "readonlyEnable": "Lese nur möglich",
+    "readonlyDisable": "Unfähig Lesen nur"
   },
   "jobs": {
     "count": "{n} Aufträge",

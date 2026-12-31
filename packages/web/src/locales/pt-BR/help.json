@@ -1,0 +1,39 @@
+{
+  "gettingStarted": "Começando",
+  "pathNew": {
+    "title": "Instalar e gerenciar aplicações locais",
+    "desc": "Auto-host o painel no seu servidor, verificar o seu ambiente, instalar Sub2API ou New API, e gerenciar o ciclo de vida, atualizações e trabalhos.",
+    "action": "Gestão de Aplicações Local Aberta"
+  },
+  "pathAdopt": {
+    "title": "Conecte um site existente",
+    "desc": "Já executa um site de relay?Conecte-o com sua URL e uma credencial de administrador.O painel o gerencia através da API de administradores apenas - nada é migrado ou modificado, e você pode mantê-lo apenas lido.",
+    "action": "Ir para sites → Conectar"
+  },
+  "pathBilling": {
+    "title": "Escolha um plano",
+    "desc": "Seu plano determina quantos sites você pode executar ou conectar. assinala ou renova a qualquer momento - o pagamento é auto-serve e a quota é aplicada imediatamente.",
+    "action": "Vai para a faturação"
+  },
+  "supportSection": "Apoio",
+  "supportIntro": "Perguntas, problemas de faturamento, ou algo que não funciona? acesse-nos através de qualquer canal abaixo.",
+  "supportPortal": "Portal de Apoio",
+  "docs": "Documentário",
+  "noSupportConfigured": "Contato de suporte ainda não foi configurado.",
+  "supportEmail": "Suporte por email",
+  "supportUrl": "Portal de suporte URL",
+  "supportUrlHint": "Bilhetes ou página de contato mostrada aos operadores",
+  "docsUrl": "Documentário URL",
+  "supportSaved": "Contacto de apoio salvo",
+  "faqSection": "FAQ",
+  "faq": {
+    "q1": "A conexão com um site existente muda-o de qualquer maneira?",
+    "a1": "Não. Connect verifica apenas a URL e a credencial de administrador, e em seguida, armazenará a cremencial criptografada. O painel fala ao seu site exclusivamente através da sua API de administradores públicos; permite o modo de leitura e não executará qualquer escrita.",
+    "q2": "O que é o meu site quota?",
+    "a2": "Cada site que você possui que não foi removido conta para quota, incluindo sites conectados.",
+    "q3": "Como é confirmado o pagamento?",
+    "a3": "Depois de pagar, o painel verifica a encomenda diretamente com o canal de pagamento e ativa a assinatura automaticamente, geralmente dentro de segundos.",
+    "q4": "A plataforma opera o meu servidor e atualizações?",
+    "a4": "Você gerencia servidores, domínios, TLS, atualizações de motores e backups de motos. Desabilita apenas para gerenciar canais, usuários e branding através do painel. Sites conectados não suportam o início, parada ou atualização de contêiner."
+  }
+}

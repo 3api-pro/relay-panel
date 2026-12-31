@@ -31,5 +31,31 @@
     "invite": "招待制のみ",
     "open": "公開登録"
   },
-  "alertsHint": "サイト障害時に通知を受け取るには、「アラート」ページで通知 webhook を設定してください。"
+  "alertsHint": "サイト障害時に通知を受け取るには、「アラート」ページで通知 webhook を設定してください。",
+  "report": {
+    "title": "ビジネスレポート",
+    "desc": "Periodically summarize per-site revenue/cost/margin and email a digest, with alerts on cost anomalies. Requires SMTP configured on the server to actually send.",
+    "recipientsLabel": "受容者",
+    "recipientsHint": "複数のメールを commas で分離し、アラームメールに戻るために空っぽに残します。",
+    "recipientsInvalid": "受信者は不正メールアドレスを含む",
+    "marginLowLabel": "低マージン限界",
+    "marginLowHint": "このグローバルマージン下のサイトは、警告を引き起こします。",
+    "marginLowInvalid": "マージンは0から100の間でなければならない。",
+    "costSpikeLabel": "コストスパイク・ファクター",
+    "costSpikeHint": "現時点のコストがこの要因によって前期を超える場合を警告します。",
+    "costSpikeInvalid": "コストスピック要因は少なくとも1でなければならない。",
+    "dailyLabel": "日常報告",
+    "weeklyLabel": "週刊報告",
+    "save": "レポート設定を保存",
+    "saved": "ビジネスレポートの設定が保存",
+    "loadFailed": "レポート設定をダウンロードできない",
+    "usdNote": "金額 USD",
+    "noResolveNote": "マージン/コスト警告は、警告ページの手動処理が必要です; 自動解決しない。",
+    "sendTest": "テストレポートを送信",
+    "sendTestHint": "直ちに現在の設定から日記を提出し、受信者にメールを送信し、予定されている実行を待つことなく配達を確認できます。",
+    "testSent": "テストレポートが送信 {count} 受信者(s)",
+    "testPartial": "試験報告書は、部分的に提供されました: {sent} から {total} 受信者(s) 、SMTP 出力をチェック",
+    "testFailed": "テストレポートを送信できなかったので、SMTP 出力と受信者設定を確認してください。",
+    "previewTitle": "レポートプレビュー"
+  }
 }

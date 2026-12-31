@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ListChecks, RefreshCw } from 'lucide-vue-next';
@@ -17,7 +18,7 @@ import type { TableColumn } from '../components/ui';
  * 可取消尚未执行的任务；root 可预览并复核失联任务。
  */
 const { t, locale } = useI18n();
-const l=(zh:string,en:string)=>locale.value.startsWith('zh')?zh:en;
+const l=(zh:string,en:string)=>phrase(locale.value,zh,en);
 const isRoot=computed(()=>session.state.user?.role==='root');
 const jobActionBusy=ref(false),jobActionError=ref(''),reviewNote=ref(''),reviewOutcome=ref<string|number|null>(null),stoppedAck=ref(false),cancelAck=ref(false);
 const reviewPreview=ref<{job:JobView;site:{label:string;status:string;version:string}|null;eligible:boolean;eligibleAt:string;confirmation:string}|null>(null);

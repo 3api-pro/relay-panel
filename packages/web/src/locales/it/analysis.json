@@ -1,0 +1,15 @@
+{
+  "title": "Salute e costi di canale",
+  "sample": "I primi 100 log per giorno {cut} Giorni di cappello {failed} giorni falliti {skipped} I record non corrispondenti",
+  "urgent": "Quota di avvertimento",
+  "changes": "Cambiamenti di tasso",
+  "saving": "Opportunità di risparmio",
+  "caution": "Sembra la stima al fattore di costo target. Entrambi i canali devono servire lo stesso modello su questo sito, coprire le rotte di sorgente e avere almeno 10 registri di prezzo in due o più giorni. Verificare la capacità, la qualità e le tasse di contratto prima di scorrere. Nessun cambiamento automatico.",
+  "noAdvice": "Non sono alternative qualificate. costi di fornitore mancati, campioni insufficienti o giorni falliti impediscono le stime.",
+  "health": "Il canale di salute",
+  "logs": "{n} Il log {e} errori",
+  "rules": "Score di routing, non tempo di funzionamento. canali disabili, non programmabili o esauriti score zero. da 100 deduct 30 per il rischio di quote, 10 per l'ordine del prezzo e 60 volte la quota di errore. segnali mancati non portano alcuna penalità. quota locale divisa per media giornaliera spesa oltre {days} Gli avvertimenti coprono esaurimento, basso quota o meno di tre giorni.",
+  "compare": "Costo per modello",
+  "factor": "Factor = costo di conto mostrato / costo di lista per lo stesso uso. espansione per la storia della tassa di conto. senza costi di fornitore, utilizzare le tasse e lo status configurati solo.",
+  "history": "Tasso di conto medio giornaliero vs. giorno osservato precedente, cambiamenti di bandiera ≥ 5%"
+}

@@ -32,12 +32,23 @@
     "site_down": "Site nicht erreichbar",
     "channel_disabled": "Kanal deaktiviert",
     "low_balance": "Geringes Upstream-Guthaben",
-    "job_failed": "Auftrag fehlgeschlagen"
+    "job_failed": "Auftrag fehlgeschlagen",
+    "margin_low": "niedrige Brutto Marge",
+    "cost_spike": "Kosten Spike",
+    "spend_spike": "Spenden Spike",
+    "quota_breach": "Quota Verletzung",
+    "customer_churn": "Kundenkrieg",
+    "channel_low_balance": "Niedrige Kanalquota"
   },
   "relTime": {
     "justNow": "gerade eben",
     "minAgo": "vor {n} Min.",
     "hourAgo": "vor {n} Std.",
     "dayAgo": "vor {n} T."
-  }
+  },
+  "settingsSaved": "Notifizierungsinstellungen gespeichert",
+  "emailDesc": "Er gibt auch Warnungen an eine Mailbox. Es wirkt nur nachdem SMTP auf dem Server konfiguriert ist.",
+  "emailLabel": "Warnung Email",
+  "emailHint": "Empfängeradresse für Alarm-E-Mails. Erfordert RP_SMTP_* Umweltvariablen auf dem Server; lassen Sie die E-Maile leer, um die E‐Mails zu deaktivieren.",
+  "emailInvalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein"
 }

@@ -78,7 +78,9 @@
     "errLabel": "표시 이름을 입력하세요.",
     "errPort": "포트는 1에서 65535 사이의 정수여야 합니다.",
     "errEmailRequired": "관리자 이메일을 입력하세요.",
-    "errEmailFormat": "이메일 형식이 올바르지 않습니다."
+    "errEmailFormat": "이메일 형식이 올바르지 않습니다.",
+    "versionCustom": "사용자 정의 버전...",
+    "versionHintDropdown": "공식 이미지 태그, pinned (아직 \"늦은\"이 아닙니다). 알려진 버전을 선택하거나 사용자 지정 태그를 입력합니다."
   },
   "rowActions": {
     "more": "추가 작업",
@@ -87,5 +89,43 @@
     "start": "사이트 시작",
     "keepData": "데이터 볼륨 유지",
     "destroy": "사이트 삭제…"
+  },
+  "readonlyBadge": "읽기만",
+  "adopt": {
+    "button": "기존 사이트 연결",
+    "title": "기존 사이트에 연결하기",
+    "intro": "패널은 관리 API를 통해서만 대화합니다 - 연결하는 동안 아무것도 이주하거나 수정되지 않으며 사이트 수수료에 따라 계산됩니다.",
+    "baseUrlLabel": "웹사이트 URL",
+    "baseUrlHint": "http(s) 주소 패널이 사이트에 도달할 수 있습니다",
+    "credSection": "관리자 인증서",
+    "credModeLabel": "신뢰성 유형",
+    "credKey": "Admin API key",
+    "credPassword": "이메일 관리자 + 암호",
+    "adminKeyLabel": "Admin API key",
+    "adminKeyHint": "암호화된 저장; 연결하기 전에 사이트에 대해 확인",
+    "adminEmailLabel": "관리자 이메일",
+    "adminPasswordLabel": "관리자 암호",
+    "readonlyLabel": "읽기만으로 연결하십시오 ( 추천)",
+    "readonlyHint": "이 패널은 이 사이트를 모니터링하고 집합할 뿐입니다.이 사이트 설정에서 나중에만 읽기를 해제하여 채널/사용자 관리가 가능합니다.",
+    "errBaseUrl": "유효한 http(s) URL을 입력합니다.",
+    "errAdminKey": "Admin API key is required",
+    "errAdminPassword": "Admin 암호가 필요합니다.",
+    "submit": "확인 & 연결",
+    "success": "연결된 사이트",
+    "keyHelpSub2api": "sub2api: sign in to the site admin, open Settings → System → API tokens (or reuse an existing admin API key). Alternatively use the admin email + password below.",
+    "keyHelpNewapi": "new-api: root로 로그인, Settings → your profile → 생성 액세스 토큰 (시스템 관리 토큰).",
+    "nameLabel": "사이트 이름 (Nickname)",
+    "nameHint": "사이트 도메인에 대한 결함.당신이 인식하는 이름을 선택;당신은 나중에 그것을 변경할 수 있습니다.",
+    "namePlaceholder": "예를 들어: 주요 사이트, 백업, 고객 A",
+    "errLabelLength": "사이트 이름은 최대 64자리로 구성될 수 있습니다.",
+    "editNameHint": "이 패널에 대한 이름을 변경하면 사이트 주소와 공공 브랜드가 무결하게 유지됩니다.",
+    "saveName": "니크 이름을 저장"
+  },
+  "remove": {
+    "title": "패널에서 사이트를 제거",
+    "action": "패널에서 제거",
+    "message": "이 사이트는 관리 목록에서 제거하고 패널 관리를 중단합니다. 역사는 유지됩니다. 실제 사이트, 컨테이너 및 데이터는 중단되거나 삭제되지 않습니다. 필요한 경우 서버에 제거합니다.",
+    "success": "패널에서 삭제된 사이트",
+    "menu": "패널에서 제거하십시오."
   }
 }

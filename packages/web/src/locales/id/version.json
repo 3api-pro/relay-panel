@@ -1,0 +1,33 @@
+{
+  "currentVersion": "Versi saat ini",
+  "latestVersion": "Versi terbaru",
+  "updateAvailable": "Update tersedia",
+  "upToDate": "sampai saat ini",
+  "checking": "Periksa untuk update...",
+  "checkFailed": "Update check gagal",
+  "refresh": "Periksa lagi",
+  "published": "dibebaskan",
+  "releaseNotes": "Release Notes",
+  "upgradeHint": "Instalasi yang dikelola memverifikasi pengeluaran dan sandaran data sebelum update. perubahan schema membutuhkan upgrade manual.",
+  "oneClickUpdate": "Update sekarang",
+  "confirmUpdate": "Upgrade dan Update",
+  "cancel": "Pembatalan",
+  "confirmHint": "Panel akan menyimpan backup database dan memulai kembali. Panel itu akan tidak tersedia secara singkat; situs API yang berjalan terus melayani lalu lintas.",
+  "updateStatusFailed": "Status update tidak tersedia. buka panel ini lagi untuk memeriksa lagi.",
+  "reconnecting": "Menghubungkan kembali ke panel...",
+  "progressHint": "Anda dapat menutup popup ini saat update terus.Jika koneksi kembali terlalu lama, periksa layanan panel di host.",
+  "updateSucceeded": "Dikemaskini pada v{version}Pemeriksaan kesehatan sudah berlalu.",
+  "reload": "Reload versi baru",
+  "stableOnly": "Instal pre-leases secara manual menggunakan instruksi pelepasan.",
+  "phases": {
+    "idle": "Bersedia",
+    "downloading": "Download Release...",
+    "verifying": "Pemeriksaan Release...",
+    "installing": "Untuk mempersiapkan versi baru...",
+    "backing_up": "Mengisi data panel...",
+    "restarting": "Untuk memulai kembali panel...",
+    "checking": "Pemeriksaan versi baru kesehatan ...",
+    "succeeded": "Update lengkap",
+    "failed": "Update gagal"
+  }
+}

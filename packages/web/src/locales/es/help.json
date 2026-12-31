@@ -1,0 +1,39 @@
+{
+  "gettingStarted": "Comenzar a",
+  "pathNew": {
+    "title": "Instalar y gestionar aplicaciones locales",
+    "desc": "Self-host the panel on your server, check its environment, install Sub2API or New API, and manage lifecycle, upgrades and jobs. Hardware is yours.",
+    "action": "Gestión de aplicaciones locales abiertas"
+  },
+  "pathAdopt": {
+    "title": "Conectar a un sitio existente",
+    "desc": "¿Ya está funcionando un sitio de relay?Conexiéndolo con su URL y una credencia de administrador.El panel lo gestiona a través de la API de administradores solo — nada se migra o se modifica, y se puede mantenerlo sólo leído.",
+    "action": "Ir a los sitios → Connect"
+  },
+  "pathBilling": {
+    "title": "Pica un plan",
+    "desc": "Su plan establece cuántos sitios puede funcionar o conectarse.Scribe o renueva en cualquier momento - el pago es de servicio propio y la cuota se aplica de inmediato.",
+    "action": "Ir a la factura"
+  },
+  "supportSection": "Apoyo",
+  "supportIntro": "Preguntas, problemas de facturación, o algo que no funciona? Accede a nosotros a través de cualquier canal a continuación.",
+  "supportPortal": "Portal de Apoyo",
+  "docs": "Documentación",
+  "noSupportConfigured": "El contacto de soporte aún no ha sido configurado.",
+  "supportEmail": "Apoyo por correo electrónico",
+  "supportUrl": "Portal de apoyo URL",
+  "supportUrlHint": "Página de billete o contacto mostrada a los operadores",
+  "docsUrl": "Documentación URL",
+  "supportSaved": "Contacto de apoyo salvado",
+  "faqSection": "FAQ",
+  "faq": {
+    "q1": "¿Conectar un sitio existente lo cambia de alguna manera?",
+    "a1": "No. Connect sólo verifica la URL y la credencia de administrador, luego almacena la cretencia encriptada. El panel habla con tu sitio exclusivamente a través de su API de administradores públicos; permite el modo de lectura y no realizará ninguna escritura en absoluto.",
+    "q2": "¿Qué es la cuota de mi sitio?",
+    "a2": "Cada sitio que usted posee que no ha sido eliminado cuenta hacia la cuota, incluyendo los sitios conectados.",
+    "q3": "¿Cómo se confirma el pago?",
+    "a3": "Después de que usted pague, el panel verifica la orden directamente con el canal de pago y activa la suscripción automáticamente, normalmente dentro de segundos.",
+    "q4": "¿La plataforma opera mi servidor y actualizaciones?",
+    "a4": "Usted gestiona servidores, dominios, TLS, actualizaciones de motores y backups de motos. Disabilitar la lectura-solo para gestionar los canales, usuarios y el branding a través del panel. Sitios conectados no soportan el inicio, parada o actualización del contenedor."
+  }
+}

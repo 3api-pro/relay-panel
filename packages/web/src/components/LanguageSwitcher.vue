@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from '../phrases'
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Check, Globe } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
@@ -41,7 +42,7 @@ onBeforeUnmount(() => {
       type="button"
       class="rp-chip-btn"
       :class="{ 'rp-chip-btn--active': open }"
-      aria-label="切换语言"
+      :aria-label="phrase(locale,'切换语言','Select language')"
       :aria-expanded="open"
       @click="open = !open"
     >

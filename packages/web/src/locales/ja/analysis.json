@@ -1,0 +1,15 @@
+{
+  "title": "チャンネル 健康と費用",
+  "sample": "初日100回のロゴ {cut} キャプテン・デー {failed} 失敗した日々 {skipped} 未記録",
+  "urgent": "関税警告",
+  "changes": "変動率",
+  "saving": "節約の機会",
+  "caution": "Sample estimate at the target cost factor. Both channels must serve the same model on this site, cover the source routes and have at least 10 priced records across two or more days. Verify capacity, quality and contract rates before switching. No automatic changes.",
+  "noAdvice": "欠けているサプライヤーのコスト、不十分なサンプル、または失敗した日々は、推定を防ぐ。",
+  "health": "チャンネル健康評価",
+  "logs": "{n} ロゴ · {e} ミス",
+  "rules": "ルーティングスコア、アップタイムではなく、障害、無期限、または無期のチャンネルはゼロで、100から割引30の割引リスク、10の価格注文と60倍のエラーパーティー、欠けている信号は罰金なし。 {days} days gives runway. Warnings cover exhaustion, low quota or less than three days.",
+  "compare": "モデルによる費用",
+  "factor": "要因 = 同じ使用のためのサンプルアカウントコスト / リストコスト. アカウト料金の歴史に拡張. サプライヤーコストなしで、設定された料金と状態のみを使用します。",
+  "history": "毎日の平均口座料金対前日、旗の変更 ≥ 5%"
+}

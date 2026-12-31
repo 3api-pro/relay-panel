@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import QuotaHistory from '../components/QuotaHistory.vue';
@@ -38,7 +39,7 @@ import {
 
 const { t, locale } = useI18n();
 const route = useRoute();
-const l = (zh: string, en: string) => locale.value.startsWith('zh') ? zh : en;
+const l = (zh: string, en: string) => phrase(locale.value,zh,en);
 const quotaSites = ref<{ id: number; slug: string; label: string; engine: string }[]>([]);
 const quotaSite = ref<string | number>(''), userNumber = ref(''), historyVersion = ref(0), acknowledged = ref(false);
 const selectedSite = computed(() => quotaSites.value.find(s => s.slug === quotaSite.value));

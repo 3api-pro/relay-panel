@@ -152,7 +152,13 @@
     "announcePlaceholder": "Inserisci l'annuncio…",
     "save": "Salva impostazioni",
     "readonlyNote": "Il tuo ruolo è di sola lettura; le impostazioni non possono essere modificate.",
-    "toastSaved": "Impostazioni salvate"
+    "toastSaved": "Impostazioni salvate",
+    "readonlyToggled": "Sito solo aggiornato",
+    "readonlyTitle": "Il pannello di lettura solo fusione",
+    "readonlyOnDesc": "Leggi solo: il pannello rifiuta tutti i motori scritti (canali, utenti, branding, mercato) per questo sito.",
+    "readonlyOffDesc": "Leggi solo è OFF: gli operatori di pannello con accesso scritto possono gestire i canali, gli utenti e il branding su questo sito.",
+    "readonlyEnable": "Permette di leggere solo",
+    "readonlyDisable": "Disabilitato solo per la lettura"
   },
   "jobs": {
     "count": "{n} processi",

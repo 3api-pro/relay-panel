@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { session } from '../api/session';
 import { watch } from 'vue';
 import OperationsPanel from './OperationsPanel.vue';
@@ -20,7 +21,7 @@ import StatusDot from '../components/ui/StatusDot.vue';
 
 const router = useRouter();
 const { t, locale } = useI18n();
-const l = (zh: string, en: string) => (locale.value === 'zh' ? zh : en);
+const l = (zh: string, en: string) => (phrase(locale.value,zh,en));
 const layoutKey = 'rp:dashboard:1:' + JSON.stringify([session.state.user?.email, session.state.workspaceName]);
 const widgets = ['stats', 'operations', 'alerts', 'grid'];
 const defaults = {

@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get, post } from '../api/client';
 import type { QuotaOperation, PlatformQuotaInput, QuotaWindow } from '../api/types';
 import { Button, Field } from './ui';
 const props = defineProps<{ slug: string; revision: number }>();
-const { locale } = useI18n(), l = (zh: string, en: string) => locale.value.startsWith('zh') ? zh : en;
+const { locale } = useI18n(), l = (zh: string, en: string) => phrase(locale.value,zh,en);
 const items = ref<QuotaOperation[]>([]), more = ref(false), busy = ref(false), error = ref('');
 const notes = ref<Record<number, string>>({}), acknowledged = ref<Record<number, boolean>>({});
 const labels: Record<string, [string, string]> = { preview: ['已预览', 'Previewed'], applying: ['执行结果待核实', 'Write pending verification'], verified: ['配置回读一致', 'Configuration verified'], conflict: ['配置冲突，未写入', 'Conflict, no write'], uncertain: ['结果待复核', 'Needs review'], failed: ['写入前检查失败', 'Preflight failed'], resolved: ['差异已人工处理', 'Difference resolved'] };

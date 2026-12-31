@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get, post } from '../api/client';
 import { Button, Card, Field, Input, Select } from '../components/ui';
 const { locale } = useI18n();
-const l = (zh: string, en: string): string => locale.value.startsWith('zh') ? zh : en;
+const l = (zh: string, en: string): string => phrase(locale.value,zh,en);
 interface Run { id: number; siteId: number; supplier: string; invoiceRef: string; invoiceAmount: number; fromDate: string; toDate: string; status: string; nextPage: number; version: number }
 interface Summary { scannedRows: number; selectedRows: number; knownCostRows: number; observedCost: number; invoiceDifference: number | null; estimatedShortfall: number; estimableRows: number; costComplete: boolean }
 const sites = ref<{ id: number; label: string; engine: string }[]>([]), runs = ref<Run[]>([]);

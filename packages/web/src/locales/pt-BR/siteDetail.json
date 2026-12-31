@@ -152,7 +152,13 @@
     "announcePlaceholder": "Digite o aviso…",
     "save": "Salvar configurações",
     "readonlyNote": "Seu papel é somente leitura; as configurações não podem ser alteradas.",
-    "toastSaved": "Configurações salvas"
+    "toastSaved": "Configurações salvas",
+    "readonlyToggled": "Site apenas leitura atualização",
+    "readonlyTitle": "Paneel de leitura só fuse",
+    "readonlyOnDesc": "Leia-somente está em: o painel recusa todos os escritores de motores (chanéis, usuários, branding, mercado) para este site.",
+    "readonlyOffDesc": "A leitura só é OFF: os operadores de painéis com acesso escrito podem gerenciar canais, usuários e branding neste site.",
+    "readonlyEnable": "Possibilidade de leitura somente",
+    "readonlyDisable": "Não pode ler-se apenas"
   },
   "jobs": {
     "count": "{n} tarefas",

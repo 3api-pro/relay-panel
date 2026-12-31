@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get, post } from '../api/client';
@@ -51,7 +52,7 @@ type Result = {
   };
 };
 const { locale } = useI18n();
-const tr = (zh: string, en: string) => (locale.value.startsWith('zh') ? zh : en);
+const tr = (zh: string, en: string) => (phrase(locale.value,zh,en));
 const sites = ref<SitesResponse['sites']>([]),
   slug = ref(''),
   busy = ref(false),

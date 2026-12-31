@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import {phrase} from "../../phrases";
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { capabilityKeys, contentLabels, type KnowledgeContent } from './content';
 const props = defineProps<{ content: KnowledgeContent }>();
 const { locale } = useI18n();
-const l = (zh: string, en: string) => locale.value.startsWith('zh') ? zh : en;
+const l = (zh: string, en: string) => phrase(locale.value,zh,en);
 const label = (key: string) => contentLabels[key] ? l(...contentLabels[key]) : key;
 const stale = computed(() => props.content.compatibility?.testedOn && Date.now() - Date.parse(props.content.compatibility.testedOn + 'T00:00:00+08:00') > 30 * 86400000);
 </script>

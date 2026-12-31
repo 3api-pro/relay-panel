@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -10,7 +11,7 @@ interface Draft { name: string; period: string; basis: string; amountUsd: number
 interface Report { policy: { name: string; amountUsd: string; basis: string; version: number }; observedUsd: string | null; observedPercent: number | null; status: string; records: number; pricedRecords: number; completeDays: number; missingDays: number; stale: boolean; latestCollectionAt: string | null; evaluatedAt: string; window: { from: string; to: string; endExclusive: string; days: string[]; timezone: string }; days: { day: string; scanStatus: string; records: number; pricedRecords: number; observedUsd: string | null; sourceScope: string | null }[] }
 interface Event { id: number; policyVersion: number; periodStart: string; level: number; evidence: Report; acknowledgedAt: string | null; acknowledgement: string | null; createdAt: string }
 const base = '/api/services/budgets', route = useRoute(), { locale } = useI18n();
-const l = (zh: string, en: string) => locale.value.startsWith('zh') ? zh : en;
+const l = (zh: string, en: string) => phrase(locale.value,zh,en);
 const labels: Record<string, [string, string]> = { day: ['每日', 'Daily'], week: ['每周（周一开始）', 'Weekly (Monday start)'], month: ['每月', 'Monthly'], charge: ['记录扣费', 'Recorded charges'], supplierCost: ['记录上游成本', 'Recorded supplier cost'], no_evidence: ['暂无金额证据', 'No priced evidence'], observed_below_threshold: ['已观测金额低于提醒线', 'Observed amount below warning'], warning: ['已观测金额达到提醒线', 'Observed warning threshold reached'], exceeded: ['已观测金额达到预算', 'Observed budget reached'], complete: ['本轮读取完整', 'Scan complete'], partial: ['部分读取', 'Partial scan'], missing: ['尚无采集', 'No collection'], error: ['采集失败', 'Collection failed'], changed: ['来源变化', 'Source changed'], unsupported: ['接口不兼容', 'Unsupported source'], pending: ['待采集', 'Pending'], 'consumption-only': ['消费日志', 'Consumption logs'], 'consume-and-error-logs': ['消费与错误日志', 'Consumption and error logs'] };
 const label = (key: string) => labels[key] ? l(...labels[key]) : key;
 const options = (keys: string[]) => keys.map(value => ({ value, label: label(value) }));

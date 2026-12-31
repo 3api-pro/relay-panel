@@ -31,5 +31,31 @@
     "invite": "Hanya undangan",
     "open": "Terbuka"
   },
-  "alertsHint": "Konfigurasikan webhook peringatan di halaman Peringatan agar diberi tahu saat sebuah situs tidak aktif."
+  "alertsHint": "Konfigurasikan webhook peringatan di halaman Peringatan agar diberi tahu saat sebuah situs tidak aktif.",
+  "report": {
+    "title": "Laporan Bisnis",
+    "desc": "Periodis mengumpulkan per-site pendapatan/harga/margin dan email a digest, dengan peringatan tentang anomali biaya. memerlukan SMTP yang dikonfigurasi pada server untuk benar-benar mengirim.",
+    "recipientsLabel": "Konsumsi",
+    "recipientsHint": "Memisahkan beberapa email dengan commas; tinggalkan kosong untuk jatuh kembali ke email peringatan.",
+    "recipientsInvalid": "Penerima memiliki alamat email yang tidak sah",
+    "marginLowLabel": "batas margin rendah",
+    "marginLowHint": "Situs di bawah margin bruto ini memicu peringatan.",
+    "marginLowInvalid": "Margin margin harus antara 0 dan 100",
+    "costSpikeLabel": "Faktor Spike Harga",
+    "costSpikeHint": "Perhatikan ketika biaya saat ini melebihi periode sebelumnya dengan faktor ini.",
+    "costSpikeInvalid": "Faktor biaya harus setidaknya 1",
+    "dailyLabel": "Laporan harian",
+    "weeklyLabel": "Laporan mingguan",
+    "save": "Menyelamatkan laporan",
+    "saved": "Laporan Bisnis disimpan",
+    "loadFailed": "gagal mengisi laporan",
+    "usdNote": "Jumlah dalam USD",
+    "noResolveNote": "Peringatan margin/harga membutuhkan pengendalian manual di halaman Peringatkan; mereka tidak secara otomatis diselesaikan.",
+    "sendTest": "Mengirim Laporan Ujian",
+    "sendTestHint": "Segera memberikan laporan harian dari pengaturan saat ini dan mengirimkannya ke penerima, sehingga Anda dapat mengkonfirmasi pengiriman tanpa menunggu untuk berjalan yang dijadwalkan.",
+    "testSent": "Laporan tes yang dikirim ke {count} Pengantar (s)",
+    "testPartial": "Laporan tes sebagian disampaikan: {sent} dari {total} penerima(s); memeriksa hasil SMTP",
+    "testFailed": "gagal mengirim laporan tes; silakan periksa output SMTP dan pengaturan penerima",
+    "previewTitle": "Laporan Preview"
+  }
 }

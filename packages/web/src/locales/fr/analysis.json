@@ -1,0 +1,15 @@
+{
+  "title": "Channels de santé et coûts",
+  "sample": "Les 100 premiers logs par jour {cut} Les jours de cappellation {failed} Les jours échoués {skipped} Les records non inscrits",
+  "urgent": "Avertissement de quota",
+  "changes": "Changement de taux",
+  "saving": "Les opportunités d’épargne",
+  "caution": "Les deux canaux doivent servir le même modèle sur ce site, couvrir les routes source et avoir au moins 10 records de prix au cours de deux jours ou plus. Vérifier la capacité, la qualité et les taux de contrat avant de changer.",
+  "noAdvice": "Les frais de fournisseur manquants, les échantillons insuffisants ou les jours échoués empêchent les estimations.",
+  "health": "Channels de santé",
+  "logs": "{n} Loges · {e} erreurs",
+  "rules": "Score de rotation, pas de temps de mise. Channels handicapés, non programmables ou épuisés score zéro. De 100 déductions 30 pour le risque de quota, 10 pour l'ordre du prix et 60 fois la part d'erreur. Signales manquantes ne portent pas de pénalité. {days} Les alertes couvrent l'épuisement, la quota basse ou moins de trois jours.",
+  "compare": "coûts par modèle",
+  "factor": "Facteur = coût de compte échantillonnés / coût d'une liste pour le même usage. Expand pour l'historique de taux de compte. Sans coûts de fournisseur, utilisez les taux et le statut configurés uniquement.",
+  "history": "Résultat moyen quotidien contre le jour précédent observé, changement de drapeau ≥ 5%"
+}

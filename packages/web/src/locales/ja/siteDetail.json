@@ -152,7 +152,13 @@
     "announcePlaceholder": "お知らせを入力…",
     "save": "設定を保存",
     "readonlyNote": "現在のロールは読み取り専用のため、設定を変更できません。",
-    "toastSaved": "設定を保存しました"
+    "toastSaved": "設定を保存しました",
+    "readonlyToggled": "サイト 読み取り 更新",
+    "readonlyTitle": "パネル 読むだけの合併",
+    "readonlyOnDesc": "読書だけはオン:パネルは、このサイトのためのすべてのエンジン(チャンネル、ユーザー、ブランド、マーケット)を拒否します。",
+    "readonlyOffDesc": "読書のみはオフ:書面アクセスを持つパネルオペレーターは、このサイトのチャンネル、ユーザー、ブランドを管理することができます。",
+    "readonlyEnable": "読書のみ可能",
+    "readonlyDisable": "読書のみの無効"
   },
   "jobs": {
     "count": "ジョブ {n} 件",

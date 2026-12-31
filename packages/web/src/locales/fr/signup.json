@@ -1,0 +1,17 @@
+{
+  "tagline": "Créez votre compte 3API.PRO",
+  "email": "Email",
+  "displayName": "Nom de l'affichage",
+  "displayNamePlaceholder": "Optionnel",
+  "password": "Password",
+  "invite": "Envoyer le code",
+  "invitePlaceholder": "Mettez votre code d’invitation",
+  "submit": "Créer un compte",
+  "haveAccount": "Vous avez déjà un compte ?",
+  "toLogin": "Signature dans",
+  "closed": "L'inscription est en cours de clôture. Contactez votre administrateur pour une invitation.",
+  "errorEmpty": "Veuillez entrer votre email et votre mot de passe",
+  "errorPasswordShort": "Le mot de passe doit être d'au moins 8 caractères",
+  "errorInviteRequired": "Un code d'invitation est nécessaire pour s'inscrire",
+  "errorFail": "L’inscription n’a pas été effectuée, veuillez essayer à nouveau plus tard."
+}

@@ -1,0 +1,39 @@
+{
+  "gettingStarted": "Untuk memulai",
+  "pathNew": {
+    "title": "Menginstal dan mengelola aplikasi lokal",
+    "desc": "Self-host the panel on your server, check its environment, install Sub2API or New API, and manage lifecycle, upgrades and jobs. Hardware is yours.",
+    "action": "Open Local Application Management"
+  },
+  "pathAdopt": {
+    "title": "Menghubungkan situs yang ada",
+    "desc": "Sudah menjalankan situs relay? sambungkan dengan URL dan pengesahan admin. panel mengendalikannya melalui API admin hanya — tidak ada yang diimigrasi atau diubah, dan Anda dapat menyimpannya hanya membaca.",
+    "action": "Beralih ke situs → Connect"
+  },
+  "pathBilling": {
+    "title": "Pilih rencana",
+    "desc": "Rencana Anda menetapkan berapa banyak situs yang dapat Anda jalankan atau terhubung. berlangganan atau memperbaharui kapan saja — pembayaran adalah self-serve dan kuota berlaku segera.",
+    "action": "Pergi ke rekening"
+  },
+  "supportSection": "dukungan",
+  "supportIntro": "Pertanyaan, masalah penghitungan, atau sesuatu yang tidak bekerja? Dapatkan kami melalui saluran apa pun di bawah ini.",
+  "supportPortal": "Portal dukungan",
+  "docs": "Dokumentasi",
+  "noSupportConfigured": "Kontak dukungan belum dikonfigurasi.",
+  "supportEmail": "Dukungan email",
+  "supportUrl": "Dukungan Portal URL",
+  "supportUrlHint": "Tiket atau halaman kontak yang ditunjukkan kepada operator",
+  "docsUrl": "Informasi URL",
+  "supportSaved": "Kontak dukungan disimpan",
+  "faqSection": "FAQ",
+  "faq": {
+    "q1": "Apakah menghubungkan situs yang ada mengubahnya dengan cara apa pun?",
+    "a1": "Tidak. Connect hanya mengkonfirmasi URL dan admin credential, kemudian menyimpan credentical yang disulitkan. panel bercakap ke situs Anda secara eksklusif melalui API admin publiknya; memungkinkan mode baca-hanya dan tidak akan melakukan apa pun tulisan sama sekali.",
+    "q2": "Apa yang dimaksud dengan kuota situs saya?",
+    "a2": "Setiap situs yang Anda miliki yang belum dihapus mengira ke arah kuota, termasuk situs yang terhubung.",
+    "q3": "Bagaimana pembayaran dikonfirmasi?",
+    "a3": "Setelah Anda membayar, panel mengkonfirmasi pesanan langsung dengan saluran pembayaran dan mengaktifkan langganan secara otomatis, biasanya dalam beberapa detik.",
+    "q4": "Apakah platform ini mengoperasikan server dan upgrade saya?",
+    "a4": "Anda mengelola server, domain, TLS, upgrade mesin dan backups mesin. Anda tidak dapat membaca-hanya untuk mengelola saluran, pengguna dan branding melalui panel. Situs yang terhubung tidak mendukung kontena mulai, berhenti atau upgrade."
+  }
+}

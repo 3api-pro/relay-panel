@@ -1,0 +1,33 @@
+{
+  "currentVersion": "현재 버전",
+  "latestVersion": "최신 버전",
+  "updateAvailable": "업데이트 이용 가능",
+  "upToDate": "현재까지까지",
+  "checking": "업데이트를 확인하려면 ...",
+  "checkFailed": "업데이트 체크 실패",
+  "refresh": "다시 확인해 보세요",
+  "published": "풀려나",
+  "releaseNotes": "노트를 발행",
+  "upgradeHint": "관리된 설치는 업데이트 전에 데이터를 출시하고 백업합니다.계획 변경은 수동 업그레이드가 필요합니다.",
+  "oneClickUpdate": "지금 업데이트",
+  "confirmUpdate": "Back Up 및 업데이트",
+  "cancel": "취소",
+  "confirmHint": "패널은 데이터베이스를 백업하고 다시 시작합니다. 패널이 짧은 시간에 사용할 수 없을 것입니다; 실행 API 사이트는 계속 트래픽을 제공합니다.",
+  "updateStatusFailed": "업데이트 상태가 사용할 수 없습니다.이 패널을 다시 열어 다시 확인하십시오.",
+  "reconnecting": "다시 패널에 연결해...",
+  "progressHint": "업데이트가 계속되는 동안 이 팝업을 닫을 수 있습니다. 재 연결이 너무 오래 걸리면 호스트의 패널 서비스를 확인합니다.",
+  "updateSucceeded": "업데이트 V{version}건강 검사가 진행되었습니다.",
+  "reload": "새로운 버전을 다시 업로드",
+  "stableOnly": "프리레일러를 수동으로 설치하여 출시 지침을 사용합니다.",
+  "phases": {
+    "idle": "준비가 되었습니다",
+    "downloading": "다운로드 릴리스...",
+    "verifying": "릴리스 확인...",
+    "installing": "새로운 버전을 준비하는 ...",
+    "backing_up": "패널 데이터를 백업하는 방법...",
+    "restarting": "패널을 다시 시작하려면...",
+    "checking": "건강에 대한 새로운 버전을 확인하십시오.",
+    "succeeded": "업데이트 완료",
+    "failed": "업데이트 실패"
+  }
+}

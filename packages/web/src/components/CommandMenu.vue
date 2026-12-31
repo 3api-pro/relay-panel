@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { Search, X } from 'lucide-vue-next';
@@ -10,7 +11,7 @@ import type { SitesResponse } from '../api/types';
 import { useTheme } from '../composables/useTheme';
 const props = defineProps<{ items: NavigationItem[] }>();
 const { locale, t } = useI18n(),
-  l = (a: string, b: string) => (locale.value === 'zh' ? a : b);
+  l = (a: string, b: string) => (phrase(locale.value,a,b));
 const router = useRouter(),
   theme = useTheme();
 const dialog = ref<HTMLDialogElement>(),

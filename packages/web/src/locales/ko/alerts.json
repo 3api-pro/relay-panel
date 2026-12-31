@@ -32,12 +32,23 @@
     "site_down": "사이트 접속 불가",
     "channel_disabled": "채널 비활성화됨",
     "low_balance": "업스트림 잔액 부족",
-    "job_failed": "작업 실패"
+    "job_failed": "작업 실패",
+    "margin_low": "낮은 브로트 마진",
+    "cost_spike": "비용 스파이크",
+    "spend_spike": "스파이크 지출",
+    "quota_breach": "쿼터 위반",
+    "customer_churn": "고객  ⁇",
+    "channel_low_balance": "낮은 채널 쿼터"
   },
   "relTime": {
     "justNow": "방금 전",
     "minAgo": "{n}분 전",
     "hourAgo": "{n}시간 전",
     "dayAgo": "{n}일 전"
-  }
+  },
+  "settingsSaved": "알림 설정이 저장되었습니다",
+  "emailDesc": "또한 메일 박스에 경고를 제공합니다. SMTP가 서버에 구성된 후에만 효과가 있습니다.",
+  "emailLabel": "알람 이메일",
+  "emailHint": "서버에 RP_SMTP_* 환경 변수가 필요합니다; 이메일을 비활성화하려면 빈을 남겨 두십시오.",
+  "emailInvalid": "유효한 이메일 주소를 입력하시기 바랍니다."
 }

@@ -1,0 +1,17 @@
+{
+  "tagline": "Erstellen Sie Ihr 3API.PRO-Konto",
+  "email": "E-Mail",
+  "displayName": "Display Name",
+  "displayNamePlaceholder": "Optional",
+  "password": "Passwort",
+  "invite": "Einladung Code",
+  "invitePlaceholder": "Speichern Sie Ihren Einladungskode",
+  "submit": "Konto erstellen",
+  "haveAccount": "Haben Sie bereits ein Konto?",
+  "toLogin": "Sign in",
+  "closed": "Die Registrierung ist derzeit geschlossen. kontaktieren Sie Ihren Instance-Administrator für ein Einladung.",
+  "errorEmpty": "Bitte geben Sie Ihre E-Mail und Passwort ein",
+  "errorPasswordShort": "Das Passwort muss mindestens 8 Zeichen sein.",
+  "errorInviteRequired": "Ein Einladungskode ist erforderlich, um sich zu registrieren",
+  "errorFail": "Die Registrierung fehlte. versuchen Sie bitte später wieder."
+}

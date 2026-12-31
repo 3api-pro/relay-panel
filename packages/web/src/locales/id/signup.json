@@ -1,0 +1,17 @@
+{
+  "tagline": "Buat akun 3API.PRO Anda",
+  "email": "Email",
+  "displayName": "Nama Pameran",
+  "displayNamePlaceholder": "Opsi",
+  "password": "Kata Sandi",
+  "invite": "Mengundang kode",
+  "invitePlaceholder": "Tuliskan kode jemputan Anda",
+  "submit": "Membuat akun",
+  "haveAccount": "Sudah punya akun?",
+  "toLogin": "Tandakan dalam",
+  "closed": "Pendaftaran saat ini ditutup.Hubungi admin instansi Anda untuk sebuah jemputan.",
+  "errorEmpty": "Silakan masukkan email dan password Anda",
+  "errorPasswordShort": "Kata sandi harus setidaknya 8 karakter.",
+  "errorInviteRequired": "Kode jemputan diperlukan untuk mendaftar",
+  "errorFail": "Pendaftaran gagal. silakan coba lagi nanti."
+}

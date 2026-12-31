@@ -45,6 +45,7 @@
     "unresolved": "Offen",
     "unreachable": "Nicht erreichbar",
     "cancelled": "Abgebrochen",
-    "destroyed": "Entfernt"
+    "destroyed": "Entfernt",
+    "uncertain": "Bedürfnisse Review"
   }
 }

@@ -45,6 +45,7 @@
     "unresolved": "Sin resolver",
     "unreachable": "Inaccesible",
     "cancelled": "Cancelado",
-    "destroyed": "Destruido"
+    "destroyed": "Destruido",
+    "uncertain": "Necesidades de revisión"
   }
 }

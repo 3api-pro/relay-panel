@@ -1,0 +1,17 @@
+{
+  "tagline": "Crea il tuo account 3API.PRO",
+  "email": "e-mail",
+  "displayName": "Il nome di display",
+  "displayNamePlaceholder": "Opzionale",
+  "password": "Password",
+  "invite": "Invia il codice",
+  "invitePlaceholder": "Inserisci il tuo codice invito",
+  "submit": "Creare account",
+  "haveAccount": "Avete già un conto?",
+  "toLogin": "Signata in",
+  "closed": "La registrazione è attualmente chiusa. contatta il tuo amministratore per un invito.",
+  "errorEmpty": "Si prega di inserire il tuo e-mail e password",
+  "errorPasswordShort": "La password deve essere di almeno 8 caratteri",
+  "errorInviteRequired": "È necessario un codice di invito per registrarsi",
+  "errorFail": "La registrazione non è riuscita, si prega di provare di nuovo."
+}

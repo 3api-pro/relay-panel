@@ -1,0 +1,33 @@
+{
+  "currentVersion": "現在のバージョン",
+  "latestVersion": "最新バージョン",
+  "updateAvailable": "更新利用可能",
+  "upToDate": "現時点まで",
+  "checking": "更新のチェック...",
+  "checkFailed": "更新チェックが失敗",
+  "refresh": "再度チェック",
+  "published": "リリース",
+  "releaseNotes": "ノートリリース",
+  "upgradeHint": "管理されたインストールは更新前にリリースとデータのバックアップを確認します。",
+  "oneClickUpdate": "更新今",
+  "confirmUpdate": "復元・更新",
+  "cancel": "キャンセル",
+  "confirmHint": "パネルはデータベースをバックアップし、再起動します パネルの短時間は利用できません; 実行するAPIサイトはトラフィックを継続します。",
+  "updateStatusFailed": "更新状態は利用できません. このパネルを再開して再度チェックします。",
+  "reconnecting": "パネルに再接続する...",
+  "progressHint": "更新が続く間にこのポップアップを閉じることができます. 再接続が長すぎる場合は、ホストのパネルサービスをチェックしてください。",
+  "updateSucceeded": "更新 V{version}健康検査が完了しました。",
+  "reload": "新しいバージョンをリロード",
+  "stableOnly": "リリース指示を使用して手動でプレリースをインストールします。",
+  "phases": {
+    "idle": "準備",
+    "downloading": "ダウンロードリリース...",
+    "verifying": "リリース検証...",
+    "installing": "新しいバージョンの準備...",
+    "backing_up": "パネルデータのバックアップ...",
+    "restarting": "パネルを再開する...",
+    "checking": "新しい健康のバージョンをチェックする",
+    "succeeded": "更新完了",
+    "failed": "更新が失敗"
+  }
+}

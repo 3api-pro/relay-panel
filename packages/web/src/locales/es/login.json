@@ -5,5 +5,10 @@
   "submit": "Iniciar sesión",
   "errorEmpty": "Introduce tu correo y tu contraseña",
   "errorFail": "No se pudo iniciar sesión. Inténtalo de nuevo más tarde.",
-  "noRegister": "El registro está cerrado. Solicita una invitación al administrador de tu instancia."
+  "noRegister": "El registro está cerrado. Solicita una invitación al administrador de tu instancia.",
+  "demoEnter": "Introducción a demo",
+  "demoNote": "Solo una demostración con datos de muestreo - haga clic para explorar.",
+  "demoCreds": "o signar con",
+  "newHere": "¿Nueva aquí?",
+  "toSignup": "Crea una cuenta"
 }

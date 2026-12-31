@@ -1,0 +1,17 @@
+{
+  "tagline": "3API.PRO アカウントを作成する",
+  "email": "メール",
+  "displayName": "表示名称",
+  "displayNamePlaceholder": "オプション",
+  "password": "パスワード",
+  "invite": "コードを招待",
+  "invitePlaceholder": "招待コードを記入",
+  "submit": "会計を作成",
+  "haveAccount": "すでにアカウントはありますか?",
+  "toLogin": "サインイン",
+  "closed": "登録は現在閉鎖中です 招待状の際は、当社の管理者に連絡してください。",
+  "errorEmpty": "メールとパスワードを入力してください。",
+  "errorPasswordShort": "パスワードは少なくとも8文字でなければならない。",
+  "errorInviteRequired": "登録するには招待コードが必要です。",
+  "errorFail": "登録が失敗しましたので、後で再度試してみてください。"
+}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, inject, onMounted, ref, watch } from 'vue';
 import type { ComputedRef } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -7,7 +8,7 @@ import { get, post } from '../api/client';
 import { session } from '../api/session';
 import { Button, Card, Field, Input, Select } from '../components/ui';
 const { locale, t } = useI18n();
-const l = (zh: string, en: string): string => locale.value.startsWith('zh') ? zh : en;
+const l = (zh: string, en: string): string => phrase(locale.value,zh,en);
 const router = useRouter();
 const canWrite = inject<ComputedRef<boolean>>('canWrite', computed(() => false));
 interface Environment { enabled: boolean; ready: boolean; dockerVersion?: string; composeVersion?: string; cpuCount?: number; memoryBytes?: number; diskFreeBytes?: number; sitesRoot?: string; checks: { key: string; ok: boolean; detail: string }[] }

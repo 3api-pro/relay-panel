@@ -78,7 +78,9 @@
     "errLabel": "Masukkan nama tampilan.",
     "errPort": "Port harus bilangan bulat antara 1 dan 65535.",
     "errEmailRequired": "Masukkan email admin.",
-    "errEmailFormat": "Format email tidak valid."
+    "errEmailFormat": "Format email tidak valid.",
+    "versionCustom": "Versi yang disesuaikan...",
+    "versionHintDropdown": "Tag resmi, pin (tidak pernah \"terakhir\"). pilih versi yang diketahui atau masukkan tag yang disesuaikan."
   },
   "rowActions": {
     "more": "Aksi lainnya",
@@ -87,5 +89,43 @@
     "start": "Mulai situs",
     "keepData": "Pertahankan volume data",
     "destroy": "Hancurkan situs…"
+  },
+  "readonlyBadge": "Bacaan-hanya",
+  "adopt": {
+    "button": "Menghubungkan situs yang ada",
+    "title": "Menghubungkan situs yang ada",
+    "intro": "Panel hanya bercakap dengan itu melalui admin API - tidak ada yang bermigrasi atau diubah selama login, dan itu mengira ke arah kuota situs Anda.",
+    "baseUrlLabel": "Situs URL",
+    "baseUrlHint": "Alamat http(s) panel dapat mencapai situs di",
+    "credSection": "Admin Kreditas",
+    "credModeLabel": "Jenis Krediksi",
+    "credKey": "Admin API key",
+    "credPassword": "Email Admin + Kata Sandi",
+    "adminKeyLabel": "Admin API key",
+    "adminKeyHint": "Penyimpanan yang disulitkan; verifikasi terhadap situs sebelum menghubungkan",
+    "adminEmailLabel": "Admin email",
+    "adminPasswordLabel": "Admin password",
+    "readonlyLabel": "Menhubungkan sebagai bacaan saja (disarankan)",
+    "readonlyHint": "Panel ini hanya akan memantau dan mengumpulkan situs ini. Anda dapat memblokir membaca-hanya kemudian dalam pengaturan situs untuk memungkinkan manajemen saluran/pengguna.",
+    "errBaseUrl": "Masukkan URL yang valid http(s)",
+    "errAdminKey": "Admin API key is required",
+    "errAdminPassword": "password admin diperlukan",
+    "submit": "Periksa & Koneksi",
+    "success": "Situs yang Terhubung",
+    "keyHelpSub2api": "sub2api: sign in to the site admin, open Settings → System → API tokens (or reuse an existing admin API key). Alternatively use the admin email + password below.",
+    "keyHelpNewapi": "new-api: masuk sebagai akar, buka Settings → profil Anda → menghasilkan token akses (token admin sistem).",
+    "nameLabel": "Nama situs (Nickname)",
+    "nameHint": "Memilih nama yang Anda kenal; Anda dapat mengubahnya kemudian.",
+    "namePlaceholder": "Contoh: Situs Utama, Backup, Pelanggan A",
+    "errLabelLength": "Nama situs dapat berisi hingga 64 karakter",
+    "editNameHint": "Mengubahnya menjaga alamat situs dan branding publik tidak lengkap.",
+    "saveName": "Selamatkan nama"
+  },
+  "remove": {
+    "title": "Menghapus situs dari panel",
+    "action": "Menghilangkan dari panel",
+    "message": "Ini menghapus situs dari daftar manajemen dan menghentikan manajemen panel. sejarah disimpan. situs, konten dan data yang sebenarnya tidak akan dihentikan atau dihapus. menghapusnya di server mereka jika perlu.",
+    "success": "Situs yang dihapus dari panel",
+    "menu": "Menghilangkan dari panel..."
   }
 }

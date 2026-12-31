@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -10,7 +11,7 @@ interface Grant { accessId: number; email: string; acceptedAt: string | null; ex
 interface Report { scope: Scope; generatedAt: string; chargeUsd: string | null; records: number; pricedRecords: number; supplierCostUsd?: string | null; costRecords?: number; days: { day: string; scanStatus: string; sourceScope: string | null; collectedAt: string | null; records: number; pricedRecords: number; chargeUsd: string | null; costRecords?: number; supplierCostUsd?: string | null }[] }
 interface Review { id: number; scopeVersion: number; report: Report; note: string; status: string; decision: string | null; version: number; createdAt: string }
 interface RecordRow { id: number; day: string; model: string | null; channelId: string | null; charge: number | null; supplierCost?: number | null }
-const route = useRoute(), { locale } = useI18n(), l = (zh: string, en: string) => locale.value.startsWith('zh') ? zh : en;
+const route = useRoute(), { locale } = useI18n(), l = (zh: string, en: string) => phrase(locale.value,zh,en);
 const canManage = computed(() => session.state.user?.role !== 'viewer' && session.state.workspaceRole === 'owner');
 const manage = ref(canManage.value && (route.query.mode === 'manage' || session.state.user?.role === 'root')), busy = ref(false), error = ref(''), notice = ref('');
 const sites = ref<{ id: number; label: string }[]>([]), siteId = ref<string | number | null>(null), grants = ref<Grant[]>([]), received = ref<Scope[]>([]), moreScopes = ref(false), limited = ref(false);

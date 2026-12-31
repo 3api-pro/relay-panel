@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -8,7 +9,7 @@ import { Button, Card, Field, Input, Select, EmptyState, Badge } from '../compon
 import ServiceOverview from '../components/ServiceOverview.vue';
 import { beijingDay, groupStatus } from '../serviceStatus';
 const { locale }=useI18n(),route=useRoute();
-const l=(zh:string,en:string)=>locale.value.startsWith('zh')?zh:en;
+const l=(zh:string,en:string)=>phrase(locale.value,zh,en);
 interface Site {id:number;slug:string;label:string;engine:string;version:string;managed:string;status:string}
 interface Evidence {id:string;requestId:string|null;createdAt:string;model:string|null;channelId:string|null;outcome:string;durationMs:number|null;firstTokenMs:number|null;charge:number|null;supplierCost:number|null;expectedCharge:number|null}
 interface RecordRow {id:number;evidence:Evidence;signals:string[]}

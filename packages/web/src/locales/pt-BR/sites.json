@@ -78,7 +78,9 @@
     "errLabel": "Informe um nome de exibição.",
     "errPort": "A porta deve ser um inteiro entre 1 e 65535.",
     "errEmailRequired": "Informe um e-mail de administrador.",
-    "errEmailFormat": "Formato de e-mail inválido."
+    "errEmailFormat": "Formato de e-mail inválido.",
+    "versionCustom": "Versão personalizada...",
+    "versionHintDropdown": "Tag de imagem oficial, pinced (nunca \"último\"). Selecione uma versão conhecida ou entre uma tag personalizada."
   },
   "rowActions": {
     "more": "Mais ações",
@@ -87,5 +89,43 @@
     "start": "Iniciar site",
     "keepData": "Manter volumes de dados",
     "destroy": "Destruir site…"
+  },
+  "readonlyBadge": "Leia-se apenas",
+  "adopt": {
+    "button": "Conecte o site existente",
+    "title": "Conecte um site existente",
+    "intro": "O painel fala com ele apenas através da sua API de administração – nada é migrado ou modificado durante a conexão, e isso conta para a quota do seu site.",
+    "baseUrlLabel": "Site URL",
+    "baseUrlHint": "O endereço http(s) o painel pode chegar ao site em",
+    "credSection": "Avaliação de credenciais",
+    "credModeLabel": "Tipo de credencial",
+    "credKey": "Admin API key",
+    "credPassword": "Email de Administração + Password",
+    "adminKeyLabel": "Admin API key",
+    "adminKeyHint": "Armazena criptografada; verificada contra o site antes de se conectar",
+    "adminEmailLabel": "Admin e-mail",
+    "adminPasswordLabel": "Password de Admin",
+    "readonlyLabel": "Conecte-se como leitura única (recomendado)",
+    "readonlyHint": "O painel só monitorará e agregará este site. Você pode desativar a leitura somente mais tarde nas configurações do site para permitir a gestão de canal/usuário.",
+    "errBaseUrl": "Introduza um URL HTTP(s) válido",
+    "errAdminKey": "Admin API key is required",
+    "errAdminPassword": "Password de Admin é necessário",
+    "submit": "Verificar e conectar",
+    "success": "Site conectado",
+    "keyHelpSub2api": "sub2api: sign in to the site admin, open Settings → System → API tokens (or reuse an existing admin API key). Alternatively use the admin email + password below.",
+    "keyHelpNewapi": "new-api: inscreva-se como raiz, abra as configurações → seu perfil → gerar um token de acesso (tocen de administração do sistema).",
+    "nameLabel": "Nome do site (nickname)",
+    "nameHint": "Escolha um nome que você reconhece; você pode mudar mais tarde.",
+    "namePlaceholder": "Por exemplo: Site principal, Backup, Cliente A",
+    "errLabelLength": "Nomes de sites podem conter até 64 caracteres",
+    "editNameHint": "Mudar o nome mantém o endereço do site e a marca pública intact.",
+    "saveName": "Salve o Nickname"
+  },
+  "remove": {
+    "title": "Remover o site do painel",
+    "action": "Remover do painel",
+    "message": "Isso remove o site da lista de gerenciamento e detém a gestão do painel. História é mantida. O site, contêineres e dados reais não serão detidos ou excluídos. Desinstalar-os no seu servidor se necessário.",
+    "success": "Site removido do painel",
+    "menu": "Remover do painel..."
   }
 }

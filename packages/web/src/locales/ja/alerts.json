@@ -32,12 +32,23 @@
     "site_down": "サイト到達不可",
     "channel_disabled": "チャネル無効化",
     "low_balance": "上流残高の不足",
-    "job_failed": "ジョブ失敗"
+    "job_failed": "ジョブ失敗",
+    "margin_low": "低ブロードマージン",
+    "cost_spike": "スパイクコスト",
+    "spend_spike": "スパイクを",
+    "quota_breach": "クーポン 違反",
+    "customer_churn": "クライアント チャーナ",
+    "channel_low_balance": "低チャンネル関税"
   },
   "relTime": {
     "justNow": "たった今",
     "minAgo": "{n} 分前",
     "hourAgo": "{n} 時間前",
     "dayAgo": "{n} 日前"
-  }
+  },
+  "settingsSaved": "通知設定保存",
+  "emailDesc": "また、メールボックスに警告を送信します. SMTP がサーバーに設定された後にのみ効果を発揮します。",
+  "emailLabel": "警告メール",
+  "emailHint": "メールの通知の受信者アドレス:サーバー上の環境変数 RP_SMTP_* が必要です; メールを無効にするために空っぽに残します。",
+  "emailInvalid": "適切なメールアドレスを入力してください。"
 }

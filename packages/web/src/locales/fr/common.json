@@ -45,6 +45,7 @@
     "unresolved": "Non résolu",
     "unreachable": "Injoignable",
     "cancelled": "Annulé",
-    "destroyed": "Détruit"
+    "destroyed": "Détruit",
+    "uncertain": "Révision de besoins"
   }
 }

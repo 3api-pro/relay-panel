@@ -1,0 +1,15 @@
+{
+  "title": "Saluran Kesehatan dan Biaya",
+  "sample": "100 log pertama per hari {cut} Hari yang tertutup {failed} Hari yang gagal {skipped} Rekor yang tidak terbatas",
+  "urgent": "Peringatan kuota",
+  "changes": "Perubahan tingkat",
+  "saving": "Peluang Penjimatan",
+  "caution": "Contoh estimate pada target cost factor. kedua saluran harus melayani model yang sama di situs ini, mencakup jalur sumber dan memiliki setidaknya 10 rekaman harga dalam dua atau lebih hari.",
+  "noAdvice": "Tidak ada alternatif yang layak. biaya penyedia yang hilang, sampel yang tidak mencukupi atau hari-hari yang gagal mencegah anggaran.",
+  "health": "Saluran Kesehatan",
+  "logs": "{n} Log yang {e} Kesalahan",
+  "rules": "Skor Routing, bukan uptime. saluran yang tidak teratur, tidak dapat diatur atau habis skor nol. Dari 100 deduct 30 untuk risiko kuota, 10 untuk pesanan harga dan 60 kali bagian kesalahan. sinyal hilang tidak membawa penalti. kuota lokal dibagi oleh rata-rata harian yang dihabiskan di atas {days} Hari memberikan runway. peringatan mencakup ketegangan, kuota rendah atau kurang dari tiga hari.",
+  "compare": "Biaya per model",
+  "factor": "Faktor = biaya rekening sampel / biaya daftar untuk penggunaan yang sama. memperluas untuk sejarah kadar rekening. Tanpa biaya penyedia, gunakan biaya dan status yang dikonfigurasi saja.",
+  "history": "Kadar rekening harian rata-rata terhadap hari yang diperhatikan sebelumnya, perubahan bendera ≥ 5%"
+}

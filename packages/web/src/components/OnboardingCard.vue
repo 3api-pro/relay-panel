@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get } from '../api/client';
 import { session } from '../api/session';
 import { CheckCircle2, ArrowUpRight } from 'lucide-vue-next';
 const { locale } = useI18n(),
-  l = (a: string, b: string) => (locale.value === 'zh' ? a : b);
+  l = (a: string, b: string) => (phrase(locale.value,a,b));
 const props = defineProps<{ count: number }>();
 const state = ref<{ connectedSites: number; emailVerified: boolean; mfaEnabled: boolean; mode: string }>();
 const count = computed(() => Math.max(props.count, state.value?.connectedSites ?? 0));

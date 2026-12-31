@@ -1,0 +1,15 @@
+{
+  "title": "Channels Gesundheit und Kosten",
+  "sample": "First 100 logs per day · {cut} Tag Kappen {failed} Tage versagt {skipped} Unvereinbarte Rekorde",
+  "urgent": "Quota Warnungen",
+  "changes": "Rate Veränderungen",
+  "saving": "Sparmöglichkeiten",
+  "caution": "Beide Kanäle müssen das gleiche Modell auf dieser Website dienen, die Quellrouten abdecken und mindestens 10 Preisschriften innerhalb von zwei oder mehr Tagen haben. Überprüfen Sie Kapazität, Qualität und Vertragsraten vor dem Schalten. Keine automatischen Änderungen.",
+  "noAdvice": "Fehlende Lieferkosten, unzureichende Proben oder fehlende Tage verhindern Schätzungen.",
+  "health": "Channels Gesundheitsschlüssel",
+  "logs": "{n} Logs · {e} Fehler",
+  "rules": "Routing score, nicht uptime. Disabled, unschedulable oder ausgeschöpfte Kanäle score zero. Von 100 deduct 30 für Quotentrisiko, 10 für Preisordnung und 60 mal die Fehleranteile. Vermisse Signale tragen keine Geldstrafe. Lokale Quote unterteilt durch durchschnittliche tägliche Ausgaben über {days} Warnungen decken Ausdauer, niedrige Quote oder weniger als drei Tage.",
+  "compare": "Kosten nach Modell",
+  "factor": "Faktor = Prüfungskosten / Listekosten für dieselbe Verwendung. Erweiterung für Konto-Rate-Historie. Ohne Lieferkosten, verwenden Sie konfigurierte Rate und Status nur.",
+  "history": "Tagesmäßige Rechnungsquote gegen vorherige beobachtete Tag, Flaggenänderungen ≥ 5%"
+}

@@ -1,0 +1,39 @@
+{
+  "gettingStarted": "zu beginnen",
+  "pathNew": {
+    "title": "Installation und Verwaltung lokaler Anwendungen",
+    "desc": "Self-host the panel on your server, check its environment, install Sub2API or New API, and manage lifecycle, upgrades and jobs. Hardware is yours.",
+    "action": "Offene lokale Anwendungsmanagement"
+  },
+  "pathAdopt": {
+    "title": "Verbindungen zu einer vorhandenen Website",
+    "desc": "Vernetzt Sie es mit seiner URL und einer Admin-Kredit. Das Panel verwaltigt es nur über die Admin API – nichts wird migriert oder modifiziert und Sie können es nur lesen.",
+    "action": "Gehen Sie zu Websites → Connect"
+  },
+  "pathBilling": {
+    "title": "Ein Plan auswählen",
+    "desc": "Ihr Plan bestimmt, wie viele Websites Sie starten oder verbinden können. Abonnieren oder verlängern jederzeit - die Zahlung ist selbsterblich und die Quote gilt sofort.",
+    "action": "Gehen Sie zur Rechnung"
+  },
+  "supportSection": "Unterstützung",
+  "supportIntro": "Fragen, Rechnungsfragen oder etwas, was nicht funktioniert? Kontakt uns über jeden Kanal unten.",
+  "supportPortal": "Support Portal",
+  "docs": "Dokumentation",
+  "noSupportConfigured": "Supportkontakt ist noch nicht konfiguriert.",
+  "supportEmail": "Unterstützung E-Mail",
+  "supportUrl": "Support Portal URL",
+  "supportUrlHint": "Ticketing oder Kontaktseite an die Betreiber angezeigt",
+  "docsUrl": "Dokumentation URL",
+  "supportSaved": "Kontakt unterstützt",
+  "faqSection": "FAQ",
+  "faq": {
+    "q1": "Verändert die Verbindung einer vorhandenen Website sie in irgendeiner Weise?",
+    "a1": "No. Connect verifiziert nur die URL und die Administrator-Kredit, speichert dann die Kreditkredit verschlüsselt. Das Panel spricht auf Ihre Website ausschließlich über seine öffentliche Administrator API; ermöglicht das Lesen-only-Modus und es wird keine Schreibweise überhaupt durchführen.",
+    "q2": "Was ist mit meiner Website Quota?",
+    "a2": "Jede Website, die Sie besitzen, die nicht entfernt wurde, zählt zu Quoten, einschließlich verbundener Websites.",
+    "q3": "Wie wird eine Zahlung bestätigt?",
+    "a3": "Nach der Zahlung überprüft das Panel die Bestellung direkt mit dem Zahlungskanal und aktiviert die Abonnement automatisch, meist innerhalb von Sekunden.",
+    "q4": "Funktioniert die Plattform meinen Server und Upgrades?",
+    "a4": "Sie verwalten Server, Domains, TLS, Motorupgrades und Motor-Backups. Sie können nur lesen-on-Read-Kanal, Benutzer und Branding über das Panel verwalte. verbundene Websites unterstützen nicht Container Start, Stop oder Upgrades."
+  }
+}

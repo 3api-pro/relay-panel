@@ -1,0 +1,15 @@
+{
+  "title": "Canais de saúde e custos",
+  "sample": "Primeiros 100 logs por dia {cut} dias de captura; {failed} dias falhados; {skipped} Recorde não disputado",
+  "urgent": "Aviso de quota",
+  "changes": "Mudanças de taxa",
+  "saving": "Oportunidades de poupança",
+  "caution": "Ambos os canais devem servir o mesmo modelo neste site, cobrir as rotas de origem e ter pelo menos 10 registros de preços em dois ou mais dias. Verifique a capacidade, qualidade e taxas de contrato antes de mudar.",
+  "noAdvice": "Não qualificações alternativas. custos de fornecedor perdidos, amostras insuficientes ou dias falhados evitam estimativas.",
+  "health": "Canal de Saúde",
+  "logs": "{n} Logs · {e} Erros",
+  "rules": "Routing score, não uptime. Disabled, unschedulable ou exausted canais score zero. De 100 deduct 30 para risco de quota, 10 para ordem de preço e 60 vezes a parte de erro. Sinais perdidos não carregam penalidade. {days} Aviso cobre exaustão, baixa quota ou menos de três dias.",
+  "compare": "Custo por modelo",
+  "factor": "Factor = custo de conta mostrado / custo de lista para o mesmo uso. Expandir para a história da taxa de conta. Sem custos de fornecedor, use taxas e status configurados apenas.",
+  "history": "Taxa média diária de conta em relação ao dia observado anterior, mudanças de bandeira ≥ 5%"
+}

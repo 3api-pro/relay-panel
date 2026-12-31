@@ -1,0 +1,33 @@
+{
+  "currentVersion": "Versión actual",
+  "latestVersion": "Versión Última",
+  "updateAvailable": "Actualización disponible",
+  "upToDate": "hasta la fecha",
+  "checking": "Verificar las actualizaciones...",
+  "checkFailed": "El control de actualización falló",
+  "refresh": "Revisa de nuevo",
+  "published": "Liberación",
+  "releaseNotes": "Liberación de notas",
+  "upgradeHint": "Las instalaciones gestionadas verifican la liberación y la copia de los datos antes de la actualización. cambios en el esquema requieren una actualización manual.",
+  "oneClickUpdate": "Actualizar ahora",
+  "confirmUpdate": "Back Up y actualización",
+  "cancel": "Cancelar",
+  "confirmHint": "El panel backupará su base de datos y reiniciará. el panel será brevemente inaccesible; los sitios de API que se ejecutan continúan servindo el tráfico.",
+  "updateStatusFailed": "El estado de actualización no está disponible. reabrir este panel para ver de nuevo.",
+  "reconnecting": "Reunir con el panel...",
+  "progressHint": "Puedes cerrar esta popup mientras la actualización continúa.Si la reconectividad dura demasiado tiempo, verás el servicio de panel en el alojamiento.",
+  "updateSucceeded": "Actualizado en V{version}Los controles de salud pasaron.",
+  "reload": "Reload nueva versión",
+  "stableOnly": "Instalar pre-liendas manualmente utilizando las instrucciones de liberación.",
+  "phases": {
+    "idle": "Preparados",
+    "downloading": "Descargar la liberación...",
+    "verifying": "Verificación de la liberación...",
+    "installing": "Preparando una nueva versión...",
+    "backing_up": "El sistema de datos de panel...",
+    "restarting": "Reiniciar el panel...",
+    "checking": "Revisa la nueva versión de la salud...",
+    "succeeded": "Actualización completa",
+    "failed": "La actualización falló"
+  }
+}

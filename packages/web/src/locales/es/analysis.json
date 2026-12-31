@@ -1,0 +1,15 @@
+{
+  "title": "Salud y Costo de Canales",
+  "sample": "Primeros 100 logs por día {cut} días de captura; {failed} Los días fallidos {skipped} Los registros no cumplidos",
+  "urgent": "Aviso de cuota",
+  "changes": "Cambios de Rate",
+  "saving": "Las oportunidades de ahorro",
+  "caution": "Estimación de muestra al factor de costo objetivo.Todos los canales deben servir el mismo modelo en este sitio, cubrir las rutas de fuente y tener al menos 10 registros de precios en dos o más días. Verificar la capacidad, la calidad y las tasas de contrato antes de cambiar.No hay cambios automáticos.",
+  "noAdvice": "No cualificando alternativas. los costes de proveedor perdidos, las muestras insuficientes o los días fallidos impiden las estimaciones.",
+  "health": "Canal de salud",
+  "logs": "{n} Los logos {e} Errores",
+  "rules": "Punto de ruta, no tiempo de salida. Canales desactivados, no programables o exhaustiados puntuación cero. Desde 100 deducto 30 para el riesgo de cuota, 10 para el pedido de precio y 60 veces la parte de error. Sinais perdidos no llevan ninguna penalización. {days} Los días dan rango.Alertos cubren exhausción, baja cuota o menos de tres días.",
+  "compare": "Costo por modelo",
+  "factor": "Factor = costo de cuenta de muestreo / costo de lista para el mismo uso. Expandir para el historial de la tasa de cuenta. Sin costes de proveedor, use tarifas y estado configurados únicamente.",
+  "history": "Tasa media diaria de cuenta vs día observado anterior, cambios de bandera ≥ 5%"
+}

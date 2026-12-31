@@ -5,5 +5,10 @@
   "submit": "Anmelden",
   "errorEmpty": "Bitte geben Sie E-Mail und Passwort ein",
   "errorFail": "Anmeldung fehlgeschlagen. Bitte versuchen Sie es später erneut.",
-  "noRegister": "Die Registrierung ist geschlossen. Wenden Sie sich für eine Einladung an Ihren Instanz-Administrator."
+  "noRegister": "Die Registrierung ist geschlossen. Wenden Sie sich für eine Einladung an Ihren Instanz-Administrator.",
+  "demoEnter": "Eintritt in Demo",
+  "demoNote": "Lesen-nur-Demo mit Probendaten – klicken Sie, um zu erkunden.",
+  "demoCreds": "oder unterschreiben mit",
+  "newHere": "Neues hier?",
+  "toSignup": "Erstellen eines Kontos"
 }

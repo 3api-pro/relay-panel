@@ -1,0 +1,33 @@
+{
+  "currentVersion": "Versione attuale",
+  "latestVersion": "Versione più recente",
+  "updateAvailable": "Aggiornamento disponibile",
+  "upToDate": "fino a oggi",
+  "checking": "Controllo per gli aggiornamenti...",
+  "checkFailed": "Il check update fallisce",
+  "refresh": "Verificare di nuovo",
+  "published": "Rilasciato",
+  "releaseNotes": "Rilascio delle note",
+  "upgradeHint": "Le installazioni gestite verificano il rilascio e il backup dei dati prima dell'aggiornamento. i cambiamenti di schema richiedono un aggiornamento manuale.",
+  "oneClickUpdate": "Aggiornamento ora",
+  "confirmUpdate": "Ripristino e aggiornamento",
+  "cancel": "annullamento",
+  "confirmHint": "Il pannello si risponderà alla sua banca dati e riavvi. il pannello sarà brevemente inutilizzato; i siti API eseguiti continuano a servire il traffico.",
+  "updateStatusFailed": "Il status di aggiornamento non è disponibile. riaprirlo per controllare di nuovo.",
+  "reconnecting": "Raccontare il pannello...",
+  "progressHint": "Puoi chiudere questo popup mentre l'aggiornamento continua.Se la riconnessione dura troppo a lungo, controllare il servizio del pannello sul host.",
+  "updateSucceeded": "Aggiornato a v{version}I controlli sanitari sono passati.",
+  "reload": "Ricarica nuova versione",
+  "stableOnly": "Installare le prelievi manualmente utilizzando le istruzioni di rilascio.",
+  "phases": {
+    "idle": "Preparazione",
+    "downloading": "Scarica il rilascio...",
+    "verifying": "Verificazione della rilascio...",
+    "installing": "Preparare una nuova versione...",
+    "backing_up": "Il backup dei dati del pannello...",
+    "restarting": "Riavviare il pannello...",
+    "checking": "La nuova versione della salute...",
+    "succeeded": "Aggiornamento completo",
+    "failed": "L’aggiornamento fallisce"
+  }
+}

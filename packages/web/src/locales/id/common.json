@@ -45,6 +45,7 @@
     "unresolved": "Belum selesai",
     "unreachable": "Tidak terjangkau",
     "cancelled": "Dibatalkan",
-    "destroyed": "Dihancurkan"
+    "destroyed": "Dihancurkan",
+    "uncertain": "kebutuhan review"
   }
 }

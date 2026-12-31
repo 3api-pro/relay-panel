@@ -49,19 +49,30 @@ test('public profit lab, mobile ordering, read-only migration preview and diagno
   await page.goto(base + '/sites');
   const transfer = page.getByTestId('transfer');
   await transfer.locator('summary').click();
-  await transfer
-    .locator('textarea')
-    .fill(
-      JSON.stringify(
-        ['newapi', 'sub2api', 'newapi'].map((engine) => ({
-          engine,
-          label: engine,
-          baseUrl: 'https://' + engine + '.example.org',
-        })),
-      ),
-    );
+  await transfer.locator('textarea').fill(
+    JSON.stringify(
+      ['newapi', 'sub2api', 'newapi'].map((engine) => ({
+        engine,
+        label: engine,
+        baseUrl: 'https://' + engine + '.example.org',
+      })),
+    ),
+  );
   await transfer.getByRole('button', { name: /Validate/ }).click();
   await expect(transfer.locator('input[type=password]')).toHaveCount(2);
   await page.goto(base + '/admin/operations');
   await expect(page.getByTestId('diagnostics')).toContainText('RSS');
+});
+test('translated migration preflight and language handoff', async ({ page }) => {
+  const base = 'http://127.0.0.1:17352';
+  await page.goto(base + '/login?demo=1&lang=ja');
+  await expect(page.getByTestId('customize')).toBeVisible({ timeout: 20000 });
+  await page.goto(base + '/sites');
+  const plan = page.getByTestId('migration-plan');
+  await expect(plan).toContainText('業務データの完全移行');
+  await plan.locator('summary').click();
+  await plan.locator('select').selectOption('sub2api');
+  await expect(plan.locator('code').first()).toContainText('preflight sub2api');
+  await plan.locator('input').first().fill('copy');
+  await expect(plan.getByRole('alert')).toBeVisible();
 });

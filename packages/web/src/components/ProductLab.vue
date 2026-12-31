@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import {phrase} from '../phrases'
+import {currentLocale} from '../i18n'
 import { computed, ref } from 'vue';
 const props = defineProps<{ zh: boolean }>();
-const l = (a: string, b: string) => (props.zh ? a : b);
+const l = (a: string, b: string) => (phrase(currentLocale(),a,b));
 const period = ref(7),
   change = ref(0),
   engine = ref('All');
@@ -18,7 +20,7 @@ const days = computed(() =>
   }),
 );
 function total(key: 'revenue' | 'cost' | 'profit') {
-  return new Intl.NumberFormat(props.zh ? 'zh-CN' : 'en-US', {
+  return new Intl.NumberFormat(props.zh ? 'zh-CN' : currentLocale(), {
     style: 'currency',
     currency: 'USD',
     maximumFractionDigits: 0,

@@ -152,7 +152,13 @@
     "announcePlaceholder": "공지 입력…",
     "save": "설정 저장",
     "readonlyNote": "역할이 읽기 전용이므로 설정을 변경할 수 없습니다.",
-    "toastSaved": "설정을 저장했습니다"
+    "toastSaved": "설정을 저장했습니다",
+    "readonlyToggled": "사이트 읽기만 설정 업데이트",
+    "readonlyTitle": "녹음기만 읽기만 녹여",
+    "readonlyOnDesc": "읽기만 ON : 패널은 이 사이트에 대한 모든 엔진 글쓰기 (채널, 사용자, 브랜드, 시장)를 거부합니다.",
+    "readonlyOffDesc": "읽기만은 OFF입니다: 글쓰기 액세스를 가진 패널 운영자는 이 사이트의 채널, 사용자 및 브랜드를 관리할 수 있습니다.",
+    "readonlyEnable": "읽기만 가능하다",
+    "readonlyDisable": "읽기만 할 수 없음"
   },
   "jobs": {
     "count": "작업 {n}개",

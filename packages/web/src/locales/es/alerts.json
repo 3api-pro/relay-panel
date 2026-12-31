@@ -32,12 +32,23 @@
     "site_down": "Sitio inaccesible",
     "channel_disabled": "Canal desactivado",
     "low_balance": "Saldo bajo en el proveedor",
-    "job_failed": "Tarea fallida"
+    "job_failed": "Tarea fallida",
+    "margin_low": "Margen Baixo Bruto",
+    "cost_spike": "Costo de Spike",
+    "spend_spike": "Despedida de Spike",
+    "quota_breach": "Cota de la brecha",
+    "customer_churn": "Cliente Churn",
+    "channel_low_balance": "Canales de baja cuota"
   },
   "relTime": {
     "justNow": "ahora mismo",
     "minAgo": "hace {n} min",
     "hourAgo": "hace {n} h",
     "dayAgo": "hace {n} d"
-  }
+  },
+  "settingsSaved": "Notificaciones de seguridad salvadas",
+  "emailDesc": "También entrega alertas a una caja de correo. Sólo tiene efecto después de que SMTP se configure en el servidor.",
+  "emailLabel": "Alertar por correo electrónico",
+  "emailHint": "Requería RP_SMTP_* variables de medio ambiente en el servidor; dejar vacío para desactivar el correo electrónico.",
+  "emailInvalid": "Por favor, introduzca una dirección de correo electrónico válida"
 }

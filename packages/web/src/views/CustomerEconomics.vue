@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get, put, getBlob } from '../api/client';
@@ -47,7 +48,7 @@ type Report = {
   };
 };
 const { locale } = useI18n();
-const t = (a: string, b: string) => (locale.value.startsWith('zh') ? a : b);
+const t = (a: string, b: string) => (phrase(locale.value,a,b));
 const labels = computed<Record<string, string>>(() => ({
   new: t('新客', 'New'),
   active: t('活跃', 'Active'),

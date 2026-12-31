@@ -31,5 +31,31 @@
     "invite": "Solo su invito",
     "open": "Aperta"
   },
-  "alertsHint": "Configura il webhook degli avvisi nella pagina Avvisi per ricevere una notifica quando un sito va offline."
+  "alertsHint": "Configura il webhook degli avvisi nella pagina Avvisi per ricevere una notifica quando un sito va offline.",
+  "report": {
+    "title": "Rapporti aziendali",
+    "desc": "Regolare riassunto per sito reddito/costo/margina e e-mail un digest, con avvertimenti su anomalie di costo. richiede SMTP configurato sul server per effettivamente inviare.",
+    "recipientsLabel": "Riceventi",
+    "recipientsHint": "Separare più e-mail con commas; lasciare vuoto per tornare al messaggio di avvertimento.",
+    "recipientsInvalid": "I destinatari contengono un indirizzo email invalido",
+    "marginLowLabel": "Il limite di margine basso",
+    "marginLowHint": "I siti sotto questa margina bruta scatenano un avvertimento.",
+    "marginLowInvalid": "Il margine deve essere tra 0 e 100",
+    "costSpikeLabel": "Il costo di Spike Factor",
+    "costSpikeHint": "Avvertire quando il costo corrente supera il periodo precedente per questo fattore.",
+    "costSpikeInvalid": "Il costo di spike deve essere almeno 1",
+    "dailyLabel": "Il rapporto giornaliero",
+    "weeklyLabel": "Rapporto settimanale",
+    "save": "Salva le impostazioni di rapporto",
+    "saved": "Il rapporto di business è stato salvato",
+    "loadFailed": "Non riesce a caricare le impostazioni di rapporto",
+    "usdNote": "Le somme in USD",
+    "noResolveNote": "Le avvertenze di margine/costo richiedono un trattamento manuale sulla pagina Alerts; non risolvono automaticamente.",
+    "sendTest": "Invia il rapporto di prova",
+    "sendTestHint": "Rilasciare immediatamente un rapporto giornaliero dalle impostazioni attuali e inviarlo ai destinatari, in modo da poter verificare la consegna senza aspettare il corso previsto.",
+    "testSent": "Il rapporto di prova inviato a {count} Il destinatario(s)",
+    "testPartial": "Il rapporto di prova è stato parzialmente consegnato: {sent} di {total} ricevente(i); verifica la produzione SMTP",
+    "testFailed": "Non è stato inviato il rapporto di prova; si prega di controllare la produzione SMTP e le impostazioni del destinatario",
+    "previewTitle": "Previsioni di report"
+  }
 }

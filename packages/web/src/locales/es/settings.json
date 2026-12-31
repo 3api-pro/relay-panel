@@ -31,5 +31,31 @@
     "invite": "Solo por invitación",
     "open": "Abierto"
   },
-  "alertsHint": "Configura el webhook de alertas en la página Alertas para recibir avisos cuando un sitio deje de responder."
+  "alertsHint": "Configura el webhook de alertas en la página Alertas para recibir avisos cuando un sitio deje de responder.",
+  "report": {
+    "title": "Relatos de negocios",
+    "desc": "Periódicamente resumen por sitio ingresos/costo/margin y correo electrónico un digest, con alertas sobre anomalías de costes. Require SMTP configurado en el servidor para enviar de hecho.",
+    "recipientsLabel": "Receptores",
+    "recipientsHint": "Separar múltiples correos electrónicos con commas; dejar vacío para volver al correo de alerta.",
+    "recipientsInvalid": "Los destinatarios contienen una dirección de correo electrónico invalida",
+    "marginLowLabel": "Límite de baja margen",
+    "marginLowHint": "Los sitios debajo de esta margen bruto desencadenan un aviso.",
+    "marginLowInvalid": "El límite de margen debe ser entre 0 y 100",
+    "costSpikeLabel": "El factor de costes de la espina",
+    "costSpikeHint": "Alertar cuando el coste actual supera el período anterior por este factor.",
+    "costSpikeInvalid": "El factor de costo de la espina debe ser al menos 1",
+    "dailyLabel": "El informe diario",
+    "weeklyLabel": "Reporte Semanal",
+    "save": "Salva la configuración de informe",
+    "saved": "Los informes de negocios se salvaron",
+    "loadFailed": "No se descargan las configuraciones de informe",
+    "usdNote": "Cuantía en USD",
+    "noResolveNote": "Los avisos de margen/costo necesitan el manejo manual en la página de Alertas; no se resuelven automáticamente.",
+    "sendTest": "Envíe un informe de prueba",
+    "sendTestHint": "Immediatamente entregar un informe diario de las configuraciones actuales y enviarlo a los destinatarios, para que pueda verificar la entrega sin esperar el curso programado.",
+    "testSent": "El informe de prueba enviado a {count} El reciente(s)",
+    "testPartial": "El informe de prueba se entrega parcialmente: {sent} de {total} reciente(s); comprobar la salida de SMTP",
+    "testFailed": "No se ha enviado el informe de prueba; por favor, verifique la salida de SMTP y las configuraciones del destinatario",
+    "previewTitle": "Previsiones de informe"
+  }
 }

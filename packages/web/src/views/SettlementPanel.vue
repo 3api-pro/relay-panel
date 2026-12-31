@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from '../components/ui/Button.vue';
@@ -43,7 +44,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ submit: [payload: unknown] }>();
 const { locale } = useI18n(),
-  t = (zh: string, en: string) => (locale.value.startsWith('zh') ? zh : en);
+  t = (zh: string, en: string) => (phrase(locale.value,zh,en));
 const settings = reactive({ ...props.s.config });
 const yesterday = new Date(Date.parse(props.today) - 86400000).toISOString().slice(0, 10);
 const day = props.month === yesterday.slice(0, 7) ? yesterday : props.month + '-01';

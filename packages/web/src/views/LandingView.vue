@@ -2,20 +2,24 @@
 import ProductLab from "../components/ProductLab.vue";
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
+import {phrase} from '../phrases'
+import LanguageSwitcher from '../components/LanguageSwitcher.vue'
+import {watch} from 'vue'
 import { currentLocale, setLocale } from '../i18n';
 import { get } from '../api/client';
 import { track, type Plan } from '../api/acquisition';
 import type { Me } from '../api/types';
 
 const mode = ref<Me['signupMode']>();
+const text=(zh:string,en:string)=>phrase(currentLocale(),zh,en)
 const zh = computed(() => currentLocale() === 'zh');
-const demoUrl = computed(() => 'https://demo.3api.pro/login?demo=1&lang=' + (zh.value ? 'zh' : 'en'));
+const demoUrl = computed(() => 'https://demo.3api.pro/login?demo=1&lang=' + currentLocale());
 function cta(plan?: Plan) {
-  if (!mode.value) return zh.value ? '查看注册方式' : 'Check access';
-  if (mode.value === 'closed') return zh.value ? '加入候补' : 'Join waitlist';
-  if (mode.value === 'invite') return zh.value ? '申请邀请' : 'Request invite';
-  if (plan === 'pro' || plan === 'scale') return (zh.value ? '选择 ' : 'Choose ') + (plan === 'pro' ? 'Pro' : 'Scale');
-  return zh.value ? '免费开始' : 'Start free';
+  if (!mode.value) return text('查看注册方式','Check access');
+  if (mode.value === 'closed') return text('加入候补','Join waitlist');
+  if (mode.value === 'invite') return text('申请邀请','Request invite');
+  if (plan === 'pro' || plan === 'scale') return (text('选择 ','Choose ')) + (plan === 'pro' ? 'Pro' : 'Scale');
+  return text('免费开始','Start free');
 }
 onMounted(async () => {
   track('welcome');
@@ -173,7 +177,7 @@ onMounted(() => {
 
   let curLang: Lang = 'en';
   function applyLang(lang: Lang): void {
-    const dict = I18N[lang];
+    const dict = Object.fromEntries(Object.entries(I18N[lang]).map(([k,v])=>[k,lang==='zh'?v:phrase(currentLocale(),v,v)]));
     curLang = lang;
     root.setAttribute('data-lang', lang);
     root.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
@@ -412,6 +416,7 @@ onMounted(() => {
 
   /* ========================================================== BOOT ========================================================== */
   applyLang(zh.value ? 'zh' : 'en');
+  watch(currentLocale,()=>applyLang(zh.value?'zh':'en'));
 
   if (!reduce) {
     rafId = requestAnimationFrame(frame);
@@ -495,7 +500,7 @@ onUnmounted(() => {
           <a :href="demoUrl" @click="track('demo_click')" target="_blank" rel="noopener" data-i18n="nav.demo">Demo</a>
           <a href="https://github.com/3api-pro/relay-panel" target="_blank" rel="noopener" data-i18n="nav.docs">Docs</a>
         </nav>
-        <div class="nav-right">
+        <div class="nav-right"><LanguageSwitcher/>
           <div class="lang" role="group" aria-label="Language">
             <button data-setlang="en" aria-pressed="true">EN</button>
             <button data-setlang="zh" aria-pressed="false">中</button>
@@ -524,7 +529,7 @@ onUnmounted(() => {
                 <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
                 <span data-i18n="cta.demo">Watch live demo</span>
               </a>
-              <a class="btn btn-ghost" href="#profit-lab">{{zh?"试算毛利":"Simulate margin"}}</a>
+              <a class="btn btn-ghost" href="#profit-lab">{{text('试算毛利','Simulate margin')}}</a>
               <a class="link-git" href="https://github.com/3api-pro/relay-panel" target="_blank" rel="noopener">
                 <svg class="icon" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
                 <svg class="icon star" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M11.48 3.5a.56.56 0 0 1 1.04 0l2.12 5.11a.56.56 0 0 0 .48.35l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 0 0-.19.56l1.29 5.38a.56.56 0 0 1-.84.61l-4.73-2.88a.56.56 0 0 0-.58 0l-4.73 2.88a.56.56 0 0 1-.84-.61l1.29-5.38a.56.56 0 0 0-.19-.56l-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44a.56.56 0 0 0 .48-.35Z"/></svg>

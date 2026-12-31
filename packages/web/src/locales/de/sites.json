@@ -78,7 +78,9 @@
     "errLabel": "Geben Sie einen Anzeigenamen ein.",
     "errPort": "Der Port muss eine ganze Zahl zwischen 1 und 65535 sein.",
     "errEmailRequired": "Geben Sie eine Admin-E-Mail ein.",
-    "errEmailFormat": "Ungültiges E-Mail-Format."
+    "errEmailFormat": "Ungültiges E-Mail-Format.",
+    "versionCustom": "Custom Version ...",
+    "versionHintDropdown": "Offizielle Bildtag, pinned (nicht \"lautest\"). Wählen Sie eine bekannte Version oder geben Sie eine angepasste Tag."
   },
   "rowActions": {
     "more": "Weitere Aktionen",
@@ -87,5 +89,43 @@
     "start": "Site starten",
     "keepData": "Daten-Volumes behalten",
     "destroy": "Site entfernen…"
+  },
+  "readonlyBadge": "Lesen nur",
+  "adopt": {
+    "button": "Verbindungen zur bestehenden Website",
+    "title": "Verbindungen zu einer vorhandenen Website",
+    "intro": "Das Panel spricht nur über seine Admin API - nichts wird während der Verbindung migriert oder geändert, und es zählt zu Ihrer Site Quote.",
+    "baseUrlLabel": "Website URL",
+    "baseUrlHint": "Die HTTP(s) Adresse kann das Panel auf der",
+    "credSection": "Admin Vertrauensverzeichnis",
+    "credModeLabel": "Credential Typ",
+    "credKey": "Admin API key",
+    "credPassword": "Email + Passwort",
+    "adminKeyLabel": "Admin API key",
+    "adminKeyHint": "Verschlüsselt gespeichert; gegen die Website überprüft, bevor Sie sich verbinden",
+    "adminEmailLabel": "Admin E-Mail",
+    "adminPasswordLabel": "Admin Passwort",
+    "readonlyLabel": "Legen Sie sich nur als Lesen (Rekommendiert) an",
+    "readonlyHint": "Das Panel wird nur diese Website überwachen und aggregieren. Sie können nur später in der Website-Einstellungen lesen und deaktivieren, um Kanal/Nutzer-Management zu ermöglichen.",
+    "errBaseUrl": "Einführung einer gültigen HTTP(s) URL",
+    "errAdminKey": "Admin API key is required",
+    "errAdminPassword": "Admin Passwort ist erforderlich",
+    "submit": "Überprüfen & verbinden",
+    "success": "Website verbunden",
+    "keyHelpSub2api": "sub2api: sign in to the site admin, open Settings → System → API tokens (or reuse an existing admin API key). Alternatively use the admin email + password below.",
+    "keyHelpNewapi": "new-api: Sign in as root, open Settings → your profile → generate an Access token (system admin token). Alternativ verwenden Sie die admin e-Mail + Passwort unten.",
+    "nameLabel": "Website Name (Nickname)",
+    "nameHint": "Wählen Sie einen Namen, den Sie erkennen; Sie können ihn später ändern.",
+    "namePlaceholder": "Zum Beispiel: Hauptseite, Backup, Kunde A",
+    "errLabelLength": "Die Website-Namen können bis zu 64 Zeichen enthalten",
+    "editNameHint": "Ein Name für dieses Panel. Ändern Sie es hält die Website-Adresse und die öffentliche Marke unentbehrt.",
+    "saveName": "Nickname zu speichern"
+  },
+  "remove": {
+    "title": "Entfernen von der Seite aus dem Panel",
+    "action": "Entfernen von Panel",
+    "message": "Dies entfernt die Website aus der Verwaltungsliste und stoppt die Panelmanagement. Geschichte wird beibehalten. die tatsächliche Website, Container und Daten werden nicht gestoppt oder gelöscht. Sie werden auf ihrem Server uninstalliert, wenn nötig.",
+    "success": "Website aus dem Panel entfernt",
+    "menu": "Entfernen Sie aus dem Panel..."
   }
 }

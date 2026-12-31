@@ -45,6 +45,7 @@
     "unresolved": "未解決",
     "unreachable": "到達不可",
     "cancelled": "キャンセル済み",
-    "destroyed": "破棄済み"
+    "destroyed": "破棄済み",
+    "uncertain": "レビュー 必要"
   }
 }

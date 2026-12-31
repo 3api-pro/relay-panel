@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get, post } from '../api/client';
@@ -40,7 +41,7 @@ type Report = {
   forecast: { days: number; incoming: number; outgoing: number; net: number; cost: V }[];
 };
 const { locale } = useI18n(),
-  t = (a: string, b: string) => (locale.value.startsWith('zh') ? a : b);
+  t = (a: string, b: string) => (phrase(locale.value,a,b));
 const fmt = (n: V) => (n === null ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: 5 }));
 const path = '/api/customers/supply',
   report = ref<Report>(),

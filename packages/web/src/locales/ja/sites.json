@@ -78,7 +78,9 @@
     "errLabel": "表示名を入力してください。",
     "errPort": "ポートは 1〜65535 の整数で入力してください。",
     "errEmailRequired": "管理者メールを入力してください。",
-    "errEmailFormat": "メールアドレスの形式が正しくありません。"
+    "errEmailFormat": "メールアドレスの形式が正しくありません。",
+    "versionCustom": "定義版...",
+    "versionHintDropdown": "公式画像タグ、ピンク(決して「後日」ではない) 知られているバージョンを選択するか、カスタムタグを入力します。"
   },
   "rowActions": {
     "more": "その他の操作",
@@ -87,5 +89,43 @@
     "start": "サイトを起動",
     "keepData": "データボリュームを保持",
     "destroy": "サイトを破棄…"
+  },
+  "readonlyBadge": "読むだけ",
+  "adopt": {
+    "button": "既存サイトを接続する",
+    "title": "既存のサイトを接続する",
+    "intro": "パネルは管理APIを通じてのみそれを話す - 接続中に何も移行または変更されず、それはあなたのサイトの割合に計算されます。",
+    "baseUrlLabel": "サイト URL",
+    "baseUrlHint": "パネルが http(s) アドレスでサイトにアクセスできる",
+    "credSection": "管理信号",
+    "credModeLabel": "認定型",
+    "credKey": "Admin API key",
+    "credPassword": "メールアドレス + パスワード",
+    "adminKeyLabel": "Admin API key",
+    "adminKeyHint": "暗号化された保存; 接続前にサイトに対して確認",
+    "adminEmailLabel": "メールアドバイザー",
+    "adminPasswordLabel": "アドメン パスワード",
+    "readonlyLabel": "読み方だけの接続(推奨)",
+    "readonlyHint": "パネルはこのサイトを監視し、集合するだけです. チャンネル/ユーザー管理を可能にするサイト設定で、後で読み取るだけを無効にすることができます。",
+    "errBaseUrl": "適用可能な http(s) URL を入力する",
+    "errAdminKey": "Admin API key is required",
+    "errAdminPassword": "アドバイザーパスワードが必要",
+    "submit": "チェック&コネクション",
+    "success": "サイト関連",
+    "keyHelpSub2api": "sub2api: sign in to the site admin, open Settings → System → API tokens (or reuse an existing admin API key). Alternatively use the admin email + password below.",
+    "keyHelpNewapi": "new-api: ルートとしてサインイン、オープン Settings → プロフィール → アクセス トークン (システム 管理 トーケン) を生成します。",
+    "nameLabel": "サイト名(ニコネーム)",
+    "nameHint": "サイトドメインの欠陥 あなたが認識する名前を選択し、後で変更することができます。",
+    "namePlaceholder": "例えば: メインサイト、バックアップ、クライアントA",
+    "errLabelLength": "サイト名は64文字まで含まれます。",
+    "editNameHint": "このパネルの名前を変更すると、サイトアドレスとブランドの公開が無効になります。",
+    "saveName": "ニッキー名保存"
+  },
+  "remove": {
+    "title": "パネルからサイトを削除する",
+    "action": "パネルから削除",
+    "message": "これは管理リストからサイトを削除し、パネル管理を停止します。歴史は保存されます.実際のサイト、コンテナ、データは停止または削除されません.必要に応じてサーバーに削除されます。",
+    "success": "パネルから削除されたサイト",
+    "menu": "パネルから取り除く..."
   }
 }

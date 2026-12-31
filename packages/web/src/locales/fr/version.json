@@ -1,0 +1,33 @@
+{
+  "currentVersion": "Version actuelle",
+  "latestVersion": "La dernière version",
+  "updateAvailable": "Mise à jour disponible",
+  "upToDate": "Jusqu’à présent",
+  "checking": "Vérification des mises à jour...",
+  "checkFailed": "Le contrôle de l'actualisation échoue",
+  "refresh": "Vérifier à nouveau",
+  "published": "libéré",
+  "releaseNotes": "Réservation des notes",
+  "upgradeHint": "Les installations gérées vérifient la sortie et les données de sauvegarde avant l'actualisation. les changements de schéma nécessitent une mise à jour manuelle.",
+  "oneClickUpdate": "Actualiser maintenant",
+  "confirmUpdate": "Mise à jour et mise à jour",
+  "cancel": "Annulation",
+  "confirmHint": "Le panneau va sauvegarder sa base de données et redémarrer. le panneaux sera brièvement inaccessible; les sites API fonctionnant continuent à servir le trafic.",
+  "updateStatusFailed": "Le statut d'actualisation n'est pas disponible. réouverture de ce panneau pour vérifier à nouveau.",
+  "reconnecting": "Récapitulant le panel...",
+  "progressHint": "Vous pouvez fermer cette pop-up pendant que l'actualisation continue.Si la reconnexion prend trop de temps, vérifiez le service de panneau sur l'hébergement.",
+  "updateSucceeded": "Mise à jour à v{version}Les vérifications de santé sont passées.",
+  "reload": "Récupérer la nouvelle version",
+  "stableOnly": "Installez les pré-références manuellement en utilisant les instructions de sortie.",
+  "phases": {
+    "idle": "Prêt",
+    "downloading": "Téléchargement de la libération...",
+    "verifying": "Vérification de la libération...",
+    "installing": "Préparer une nouvelle version...",
+    "backing_up": "Le système de données de panneau...",
+    "restarting": "Récupérer le panneau...",
+    "checking": "Vérification de la nouvelle version de la santé...",
+    "succeeded": "Mise à jour complète",
+    "failed": "L’actualisation échoue"
+  }
+}

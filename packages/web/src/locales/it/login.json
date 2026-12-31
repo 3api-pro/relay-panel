@@ -5,5 +5,10 @@
   "submit": "Accedi",
   "errorEmpty": "Inserisci email e password",
   "errorFail": "Accesso non riuscito. Riprova più tardi.",
-  "noRegister": "Le registrazioni sono chiuse. Contatta l'amministratore dell'istanza per un invito."
+  "noRegister": "Le registrazioni sono chiuse. Contatta l'amministratore dell'istanza per un invito.",
+  "demoEnter": "Introduzione demo",
+  "demoNote": "La demo di lettura con i dati di campione - clicca per esplorare.",
+  "demoCreds": "o iscriviti con",
+  "newHere": "Nuovo qui?",
+  "toSignup": "Creare un account"
 }

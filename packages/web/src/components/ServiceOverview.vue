@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { AlertTriangle, CircleCheck, CircleHelp, RefreshCw, ArrowRight, Activity, ListTodo, ScanSearch, Layers } from 'lucide-vue-next';
@@ -7,7 +8,7 @@ import { serviceStatus, evidenceTime, type ServiceReport, type ServiceWork } fro
 const props = defineProps<{ report: ServiceReport | null; works: ServiceWork[]; hasMore: boolean; siteStatus?: string | undefined; slug?: string | undefined; loading: boolean; failed: boolean; busy: boolean; day: string; now: number; canWrite: boolean }>();
 const emit = defineEmits<{ (event: 'refresh' | 'collect' | 'signals' | 'work' | 'quality'): void }>();
 const { locale } = useI18n();
-const l = (zh: string, en: string) => locale.value.startsWith('zh') ? zh : en;
+const l = (zh: string, en: string) => phrase(locale.value,zh,en);
 const state = computed(() => serviceStatus(props));
 const messages = computed<Record<string, [string, string]>>(() => ({
   loading: [l('正在读取状态', 'Reading status'), l('正在汇总今日请求与处理事项…', 'Loading today’s requests and work queue…')],

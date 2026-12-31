@@ -1,0 +1,33 @@
+{
+  "currentVersion": "Versão atual",
+  "latestVersion": "Versão Última",
+  "updateAvailable": "Atualização disponível",
+  "upToDate": "Até o dia",
+  "checking": "Verificação de atualizações...",
+  "checkFailed": "Atualização de verificação falhou",
+  "refresh": "Verifique novamente",
+  "published": "Livreado",
+  "releaseNotes": "Libertação Notas",
+  "upgradeHint": "As instalações gerenciadas verifica a liberação e backup de dados antes de atualizar. mudanças de esquema requerem uma atualização manual.",
+  "oneClickUpdate": "Atualizar agora",
+  "confirmUpdate": "Back Up e atualização",
+  "cancel": "Cancelamento",
+  "confirmHint": "O painel irá backup sua base de dados e reiniciar. o painel será brevemente inacessível; sites de API executados continuam a servir o tráfego.",
+  "updateStatusFailed": "Atualização está disponível. reabre este painel para verificar novamente.",
+  "reconnecting": "Reunindo-se ao painel...",
+  "progressHint": "Você pode fechar esta popup enquanto a atualização continua.Se a reconneção demora muito tempo, verifique o serviço do painel no hospedeiro.",
+  "updateSucceeded": "Atualizado para v{version}Os exames de saúde passaram.",
+  "reload": "Reload nova versão",
+  "stableOnly": "Instale pré-liagens manualmente usando as instruções de lançamento.",
+  "phases": {
+    "idle": "Pronto",
+    "downloading": "Download de lançamento...",
+    "verifying": "Verificação de libertação...",
+    "installing": "Preparando uma nova versão...",
+    "backing_up": "Compre o banco de dados...",
+    "restarting": "Reprodução do painel...",
+    "checking": "Verificar a nova versão da saúde...",
+    "succeeded": "Atualização completa",
+    "failed": "Atualização falhou"
+  }
+}

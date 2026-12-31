@@ -31,5 +31,31 @@
     "invite": "Sur invitation",
     "open": "Ouvert"
   },
-  "alertsHint": "Configurez le webhook d'alerte sur la page Alertes pour être notifié lorsqu'un site tombe en panne."
+  "alertsHint": "Configurez le webhook d'alerte sur la page Alertes pour être notifié lorsqu'un site tombe en panne.",
+  "report": {
+    "title": "Rapports d'affaires",
+    "desc": "Periodically summarize per-site revenue/cost/margin and email a digest, with alerts on cost anomalies. Requires SMTP configured on the server to actually send.",
+    "recipientsLabel": "Récepteurs",
+    "recipientsHint": "Séparer plusieurs courriels avec des commas; laissez vide pour tomber de retour à l'email d'alerte.",
+    "recipientsInvalid": "Les destinataires contiennent une adresse e-mail invalide",
+    "marginLowLabel": "Le seuil de marge bas",
+    "marginLowHint": "Les sites sous cette marge brute déclenchent un avertissement.",
+    "marginLowInvalid": "Le seuil de marge doit être entre 0 et 100",
+    "costSpikeLabel": "Facteur de coût Spike",
+    "costSpikeHint": "Attention lorsque le coût actuel dépasse la période précédente par ce facteur.",
+    "costSpikeInvalid": "Le coût du coût doit être au moins 1",
+    "dailyLabel": "Rapport quotidien",
+    "weeklyLabel": "Rapport hebdomadaire",
+    "save": "Économiser les paramètres de rapport",
+    "saved": "Les rapports d'entreprise sont sauvés",
+    "loadFailed": "Faillite de charger les paramètres de rapport",
+    "usdNote": "Les montants en USD",
+    "noResolveNote": "Les alertes de marge/cost nécessitent une manipulation manuelle sur la page Alertes ; elles ne résolvent pas automatiquement.",
+    "sendTest": "Envoyer un rapport de test",
+    "sendTestHint": "Il fournit immédiatement un rapport quotidien des paramètres actuels et l'envoie aux destinataires, de sorte que vous pouvez vérifier la livraison sans attendre le délai prévu.",
+    "testSent": "Rapport de test envoyé à {count} Le destinataire(s)",
+    "testPartial": "Le rapport de test est partiellement livré : {sent} de {total} récepteur(s); vérifier la sortie SMTP",
+    "testFailed": "Ne pas envoyer le rapport de test; veuillez vérifier la sortie SMTP et les paramètres du destinataire",
+    "previewTitle": "Rapport prévisuel"
+  }
 }

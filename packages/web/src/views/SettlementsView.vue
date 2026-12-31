@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -13,7 +14,7 @@ interface Receipt { id: number; amount: string; reference: string; method: strin
 interface Event { id: number; action: string; note: string; createdAt: string }
 interface Grant { id: number; email: string; role: string; partnerId: number | null; acceptedAt: string | null; revokedAt: string | null; expiresAt: string }
 interface Totals { recorded: string; remaining: string; status: string; overdue: boolean }
-const route=useRoute(), { locale }=useI18n(), l=(zh:string,en:string)=>locale.value.startsWith('zh')?zh:en;
+const route=useRoute(), { locale }=useI18n(), l=(zh:string,en:string)=>phrase(locale.value,zh,en);
 const canManage=computed(()=>session.state.user?.role!=='viewer'&&session.state.workspaceRole==='owner');
 const manage=ref(canManage.value&&(route.query.mode==='manage'||session.state.user?.role==='root')),busy=ref(false),error=ref(''),notice=ref('');
 const base=computed(()=>manage.value?'/api/services/settlements':'/api/collaboration/settlements');

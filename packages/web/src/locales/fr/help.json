@@ -1,0 +1,39 @@
+{
+  "gettingStarted": "Pour commencer",
+  "pathNew": {
+    "title": "Installation et gestion des applications locales",
+    "desc": "Hôte automatique du panneau sur votre serveur, vérifiez son environnement, installez Sub2API ou New API, et gérez le cycle de vie, les mises à jour et les tâches.",
+    "action": "Gestion des applications locales ouvertes"
+  },
+  "pathAdopt": {
+    "title": "Connectez un site existant",
+    "desc": "Connectez-le à son URL et à une credentiale d’administrateur. Le panneau ne gère qu’à travers l’API d’administratateur – rien n’est migré ou modifié, et vous pouvez le garder en lecture seulement.",
+    "action": "Aller à des sites, connecter"
+  },
+  "pathBilling": {
+    "title": "Choisir un plan",
+    "desc": "Votre plan définit combien de sites vous pouvez exécuter ou vous connecter.Signature ou renouvellement à tout moment - le paiement est auto-service et la quota s'applique immédiatement.",
+    "action": "Allez à facturer"
+  },
+  "supportSection": "soutien",
+  "supportIntro": "Questions, problèmes de facturation, ou quelque chose qui ne fonctionne pas?Récochez-nous par le biais de n'importe quel canal ci-dessous.",
+  "supportPortal": "Le portail de support",
+  "docs": "Documentaire",
+  "noSupportConfigured": "Le contact de support n’a pas encore été configuré.",
+  "supportEmail": "Support par email",
+  "supportUrl": "Support du portail URL",
+  "supportUrlHint": "Billets ou page de contact indiquée aux opérateurs",
+  "docsUrl": "Documents URL",
+  "supportSaved": "Contact de support sauvé",
+  "faqSection": "FAQ",
+  "faq": {
+    "q1": "La connexion à un site existant le change-t-elle de quelque manière que ce soit?",
+    "a1": "Non. Connect ne vérifie que l'URL et la validité administrative, puis stocke la validation cryptée. Le panneau parle à votre site exclusivement à travers son API public administrative; permet le mode lecture-unique et il ne réalisera aucune écriture en tout.",
+    "q2": "Qu’est-ce qui compte pour ma quota de site ?",
+    "a2": "Chaque site que vous possédez qui n'a pas été supprimé compte vers la quota, y compris les sites connectés.",
+    "q3": "Comment un paiement est-il confirmé ?",
+    "a3": "Après avoir payé, le panneau vérifie l'ordre directement avec le canal de paiement et activera l'abonnement automatiquement, généralement dans les secondes.",
+    "q4": "La plate-forme fonctionne-t-elle sur mon serveur et mis à jour ?",
+    "a4": "Vous gérez des serveurs, des domaines, des TLS, des mises à jour du moteur et des sauvegardes du motif. Vous ne pouvez pas lire-uniquement pour gérer les canaux, les utilisateurs et la marque à travers le panneau. Les sites connectés ne supportent pas le démarrage, la stop ou les mises aux journées du conteneur."
+  }
+}

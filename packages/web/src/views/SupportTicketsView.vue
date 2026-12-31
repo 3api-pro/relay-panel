@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get, post, del } from '../api/client';
 import { session } from '../api/session';
 import { Button, Card, Field, Input, Select, EmptyState } from '../components/ui';
-const { t, locale } = useI18n(), l = (zh: string, en: string) => locale.value.startsWith('zh') ? zh : en;
+const { t, locale } = useI18n(), l = (zh: string, en: string) => phrase(locale.value,zh,en);
 interface Ticket { id: number; subject: string; status: string; version: number; updatedAt: string }
 interface Message { id: number; body: string; staff?: boolean; createdAt: string }
 interface Permissions { staff: boolean; canReply: boolean; canResolve: boolean; canNotes: boolean; canAssign: boolean }

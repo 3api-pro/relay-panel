@@ -45,6 +45,7 @@
     "unresolved": "미해결",
     "unreachable": "접속 불가",
     "cancelled": "취소됨",
-    "destroyed": "삭제됨"
+    "destroyed": "삭제됨",
+    "uncertain": "필요성 검토"
   }
 }

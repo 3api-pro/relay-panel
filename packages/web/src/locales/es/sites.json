@@ -78,7 +78,9 @@
     "errLabel": "Introduce un nombre visible.",
     "errPort": "El puerto debe ser un entero entre 1 y 65535.",
     "errEmailRequired": "Introduce un correo de administrador.",
-    "errEmailFormat": "Formato de correo no válido."
+    "errEmailFormat": "Formato de correo no válido.",
+    "versionCustom": "Versión personalizada...",
+    "versionHintDropdown": "Etiqueta de imagen oficial, pinced (nunca \"último\"). Seleccione una versión conocida o introduzca una etiqueta personalizada."
   },
   "rowActions": {
     "more": "Más acciones",
@@ -87,5 +89,43 @@
     "start": "Arrancar sitio",
     "keepData": "Conservar volúmenes de datos",
     "destroy": "Destruir sitio…"
+  },
+  "readonlyBadge": "Leer solo",
+  "adopt": {
+    "button": "Conectar el sitio existente",
+    "title": "Conectar a un sitio existente",
+    "intro": "El panel sólo habla con él a través de su API de administración — nada se migra o modifica durante la conexión, y cuenta hacia su cuota de sitio.",
+    "baseUrlLabel": "Sitio URL",
+    "baseUrlHint": "El http(s) dirección el panel puede llegar al sitio en",
+    "credSection": "Credencial de admin",
+    "credModeLabel": "Tipo de credencia",
+    "credKey": "Admin API key",
+    "credPassword": "Email de la dirección + contraseña",
+    "adminKeyLabel": "Admin API key",
+    "adminKeyHint": "almacenado encriptado; verificado contra el sitio antes de conectarse",
+    "adminEmailLabel": "El email de admin",
+    "adminPasswordLabel": "La contraseña de admin",
+    "readonlyLabel": "Conectar como leído (recomendado)",
+    "readonlyHint": "El panel sólo monitorará y agregará este sitio.Usted puede desactivar la lectura sólo más tarde en las configuraciones del sitio para permitir la gestión de canal/usuario.",
+    "errBaseUrl": "Introduce una URL de http(s) válida",
+    "errAdminKey": "Admin API key is required",
+    "errAdminPassword": "Se requiere una contraseña de admin",
+    "submit": "Verificar y conectar",
+    "success": "Sitio conectado",
+    "keyHelpSub2api": "sub2api: sign in to the site admin, open Settings → System → API tokens (or reuse an existing admin API key). Alternatively use the admin email + password below.",
+    "keyHelpNewapi": "New-api: se inscribe como raíz, abre Settings → su perfil → genera un token de acceso (tocen de administración del sistema). Alternativamente, utilice el correo electrónico de administración + contraseña a continuación.",
+    "nameLabel": "Nombre de la página (nickname)",
+    "nameHint": "Seleccione un nombre que reconozca; puede cambiarlo más tarde.",
+    "namePlaceholder": "Por ejemplo: Sitio principal, Backup, Cliente A",
+    "errLabelLength": "Los nombres de sitios pueden contener hasta 64 caracteres",
+    "editNameHint": "Modificarlo mantendrá la dirección del sitio y el branding público intactos.",
+    "saveName": "Salva el Nickname"
+  },
+  "remove": {
+    "title": "Descargar el sitio del panel",
+    "action": "Descargar del panel",
+    "message": "Esto remove el sitio de la lista de gestión y detiene la gestión de paneles. se conserva la historia. el sitio, contenedores y datos de la realidad no se detiene ni se borra. se desinstalará en su servidor si es necesario.",
+    "success": "El sitio se ha retirado del panel",
+    "menu": "Descargar el panel..."
   }
 }

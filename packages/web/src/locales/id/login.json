@@ -5,5 +5,10 @@
   "submit": "Masuk",
   "errorEmpty": "Silakan masukkan email dan kata sandi Anda",
   "errorFail": "Gagal masuk. Silakan coba lagi nanti.",
-  "noRegister": "Pendaftaran ditutup. Hubungi admin instans Anda untuk undangan."
+  "noRegister": "Pendaftaran ditutup. Hubungi admin instans Anda untuk undangan.",
+  "demoEnter": "Menggunakan demo",
+  "demoNote": "Baca saja demo dengan data sampel — klik untuk menjelajahi.",
+  "demoCreds": "atau menandatangani dengan",
+  "newHere": "Baru di sini?",
+  "toSignup": "Membuat akun"
 }

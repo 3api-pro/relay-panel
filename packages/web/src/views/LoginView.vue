@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { get, post, ApiError } from '../api/client';
 import { session } from '../api/session';
 import { afterLogin, validPlan } from '../api/acquisition';
-import { setLocale } from '../i18n';
+import { setLocale,LOCALE_OPTIONS } from '../i18n';
 import type { Me } from '../api/types';
 import Button from '../components/ui/Button.vue';
 import Field from '../components/ui/Field.vue';
@@ -16,7 +16,7 @@ import LanguageSwitcher from '../components/LanguageSwitcher.vue';
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
-if (route.query.lang === 'zh' || route.query.lang === 'en') setLocale(route.query.lang);
+const requested=LOCALE_OPTIONS.find(x=>x.value===route.query.lang);if(requested)setLocale(requested.value);
 function destination(me: Me) {
   return afterLogin(me.role, route.query.redirect, validPlan(route.query.plan));
 }

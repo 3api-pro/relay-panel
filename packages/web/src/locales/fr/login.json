@@ -5,5 +5,10 @@
   "submit": "Se connecter",
   "errorEmpty": "Veuillez saisir votre e-mail et votre mot de passe",
   "errorFail": "Échec de la connexion. Veuillez réessayer plus tard.",
-  "noRegister": "Les inscriptions sont fermées. Contactez l'administrateur de votre instance pour obtenir une invitation."
+  "noRegister": "Les inscriptions sont fermées. Contactez l'administrateur de votre instance pour obtenir une invitation.",
+  "demoEnter": "Entrée demo",
+  "demoNote": "Lire seulement la démo avec les données de l'échantillon - cliquez pour explorer.",
+  "demoCreds": "ou signent avec",
+  "newHere": "Nouveau ici ?",
+  "toSignup": "Créer un compte"
 }

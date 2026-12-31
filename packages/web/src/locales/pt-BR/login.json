@@ -5,5 +5,10 @@
   "submit": "Entrar",
   "errorEmpty": "Informe seu e-mail e senha",
   "errorFail": "Falha ao entrar. Tente novamente mais tarde.",
-  "noRegister": "O registro está fechado. Contate o administrador da instância para um convite."
+  "noRegister": "O registro está fechado. Contate o administrador da instância para um convite.",
+  "demoEnter": "Introdução Demo",
+  "demoNote": "Apenas uma demonstração com dados de amostra – clique para explorar.",
+  "demoCreds": "Ou assine com",
+  "newHere": "Novo aqui?",
+  "toSignup": "Crie uma conta"
 }

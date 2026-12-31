@@ -31,5 +31,31 @@
     "invite": "Somente convite",
     "open": "Aberto"
   },
-  "alertsHint": "Configure o webhook de alertas na página Alertas para ser notificado quando um site ficar fora do ar."
+  "alertsHint": "Configure o webhook de alertas na página Alertas para ser notificado quando um site ficar fora do ar.",
+  "report": {
+    "title": "Relatórios de negócios",
+    "desc": "Periodicamente, resumir por site receita/custo/margem e enviar um e-mail digest, com alertas sobre anomalias de custo. requer SMTP configurado no servidor para realmente enviar.",
+    "recipientsLabel": "Recipientes",
+    "recipientsHint": "Separe vários e-mails com commas; deixe vazio para cair de volta ao e-mel de alerta.",
+    "recipientsInvalid": "Os destinatários contêm um endereço de e-mail invalido",
+    "marginLowLabel": "Baixo limite de margem",
+    "marginLowHint": "Os sites abaixo desta margem bruto desencadeam um alerta.",
+    "marginLowInvalid": "O limite de margem deve ser entre 0 e 100",
+    "costSpikeLabel": "Fator de custo Spike",
+    "costSpikeHint": "Observe quando o custo atual excede o período anterior por este fator.",
+    "costSpikeInvalid": "O custo do fator de espinhação deve ser pelo menos 1",
+    "dailyLabel": "Relatório Diário",
+    "weeklyLabel": "Relatório Semanal",
+    "save": "Save Report Settings - Sete de relatório",
+    "saved": "Relatório de negócios de segurança salvo",
+    "loadFailed": "Não conseguiu carregar as configurações de relatório",
+    "usdNote": "Quantidade em USD",
+    "noResolveNote": "Aviso de margem/custo requer manuseio manual na página Aviso; eles não resolvem automaticamente.",
+    "sendTest": "Enviar Relatório de Testes",
+    "sendTestHint": "Deve imediatamente apresentar um relatório diário das configurações atuais e enviá-lo aos destinatários, para que você possa verificar a entrega sem esperar para o curso planejado.",
+    "testSent": "Relatório de testes enviado para {count} O destinatário(s)",
+    "testPartial": "Relatório de teste parcialmente entregue: {sent} de {total} recipiente(s); verificar a saída SMTP",
+    "testFailed": "Não enviou o relatório de teste; por favor, verifique a saída do SMTP e as configurações do destinatário",
+    "previewTitle": "Relatório Previsão"
+  }
 }

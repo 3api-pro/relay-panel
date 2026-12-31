@@ -1,0 +1,39 @@
+{
+  "gettingStarted": "di iniziare",
+  "pathNew": {
+    "title": "Installare e gestire applicazioni locali",
+    "desc": "Self-host the panel on your server, check its environment, install Sub2API or New API, and manage lifecycle, upgrades and jobs. Hardware is yours.",
+    "action": "Gestione Applicazioni Locali Apprese"
+  },
+  "pathAdopt": {
+    "title": "Connettersi a un sito esistente",
+    "desc": "Il pannello lo gestisce attraverso l'API amministratore solo - nulla è migrato o modificato, e si può tenere solo leggendo.",
+    "action": "Vai ai siti → Connetti"
+  },
+  "pathBilling": {
+    "title": "Scegli un piano",
+    "desc": "Il tuo piano stabilisce quanti siti puoi eseguire o connetterti. iscriviti o rinnovi in qualsiasi momento - il pagamento è auto-servito e la quota si applica immediatamente.",
+    "action": "Vai a fatturare"
+  },
+  "supportSection": "Il sostegno",
+  "supportIntro": "Domande, problemi di fatturazione, o qualcosa che non funziona? contattarci attraverso qualsiasi canale qui sotto.",
+  "supportPortal": "Il portale di supporto",
+  "docs": "Documentazione",
+  "noSupportConfigured": "Il contatto di supporto non è ancora stato configurato.",
+  "supportEmail": "Sostenere e-mail",
+  "supportUrl": "Il portale di supporto URL",
+  "supportUrlHint": "Pagine di biglietto o contatti mostrate agli operatori",
+  "docsUrl": "Documentazione URL",
+  "supportSaved": "Il contatto di supporto salvato",
+  "faqSection": "FAQ",
+  "faq": {
+    "q1": "Connettersi con un sito esistente lo cambia in qualsiasi modo?",
+    "a1": "Non. Connect verifica solo l'URL e la credenziale amministrativa, quindi memorizza la crediale crittografata. Il pannello parla al tuo sito esclusivamente attraverso la sua API amministrativo pubblico; permette il modo di lettura e non eseguirà alcun testo.",
+    "q2": "Cosa conta per la mia quota di sito?",
+    "a2": "Ogni sito che possiedi che non è stato rimosso conta verso quota, inclusi i siti collegati.",
+    "q3": "Come viene confermato il pagamento?",
+    "a3": "Dopo aver pagato, il pannello verifica l'ordine direttamente con il canale di pagamento e attiva l'abbonamento automaticamente, di solito entro secondi.",
+    "q4": "La piattaforma gestisce il mio server e le aggiornamenti?",
+    "a4": "Gestiamo server, domini, TLS, aggiornamenti motori e backup motori. È possibile disattivare la lettura solo per gestire i canali, gli utenti e il branding attraverso il pannello. I siti collegati non supportano l'avvio, la sospensione o le aggiornamenti dei contenitori."
+  }
+}

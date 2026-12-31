@@ -78,7 +78,9 @@
     "errLabel": "Inserisci un nome visualizzato.",
     "errPort": "La porta deve essere un intero compreso tra 1 e 65535.",
     "errEmailRequired": "Inserisci un'email amministratore.",
-    "errEmailFormat": "Formato email non valido."
+    "errEmailFormat": "Formato email non valido.",
+    "versionCustom": "Versione personalizzata...",
+    "versionHintDropdown": "Etichette immagine ufficiale, pinned (non mai \"l'ultimo\"). Selezionare una versione conosciuta o inserire una tag personalizzata."
   },
   "rowActions": {
     "more": "Altre azioni",
@@ -87,5 +89,43 @@
     "start": "Avvia sito",
     "keepData": "Conserva i volumi di dati",
     "destroy": "Elimina sito…"
+  },
+  "readonlyBadge": "Leggi solo",
+  "adopt": {
+    "button": "Connettersi al sito esistente",
+    "title": "Connettersi a un sito esistente",
+    "intro": "Il pannello parla a esso solo attraverso la sua API di amministrazione - nulla viene migrato o modificato durante la connessione, e si conta verso la quota del sito.",
+    "baseUrlLabel": "URL del sito",
+    "baseUrlHint": "L'indirizzo http(s) il pannello può raggiungere il sito a",
+    "credSection": "Il credito amministratore",
+    "credModeLabel": "Tipo di credenzialità",
+    "credKey": "Admin API key",
+    "credPassword": "Email di amministratore + password",
+    "adminKeyLabel": "Admin API key",
+    "adminKeyHint": "Stored encrypted; verificato contro il sito prima di connettersi",
+    "adminEmailLabel": "e-mail di admin",
+    "adminPasswordLabel": "Password di admin",
+    "readonlyLabel": "Connettersi come solo letto (recomandato)",
+    "readonlyHint": "Il pannello monitorerà e aggregerà solo questo sito. puoi disattivare la lettura solo in seguito nelle impostazioni del sito per consentire la gestione del canale/utente.",
+    "errBaseUrl": "Inserisci un URL valido http(s)",
+    "errAdminKey": "Admin API key is required",
+    "errAdminPassword": "La password di admin è necessaria",
+    "submit": "Verificare e collegare",
+    "success": "Sito connesso",
+    "keyHelpSub2api": "sub2api: sign in to the site admin, open Settings → System → API tokens (or reuse an existing admin API key). Alternatively use the admin email + password below.",
+    "keyHelpNewapi": "new-api: iscriviti come root, apri Impostazioni → il tuo profilo → generare un token di accesso (tocen di amministrazione del sistema).",
+    "nameLabel": "Nome del sito (Nickname)",
+    "nameHint": "Selezionare un nome che riconosci; puoi cambiarlo più tardi.",
+    "namePlaceholder": "Ad esempio: Sito principale, Backup, Cliente A",
+    "errLabelLength": "I nomi del sito possono contenere fino a 64 caratteri",
+    "editNameHint": "Modifica di questo pannello mantiene l'indirizzo del sito e il branding pubblico intatto.",
+    "saveName": "Salva il Nickname"
+  },
+  "remove": {
+    "title": "Rimuovere il sito dal pannello",
+    "action": "Rimuovere dal pannello",
+    "message": "Questo rimuove il sito dalla lista di gestione e ferma la gestione del pannello. Storia è conservata. Il sito reale, i contenitori e i dati non saranno bloccati o cancellati.",
+    "success": "Sito rimosso dal pannello",
+    "menu": "Rimuovere dal pannello..."
   }
 }

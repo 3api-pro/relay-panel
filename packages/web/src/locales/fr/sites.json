@@ -78,7 +78,9 @@
     "errLabel": "Saisissez un nom affiché.",
     "errPort": "Le port doit être un entier compris entre 1 et 65535.",
     "errEmailRequired": "Saisissez un e-mail administrateur.",
-    "errEmailFormat": "Format d'e-mail invalide."
+    "errEmailFormat": "Format d'e-mail invalide.",
+    "versionCustom": "Version personnalisée...",
+    "versionHintDropdown": "Étiquette image officielle, pinné (ne jamais «l'ancien»). Choisissez une version connue ou entrez une étiquée personnalisée."
   },
   "rowActions": {
     "more": "Plus d'actions",
@@ -87,5 +89,43 @@
     "start": "Démarrer le site",
     "keepData": "Conserver les volumes de données",
     "destroy": "Détruire le site…"
+  },
+  "readonlyBadge": "Lire uniquement",
+  "adopt": {
+    "button": "Connectez le site existant",
+    "title": "Connectez un site existant",
+    "intro": "Le panel ne parle à lui que par son API d'administration - rien n'est migré ou modifié pendant la connexion, et il compte vers votre quota de site.",
+    "baseUrlLabel": "Site URL",
+    "baseUrlHint": "L’adresse http(s) du panneau peut atteindre le site à",
+    "credSection": "Crédit de l'admin",
+    "credModeLabel": "Type de crédit",
+    "credKey": "Admin API key",
+    "credPassword": "Email de l'administrateur + mot de passe",
+    "adminKeyLabel": "Admin API key",
+    "adminKeyHint": "Enregistré en chiffrement; vérifié contre le site avant de se connecter",
+    "adminEmailLabel": "Email admin",
+    "adminPasswordLabel": "Password de l'administrateur",
+    "readonlyLabel": "Connectez-vous comme seulement lisant (recommandé)",
+    "readonlyHint": "Le panneau ne monitera et ne aggregera que ce site. Vous pouvez désactiver la lecture seulement plus tard dans les paramètres du site pour permettre la gestion du canal/utilisateur.",
+    "errBaseUrl": "Introduire un URL valide http(s)",
+    "errAdminKey": "Admin API key is required",
+    "errAdminPassword": "Le mot de passe d'administration est nécessaire",
+    "submit": "Vérification et connexion",
+    "success": "Site connecté",
+    "keyHelpSub2api": "sub2api: sign in to the site admin, open Settings → System → API tokens (or reuse an existing admin API key). Alternatively use the admin email + password below.",
+    "keyHelpNewapi": "new-api: sign-in comme root, ouvrir les paramètres → votre profil → générer un token d’accès (token d'administration du système).",
+    "nameLabel": "Nom de site (nom de site)",
+    "nameHint": "Choisissez un nom que vous reconnaissez; vous pouvez le modifier plus tard.",
+    "namePlaceholder": "Par exemple : site principal, Backup, Client A",
+    "errLabelLength": "Les noms de site peuvent contenir jusqu'à 64 caractères",
+    "editNameHint": "Un nom pour ce panneau.Combinant il maintient l'adresse du site et le marquage public intact.",
+    "saveName": "Sauver le nom"
+  },
+  "remove": {
+    "title": "Réserver le site du panneau",
+    "action": "Retirez-vous du panneau",
+    "message": "Cela supprime le site de la liste de gestion et arrête la gestion du panneau. l'histoire est conservée. le site, les conteneurs et les données réels ne seront pas arrêtés ou supprimés. déconnecter sur leur serveur si nécessaire.",
+    "success": "Site supprimé du panneau",
+    "menu": "Retirer du panneau..."
   }
 }

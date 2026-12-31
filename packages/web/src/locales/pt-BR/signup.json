@@ -1,0 +1,17 @@
+{
+  "tagline": "Crie sua conta 3API.PRO",
+  "email": "e-mail",
+  "displayName": "Nome de exibição",
+  "displayNamePlaceholder": "Opcional",
+  "password": "Password",
+  "invite": "Convite o código",
+  "invitePlaceholder": "Confira o seu código de convite",
+  "submit": "Crie uma conta",
+  "haveAccount": "Já tem uma conta?",
+  "toLogin": "Assinale em",
+  "closed": "A inscrição está fechada. contate o seu administrador de instância para uma convite.",
+  "errorEmpty": "Por favor, entre seu e-mail e senha",
+  "errorPasswordShort": "A senha deve ser de pelo menos 8 caracteres.",
+  "errorInviteRequired": "Um código de convite é necessário para se registrar",
+  "errorFail": "A inscrição falhou, por favor tente novamente mais tarde."
+}

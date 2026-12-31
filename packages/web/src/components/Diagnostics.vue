@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { ref, onMounted, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get } from '../api/client';
 const { locale } = useI18n(),
-  l = (a: string, b: string) => (locale.value === 'zh' ? a : b);
+  l = (a: string, b: string) => (phrase(locale.value,a,b));
 interface Health {
   requests: number;
   errors: number;

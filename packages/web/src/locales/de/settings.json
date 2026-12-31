@@ -31,5 +31,31 @@
     "invite": "Nur mit Einladung",
     "open": "Offen"
   },
-  "alertsHint": "Konfigurieren Sie den Warnungs-Webhook auf der Seite „Warnungen“, um benachrichtigt zu werden, wenn eine Site ausfällt."
+  "alertsHint": "Konfigurieren Sie den Warnungs-Webhook auf der Seite „Warnungen“, um benachrichtigt zu werden, wenn eine Site ausfällt.",
+  "report": {
+    "title": "Geschäftsbericht",
+    "desc": "Periodisch Summarize per-site Einnahmen/Kosten/Margin und e-Mail ein Verdauung, mit Warnungen über Kostenanomalien. Erfordert SMTP konfiguriert auf dem Server, um tatsächlich zu senden.",
+    "recipientsLabel": "Empfänger",
+    "recipientsHint": "Separate mehrere E-Mails mit Commas; lassen Sie es leer, um zurück zu der Warnungs-E-Mail zu fallen.",
+    "recipientsInvalid": "Empfänger enthalten eine unzulässig e-Mail-Adresse",
+    "marginLowLabel": "Niedriger Margin-Tragweite",
+    "marginLowHint": "Die Seiten unter dieser Brutto-Marge erzeugen eine Warnung.",
+    "marginLowInvalid": "Der Marginröhr muss zwischen 0 und 100 liegen.",
+    "costSpikeLabel": "Kosten Spike Faktor",
+    "costSpikeHint": "Warnung, wenn die aktuellen Kosten durch diesen Faktor den vorherigen Zeitraum übersteigen.",
+    "costSpikeInvalid": "Der Kostenspikefaktor muss mindestens 1 sein",
+    "dailyLabel": "Tagebericht",
+    "weeklyLabel": "Wochenbericht",
+    "save": "Speichern Sie die Report-Einstellungen",
+    "saved": "Geschäftsbericht-Einstellungen gerettet",
+    "loadFailed": "Versagen, Berichtsinstellungen zu laden",
+    "usdNote": "Summe in USD",
+    "noResolveNote": "Margin/Cost-Warnungen benötigen manuelle Handhabung auf der Seite Warnungen; sie lösen nicht automatisch.",
+    "sendTest": "Versenden Sie Testberichte",
+    "sendTestHint": "Sofort geben Sie einen täglichen Bericht über die aktuellen Einstellungen und senden Sie es an die Empfänger, so dass Sie die Lieferung ohne warten auf die geplante Ausführung überprüfen können.",
+    "testSent": "Testberichte an die {count} Empfänger(s)",
+    "testPartial": "Testbericht teilweise bereitgestellt: {sent} von {total} Empfänger(s); überprüfen Sie die SMTP-Ausgabe",
+    "testFailed": "Versagen Sie den Testbericht zu senden; Bitte überprüfen Sie die SMTP-Ausgabe und Empfänger-Einstellungen",
+    "previewTitle": "Berichte Preview"
+  }
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -13,7 +14,7 @@ interface Entry { id: number; title: string; token: string; kind: string; catego
 interface Document { id: number; token: string; draft: KnowledgeContent; published: KnowledgeContent | null; version: number; publishedRevision: number | null; publishedAt: string | null }
 interface Revision { version: number; action: string; content: KnowledgeContent; createdAt: string }
 const base = '/api/services/knowledge', route = useRoute(), { locale } = useI18n();
-const l = (zh: string, en: string) => locale.value.startsWith('zh') ? zh : en;
+const l = (zh: string, en: string) => phrase(locale.value,zh,en);
 const label = (key: string) => contentLabels[key] ? l(...contentLabels[key]) : key;
 const options = (keys: string[]) => keys.map(value => ({ value, label: label(value) }));
 const sites = ref<Site[]>([]), siteId = ref<string | number | null>(null), busy = ref(false), error = ref(''), notice = ref('');

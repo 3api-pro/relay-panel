@@ -152,7 +152,13 @@
     "announcePlaceholder": "Escribe el anuncio…",
     "save": "Guardar ajustes",
     "readonlyNote": "Tu rol es de solo lectura; los ajustes no se pueden cambiar.",
-    "toastSaved": "Ajustes guardados"
+    "toastSaved": "Ajustes guardados",
+    "readonlyToggled": "Sitio web sólo se lea y se actualiza",
+    "readonlyTitle": "El panel de lectura solo fuse",
+    "readonlyOnDesc": "Leer solo está en: el panel rechaza todos los escritores de motor (canales, usuarios, marca, mercado) para este sitio.",
+    "readonlyOffDesc": "Read-only es OFF: los operadores de paneles con acceso escrito pueden gestionar los canales, usuarios y el branding en este sitio.",
+    "readonlyEnable": "Puede leer solo",
+    "readonlyDisable": "No se puede leer solo"
   },
   "jobs": {
     "count": "{n} tareas",
