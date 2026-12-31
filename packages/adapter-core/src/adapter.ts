@@ -67,6 +67,10 @@ export interface EngineAdminClient {
     resetQuota?(id: string): Promise<void>;
   };
 
+  planMigration?:{
+    list():Promise<{id:number;name:string;price:number;currency:string;days:number;group?:number;selling:boolean}[]>
+    draft?(spec:{name:string;price:number;currency:string;days:number;group:number}):Promise<number>
+  }
   groups: {
     migrationList?(): Promise<GroupRecord[]>;
     list(): Promise<GroupRecord[]>;

@@ -93,6 +93,14 @@ it('requires an unchanged preview and reads back the imported account only once'
     expect((await group(1.5)).json().verified).toBe(true);
     expect((await group(1.5)).json().changed).toBe(false);
     expect(ts.adapters.sub2api.stateFor('sub2api').groups).toHaveLength(1);
+    ts.adapters.newapi.stateFor('newapi').plans = [
+      { id: 1, name: 'Monthly', price: 10, currency: 'USD', days: 30, selling: true },
+    ];
+    const draft = (group: number) => write('plan', { sourceId: 1, group, confirmation: 'DRAFT sub2api' });
+    expect((await draft(500)).statusCode).toBe(409);
+    expect((await draft(1)).json().verified).toBe(true);
+    expect((await draft(1)).statusCode).toBe(409);
+    expect(ts.adapters.sub2api.stateFor('sub2api').plans?.[0]?.selling).toBe(false);
     const save = await write('archive', { data, confirmation: 'ARCHIVE sub2api' });
     expect(save.statusCode, save.body).toBe(200);
     const verify = await ts.app.inject({
@@ -122,7 +130,7 @@ it('requires an unchanged preview and reads back the imported account only once'
       cookies,
       url: base + 'history?source=newapi&target=sub2api',
     });
-    expect(log.json().entries).toHaveLength(3);
+    expect(log.json().entries).toHaveLength(4);
     expect(log.body).not.toContain(user.email);
     const route = {
       name: 'test-route',

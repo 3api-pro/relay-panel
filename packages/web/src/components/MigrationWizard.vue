@@ -131,6 +131,36 @@ watch([source, target], () => {
   groupName.value = groupPass.value = groupConfirm.value = '';
   groupRatio.value = 1;
 });
+const sourcePlan = ref<number>(),
+  targetGroup = ref<number>(),
+  draftPass = ref(''),
+  draftConfirm = ref('');
+watch([source, target], () => {
+  sourcePlan.value = targetGroup.value = undefined;
+  draftPass.value = draftConfirm.value = '';
+});
+async function draft() {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = '';
+  try {
+    const response = await post<{ verified: boolean }>('/api/admin/migration/plan', {
+      source: source.value,
+      target: target.value,
+      sourceId: sourcePlan.value,
+      group: targetGroup.value,
+      password: draftPass.value,
+      confirmation: draftConfirm.value,
+    });
+    if (!response.verified) error.value = t('move.review');
+    await refreshHistory();
+  } catch (e) {
+    error.value = String(e);
+  } finally {
+    draftPass.value = draftConfirm.value = '';
+    busy.value = false;
+  }
+}
 async function importGroup() {
   if (busy.value) return;
   busy.value = true;
@@ -356,7 +386,7 @@ async function manage(action: 'archive' | 'repair' | 'rollback' | 'history') {
             {{ t('dr.repair') }}
           </button>
           <button
-            v-if="r.kind !== 'group' && r.state === 'verified'"
+            v-if="!['group', 'plan'].includes(r.kind) && r.state === 'verified'"
             class="ml-auto text-amber"
             :disabled="busy"
             @click="
@@ -426,6 +456,34 @@ async function manage(action: 'archive' | 'repair' | 'rollback' | 'history') {
         </button>
       </div>
     </section>
+    <details
+      v-if="plan?.writable && props.sites.find((s) => s.slug === target)?.engine === 'sub2api'"
+      class="rounded-xl border border-border p-3"
+    >
+      <summary>{{ t('dr.draft') }}</summary>
+      <form class="mt-3 flex flex-wrap items-center gap-2" @submit.prevent="draft">
+        <label
+          >New API · {{ t('dr.plan') }} ID
+          <input type="number" v-model.number="sourcePlan" required min="1" class="w-24 rounded bg-panel-2 p-2"
+        /></label>
+        <label
+          >Sub2API · {{ t('dr.group') }} ID
+          <input type="number" v-model.number="targetGroup" required min="1" class="w-24 rounded bg-panel-2 p-2"
+        /></label>
+        <label>DRAFT {{ target }} <input v-model="draftConfirm" required class="rounded bg-panel-2 p-2" /></label>
+        <input
+          v-model="draftPass"
+          type="password"
+          required
+          autocomplete="current-password"
+          :placeholder="t('move.password')"
+          class="rounded bg-panel-2 p-2"
+        />
+        <Button type="submit" :disabled="busy || draftConfirm !== 'DRAFT ' + target">{{
+          t('common.create')
+        }}</Button>
+      </form>
+    </details>
     <details v-if="plan?.writable" class="rounded-xl border border-border p-3">
       <summary>{{ t('dr.group') }}</summary>
       <form class="mt-3 flex flex-wrap items-center gap-2" @submit.prevent="importGroup">

@@ -263,6 +263,12 @@ export class NewapiAdminClient implements EngineAdminClient {
     },
   };
 
+  planMigration={
+    list:async()=>{
+      const rows=await this.http.get<{plan:{id:number;title:string;price_amount:number;currency:string;duration_unit:string;duration_value:number;enabled:boolean}}[]>('/api/subscription/admin/plans')
+      return rows.filter(r=>r.plan.duration_unit==='day').map(({plan:p})=>({id:p.id,name:p.title,price:p.price_amount,currency:p.currency,days:p.duration_value,selling:p.enabled}))
+    }
+  }
   groups = {
     migrationList: async ():Promise<GroupRecord[]>=>{
       const ratios=await this.groupRatios(true)

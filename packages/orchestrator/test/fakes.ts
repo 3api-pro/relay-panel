@@ -42,6 +42,7 @@ export interface FakeUsageBase {
 }
 
 export interface FakeSiteState {
+  plans?:Awaited<ReturnType<NonNullable<EngineAdminClient['planMigration']>['list']>>
   channels: ChannelRecord[];
   groups: GroupRecord[];
   users: SiteUserRecord[];
@@ -202,6 +203,10 @@ export class FakeAdapter implements EngineAdapter {
 
     return {
       inst,
+      planMigration:{
+        list:async()=>state.plans??[],
+        draft:async spec=>{const id=state.nextId++;(state.plans??=[]).push({...spec,id,selling:false});return id}
+      },
       channels: {
         list: async (): Promise<ChannelRecord[]> => {
           track('channels.list');

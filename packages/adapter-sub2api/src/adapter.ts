@@ -410,6 +410,16 @@ export class Sub2apiAdminClient implements EngineAdminClient {
     },
   };
 
+  planMigration={
+    list:async()=>{
+      const rows=await this.http.get<{id:number;name:string;price:number;currency:string;validity_unit:string;validity_days:number;group_id:number;for_sale:boolean}[]>('/api/v1/admin/payment/plans')
+      return rows.map(p=>({id:p.id,name:p.name,price:p.price,currency:p.currency,days:p.validity_unit==='day'?p.validity_days:0,group:p.group_id,selling:p.for_sale}))
+    },
+    draft:async(p:{name:string;price:number;currency:string;days:number;group:number})=>{
+      const result=await this.http.post<{id:number}>('/api/v1/admin/payment/plans',{name:p.name,group_id:p.group,price:p.price,currency:p.currency,validity_unit:'day',validity_days:p.days,for_sale:false})
+      return result.id
+    }
+  }
   groups = {
     list: async (): Promise<GroupRecord[]> => {
       const groups = await this.http.listAll<S2ARawGroup>('/api/v1/admin/groups');

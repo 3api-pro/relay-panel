@@ -105,6 +105,104 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
       })),
     };
   });
+  app.post(base + '/plan', async (req) => {
+    const ctx = req.ctx!;
+    const parsed = pair
+      .extend({
+        sourceId: z.number().int().positive().safe(),
+        group: z.number().int().positive().safe(),
+        password: z.string().min(1).max(512),
+        confirmation: z.string(),
+      })
+      .strict()
+      .safeParse(req.body);
+    if (!parsed.success) throw new ApiError(400, 'Invalid plan');
+    const { source, target, sourceId, group, password, confirmation } = parsed.data;
+    await reauth(ctx, password);
+    if (confirmation !== 'DRAFT ' + target) throw new ApiError(403, 'Denied');
+    const a = await service.migrationClient(ctx, source),
+      b = await service.migrationClient(ctx, target, true);
+    const from = a.client.planMigration,
+      to = b.client.planMigration;
+    if (
+      a.site.engine !== 'newapi' ||
+      b.site.engine !== 'sub2api' ||
+      !from ||
+      !to?.draft ||
+      a.site.baseUrl === b.site.baseUrl ||
+      active.has(b.site.id)
+    )
+      throw new ApiError(409, 'Unsupported target');
+    active.add(b.site.id);
+    try {
+      const item = (await from.list()).find((r) => r.id === sourceId);
+      if (
+        !item ||
+        !item.name?.trim() ||
+        item.name.length > 100 ||
+        item.currency !== 'USD' ||
+        !Number.isFinite(item.price) ||
+        item.price <= 0 ||
+        item.price > 9999 ||
+        Number(item.price.toFixed(2)) !== item.price ||
+        !Number.isSafeInteger(item.days) ||
+        item.days <= 0 ||
+        item.days > 3650
+      )
+        throw new ApiError(409, 'Review price and duration');
+      if (!(await b.client.groups.list()).some((g) => g.id === String(group)))
+        throw new ApiError(409, 'Missing group');
+      const spec = { name: item.name.trim(), days: item.days, price: item.price, currency: item.currency, group };
+      const receipt = digest([bind(a.site), bind(b.site), 'plan', sourceId]);
+      const key = historyKey(b.site.id) + a.site.id + ':' + receipt;
+      if ((await to.list()).some((p) => p.name.trim().toLowerCase() === spec.name.toLowerCase()))
+        throw new ApiError(409, 'Plan conflict');
+      const value = {
+        kind: 'plan',
+        sourceId,
+        binding: bind(b.site),
+        sourceBinding: bind(a.site),
+        state: 'pending',
+        spec,
+      };
+      const claim = await db.orm
+        .insert(appSettings)
+        .values({ key, value })
+        .onConflictDoNothing()
+        .returning({ key: appSettings.key });
+      if (!claim.length) throw new ApiError(409, 'Already submitted');
+      let verified = false;
+      try {
+        const id = await to.draft(spec);
+        const found = (await to.list()).find((r) => r.id === id);
+        verified =
+          Number.isSafeInteger(id) &&
+          id > 0 &&
+          !!found &&
+          found.selling === false &&
+          found.group === group &&
+          found.name === spec.name &&
+          found.days === spec.days &&
+          found.price === spec.price &&
+          found.currency === spec.currency;
+        await db.orm
+          .update(appSettings)
+          .set({ value: { ...value, targetId: id, state: verified ? 'verified' : 'review' } })
+          .where(eq(appSettings.key, key));
+        return { receipt, verified, targetId: id };
+      } finally {
+        await writeAudit(db, {
+          actor: ctx.email,
+          siteId: b.site.id,
+          action: 'migration.plan',
+          ok: verified,
+          payload: { receipt },
+        });
+      }
+    } finally {
+      active.delete(b.site.id);
+    }
+  });
   const groupSchema = pair
     .extend({
       name: z
