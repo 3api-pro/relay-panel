@@ -30,3 +30,11 @@ body:
         - Other / 其它
     validations:
       required: false
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: How can you help? / 可选参与方式
+      options:
+        - label: Test an early build / 试用预览版本
+        - label: Review translations / 校对翻译
+        - label: Submit a pull request / 提交代码

@@ -544,6 +544,10 @@ onUnmounted(() => {
                 <span data-i18n="cta.star">Star on GitHub</span>
               </a>
             </div>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;margin-block:12px;font-size:13px">
+              <a href="https://github.com/3api-pro/relay-panel/actions/workflows/release.yml" target="_blank" rel="noopener noreferrer">GitHub Actions ↗</a>
+              <a href="https://github.com/3api-pro/relay-panel/compare" target="_blank" rel="noopener noreferrer" @click="track('community_click')">Pull Request ↗</a>
+            </div>
             <details data-testid="install-local" style="margin:16px 0;max-width:100%" @toggle="($event.target as HTMLDetailsElement).open && track('install_open')">
               <summary style="cursor:pointer">{{t('move.install')}} · Git + Node.js 22 + Docker Compose</summary>
               <code id="install-command" tabindex="0" style="display:block;overflow-wrap:anywhere;padding:12px 0">{{installCommand}}</code>

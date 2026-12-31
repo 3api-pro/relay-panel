@@ -14,6 +14,9 @@ function report() {
   const ready = results.filter((x) => x.endsWith(' ready')).length;
   console.log(
     JSON.stringify({
+      firstReadyAttempt: ready ? results.findIndex((x) => x.endsWith(' ready')) + 1 : null,
+      last30Attempts: results.slice(-30).length,
+      last30Ready: results.slice(-30).filter((x) => x.endsWith(' ready')).length,
       attempts: results.length,
       ready,
       successRate: results.length ? ready / results.length : null,
