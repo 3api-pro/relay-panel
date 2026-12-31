@@ -1,3 +1,4 @@
+import type { Mode, Outcome } from '../alerts/patrol.js';
 import { channelHistory } from '../upstream/analysis.js';
 import { assertExecutionActive, guardedJobTransaction, lockScheduler } from '../jobs/execution.js';
 import { tenantId } from '../auth/rbac.js';
@@ -729,6 +730,25 @@ export class SitesService {
         }
       }),
     );
+  }
+
+  async inspectSite(ctx: SessionCtx, slug: string, mode: Mode): Promise<Outcome> {
+    requireRoot(ctx);
+    const site = await this.requireSite(ctx, slug);
+    if (site.status === 'destroyed') return 'failed';
+    const adapter = this.deps.adapters[site.engine as EngineKind];
+    const inst = instOf(site);
+    if (!(await adapter.health(inst)).ok) return 'down';
+    if (mode === 'health') return 'healthy';
+    const client = await adapter.connect(inst, this.credstore);
+    const first = await client.channels.list();
+    if (!first.some(c => c.enabled)) return 'attention';
+    if (mode === 'verify') {
+      if (!(await adapter.health(inst)).ok) return 'unverified';
+      const second = await client.channels.list();
+      if (!second.some(c => c.enabled) || first.some(c => c.enabled && !second.some(r => r.id === c.id && r.enabled))) return 'unverified';
+    }
+    return first.some(c => !c.enabled) ? 'attention' : 'healthy';
   }
 
   async upstreamHistory(ctx: SessionCtx, slug: string, days: 7 | 30) {

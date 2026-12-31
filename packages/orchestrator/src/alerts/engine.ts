@@ -1,3 +1,4 @@
+import { patrolFor, type Outcome } from './patrol.js';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import type {
   ChannelBalance,
@@ -27,6 +28,7 @@ export type AlertKind =
   | 'site_down'
   | 'job_failed'
   | 'channel_disabled'
+  | 'channel_probe_failed'
   | 'low_balance'
   | 'margin_low'
   | 'cost_spike'
@@ -111,11 +113,28 @@ export interface OpenAlertInput {
   site?: AlertSiteRef;
 }
 
+const alertQueues = new WeakMap<Db, Map<string, Promise<AlertRow>>>();
+
 /**
  * 开告警（带去重）：已有同 (kind, siteId) 的 open → 只更新 last_seen_at/detail、不重复通知；
  * 否则插入新行并 fire open 事件。detail 入库前过 redactText（detail 常来自上游错误文本）。
  */
 export async function openAlert(db: Db, notifier: Notifier, input: OpenAlertInput): Promise<AlertRow> {
+  let queue = alertQueues.get(db);
+  if (!queue) { queue = new Map(); alertQueues.set(db, queue); }
+  const key = input.kind + ':' + input.siteId;
+  const before = queue.get(key);
+  const work = async () => {
+    if (before) await before.catch(() => undefined);
+    return persistAlert(db, notifier, input);
+  };
+  const pending = work();
+  queue.set(key, pending);
+  try { return await pending; }
+  finally { if (queue.get(key) === pending) queue.delete(key); }
+}
+
+async function persistAlert(db: Db, notifier: Notifier, input: OpenAlertInput): Promise<AlertRow> {
   const now = toPgTimestamp(new Date());
   const detail = input.detail !== undefined ? redactText(input.detail) : undefined;
 
@@ -209,6 +228,11 @@ export function startMonitor(deps: MonitorDeps, intervalMs: number): Monitor {
   const channelBaseline = new Map<number, Map<string, { name: string; enabled: boolean }>>();
   /** siteId → 已进入告警的 enabled→disabled 渠道（channelId → name） */
   const flaggedDisabled = new Map<number, Map<string, string>>();
+  const patrol = patrolFor(db);
+  patrol.interval = intervalMs;
+  const lowIds = new Map<number, Set<string>>();
+  const quotaIds = new Map<number, Set<string>>();
+  const channelFailures = new Map<number, number>();
   let round = 0;
   let ticking = false;
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -244,7 +268,13 @@ export function startMonitor(deps: MonitorDeps, intervalMs: number): Monitor {
     const prev = channelBaseline.get(site.id);
     const nowMap = new Map(channels.map((c) => [c.id, { name: c.name, enabled: c.enabled }]));
     channelBaseline.set(site.id, nowMap);
-    if (!prev) return;
+    if (!prev) {
+      // On restart keep an existing incident open while any channel is still disabled.
+      if (await findOpenAlert(db, 'channel_disabled', site.id)) {
+        flaggedDisabled.set(site.id, new Map(channels.filter(c => !c.enabled).map(c => [c.id, c.name])));
+      }
+      return;
+    }
 
     const flagged = flaggedDisabled.get(site.id) ?? new Map<string, string>();
     for (const [id, cur] of nowMap) {
@@ -274,32 +304,37 @@ export function startMonitor(deps: MonitorDeps, intervalMs: number): Monitor {
   }
 
   // ---- low_balance：best-effort 读 channel raw 的 balance/quota number 字段，读不到就跳过 ----
-  async function checkLowBalance(site: SiteRow, siteRef: AlertSiteRef, channels: ChannelRecord[]): Promise<void> {
-    const low: string[] = [];
-    for (const c of channels) {
-      const raw = c.raw;
-      if (raw === undefined) continue;
-      const value =
-        typeof raw['balance'] === 'number'
-          ? raw['balance']
-          : typeof raw['quota'] === 'number'
-            ? raw['quota']
-            : null;
-      if (value !== null && value < config.balanceThreshold) low.push(`${c.name}(${value})`);
-    }
+  function amount(c: ChannelRecord) {
+    const raw = c.raw;
+    const value = typeof raw?.['balance'] === 'number' ? raw.balance : raw?.['quota'];
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  }
+  async function checkLowBalance(site: SiteRow, siteRef: AlertSiteRef, channels: ChannelRecord[], client: EngineAdminClient) {
+    const low = channels.filter(c => (amount(c) ?? Infinity) < config.balanceThreshold);
     if (low.length > 0) {
+      const ids = lowIds.get(site.id) ?? new Set<string>();
+      for (const c of low) ids.add(c.id);
+      lowIds.set(site.id, ids);
       await openAlert(db, notifier, {
         kind: 'low_balance',
         siteId: site.id,
         severity: 'warning',
         title: '渠道余额不足',
-        detail: `低于阈值 ${config.balanceThreshold}: ${low.join(', ')}`,
+        detail: `低于阈值 ${config.balanceThreshold}: ${low.map(c => c.name + '(' + amount(c) + ')').join(', ')}`,
         site: siteRef,
       });
-    } else {
-      const open = await findOpenAlert(db, 'low_balance', site.id);
-      if (open) await resolveAlert(db, notifier, open, siteRef);
+      return true;
     }
+    const open = await findOpenAlert(db, 'low_balance', site.id);
+    if (!open) return false;
+    const ids = lowIds.get(site.id) ?? new Set(channels.map(c => c.id));
+    const restored = (list: ChannelRecord[]) => ids.size > 0 && [...ids].every(id =>
+      list.some(c => c.id === id && (amount(c) ?? -Infinity) >= config.balanceThreshold)) &&
+      list.every(c => (amount(c) ?? Infinity) >= config.balanceThreshold);
+    if (!restored(channels) || !restored(await client.channels.list())) return true;
+    lowIds.delete(site.id);
+    await resolveAlert(db, notifier, open, siteRef);
+    return false;
   }
 
   // ---- channel_low_balance（F5）：仅对 kind='quota'(apikey/bedrock 真实额度) remaining<阈值命中；
@@ -308,18 +343,21 @@ export function startMonitor(deps: MonitorDeps, intervalMs: number): Monitor {
     site: SiteRow,
     siteRef: AlertSiteRef,
     client: EngineAdminClient,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const fn = client.stats.channelBalances;
-    if (!fn) return; // 引擎不支持余额口径（newapi）：跳过
+    if (!fn) return false; // 引擎不支持余额口径（newapi）：跳过
     let balances: ChannelBalance[];
     try {
       balances = await fn();
     } catch (err) {
       console.warn(`[alerts] 站点 ${site.slug} 渠道额度巡检失败:`, redactText(errText(err)));
-      return;
+      return true;
     }
     const low = evaluateChannelLowBalance(balances, config.channelBalanceThreshold);
     if (low.length > 0) {
+      const ids = quotaIds.get(site.id) ?? new Set<string>();
+      for (const channel of low) ids.add(channel.id);
+      quotaIds.set(site.id, ids);
       const detail = low
         .map((b) => `${b.name}(${((b.quotaLimit ?? 0) - (b.quotaUsed ?? 0)).toFixed(2)} USD)`)
         .join(', ');
@@ -331,15 +369,24 @@ export function startMonitor(deps: MonitorDeps, intervalMs: number): Monitor {
         detail: `低于阈值 ${config.channelBalanceThreshold} USD: ${detail}`,
         site: siteRef,
       });
-    } else {
-      const open = await findOpenAlert(db, 'channel_low_balance', site.id);
-      if (open) await resolveAlert(db, notifier, open, siteRef);
+      return true;
     }
+    const open = await findOpenAlert(db, 'channel_low_balance', site.id);
+    if (!open) return false;
+    const ids = quotaIds.get(site.id) ?? new Set(balances.filter(b => b.kind === 'quota').map(b => b.id));
+    const restored = (list: ChannelBalance[]) => ids.size > 0 && [...ids].every(id =>
+      list.some(b => b.id === id && b.kind === 'quota' && b.quotaLimit != null && b.quotaUsed != null &&
+        b.quotaLimit - b.quotaUsed >= config.channelBalanceThreshold)) &&
+      !evaluateChannelLowBalance(list, config.channelBalanceThreshold).length;
+    if (!restored(balances) || !restored(await fn())) return true;
+    quotaIds.delete(site.id);
+    await resolveAlert(db, notifier, open, siteRef);
+    return false;
   }
 
-  async function probeSite(site: SiteRow, channelRound: boolean): Promise<void> {
+  async function probeSite(site: SiteRow, channelRound: boolean): Promise<Outcome> {
     const adapter = deps.adapters[site.engine as EngineKind];
-    if (!adapter) return;
+    if (!adapter) return 'failed';
     const inst = instOf(site);
     const siteRef: AlertSiteRef = { slug: site.slug, label: site.label };
 
@@ -369,58 +416,84 @@ export function startMonitor(deps: MonitorDeps, intervalMs: number): Monitor {
         });
       }
     } else {
-      healthStreak.set(site.id, 0);
       const open = await findOpenAlert(db, 'site_down', site.id);
-      if (open) await resolveAlert(db, notifier, open, siteRef);
+      if (open) {
+        // A single transient success must not close an incident.
+        try { if (!(await adapter.health(inst)).ok) return 'unverified'; }
+        catch { return 'unverified'; }
+        await resolveAlert(db, notifier, open, siteRef);
+      }
+      healthStreak.set(site.id, 0);
     }
 
-    if (!channelRound) return;
-    // 站点不可达时跳过渠道巡检（必然失败，避免噪音；不动已建基线）
-    if (!healthy) return;
-
+    if (!healthy) return 'down';
+    if (!channelRound) return 'healthy';
     let channels: ChannelRecord[];
     let client: EngineAdminClient;
+    const prior = await findOpenAlert(db, 'channel_probe_failed', site.id);
     try {
       client = await adapter.connect(inst, credentials);
       channels = await client.channels.list();
-    } catch (err) {
-      console.warn(`[alerts] 站点 ${site.slug} 渠道巡检失败:`, redactText(errText(err)));
-      return;
+      const flagged = flaggedDisabled.get(site.id);
+      const recovering = flagged?.size && [...flagged.keys()].some(id => !channels.some(c => c.id === id && !c.enabled));
+      if (prior || recovering) {
+        const confirmed = await client.channels.list();
+        if (channels.some(c => c.enabled && !confirmed.some(r => r.id === c.id && r.enabled)) ||
+            (recovering && !confirmed.length)) return 'unverified';
+        channels = confirmed;
+      }
+    } catch {
+      const failures = (channelFailures.get(site.id) ?? 0) + 1;
+      channelFailures.set(site.id, failures);
+      if (failures >= 2 || prior) await openAlert(db, notifier, {
+        kind: 'channel_probe_failed', siteId: site.id, severity: 'warning', title: '渠道巡检失败',
+        detail: '站点健康检查通过，但无法读取渠道列表，请检查引擎连接与管理权限。', site: siteRef,
+      });
+      return 'channelError';
     }
-
+    channelFailures.delete(site.id);
+    if (prior) await resolveAlert(db, notifier, prior, siteRef);
     await checkChannelDisabled(site, siteRef, channels);
-    if (config.balanceThreshold > 0) await checkLowBalance(site, siteRef, channels);
+    const low = config.balanceThreshold > 0 && await checkLowBalance(site, siteRef, channels, client);
     // F5：渠道额度不足（复用已构造的 client；默认阈值 0 时不触发，主循环行为零变化）
-    if (config.channelBalanceThreshold > 0) await checkChannelLowBalance(site, siteRef, client);
+    const quota = config.channelBalanceThreshold > 0 && await checkChannelLowBalance(site, siteRef, client);
+    return low || quota || !channels.length || channels.some(c => !c.enabled) ? 'attention' : 'healthy';
   }
 
   async function tick(): Promise<void> {
-    if (ticking) return; // interval 与手动 tick 并发时只跑一轮
+    if (ticking || patrol.current) { patrol.skipped++; return; }
     ticking = true;
+    const channelRound = round % CHANNEL_ROUND_EVERY === 0;
+    const run = patrol.begin(channelRound ? 'channels' : 'health', 'timer', []);
     try {
       round++;
-      const channelRound = (round - 1) % CHANNEL_ROUND_EVERY === 0;
+
       const rows = await db.orm.select().from(sites).where(ne(sites.status, 'destroyed'));
       const liveIds = new Set(rows.map((r) => r.id));
-      for (const site of rows) {
+      run.rows = rows.map(site => ({ slug: site.slug, outcome: 'pending' }));
+      for (const [i, site] of rows.entries()) {
         try {
-          await probeSite(site, channelRound);
+          run.rows[i]!.outcome = await probeSite(site, channelRound);
         } catch (err) {
           // 单站探测失败不拖垮整轮
           console.warn(`[alerts] 巡检站点 ${site.slug} 异常:`, redactText(errText(err)));
         }
       }
+      for (const map of [channelFailures, lowIds, quotaIds]) for (const id of map.keys()) if (!liveIds.has(id)) map.delete(id);
       // 已销毁的站清理内存状态，避免 Map 无限增长
       for (const id of [...healthStreak.keys()]) if (!liveIds.has(id)) healthStreak.delete(id);
       for (const id of [...channelBaseline.keys()]) if (!liveIds.has(id)) channelBaseline.delete(id);
       for (const id of [...flaggedDisabled.keys()]) if (!liveIds.has(id)) flaggedDisabled.delete(id);
     } finally {
+      patrol.finish(run);
       ticking = false;
     }
   }
 
   if (intervalMs > 0) {
+    patrol.next = Date.now() + intervalMs;
     timer = setInterval(() => {
+      patrol.next = Date.now() + intervalMs;
       void tick().catch((err) => {
         console.warn('[alerts] 巡检轮询失败:', redactText(errText(err)));
       });
@@ -432,6 +505,8 @@ export function startMonitor(deps: MonitorDeps, intervalMs: number): Monitor {
     tick,
     stop(): void {
       if (timer) {
+        patrol.next = null;
+        patrol.interval = 0;
         clearInterval(timer);
         timer = null;
       }

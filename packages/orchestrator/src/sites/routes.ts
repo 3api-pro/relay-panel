@@ -1,3 +1,4 @@
+import { registerPatrol } from '../alerts/patrol.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ChannelSpec, SiteBranding } from '@relay-panel/adapter-core';
@@ -123,6 +124,7 @@ type SlugIdParams = { Params: { slug: string; id: string } };
 
 export function registerSitesRoutes(app: FastifyInstance, deps: SitesServiceDeps): void {
   const service = new SitesService(deps);
+  registerPatrol(app, deps, service);
 
   // ---- 读 ----
 

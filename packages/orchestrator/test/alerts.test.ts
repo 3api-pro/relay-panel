@@ -7,7 +7,7 @@ import type { Db } from '../src/db/client.js';
 import { alerts, appSettings, auditEvents, sites, type AlertRow } from '../src/db/schema.js';
 import { JobEngine } from '../src/jobs/engine.js';
 import { toPgTimestamp } from '../src/auth/sessions.js';
-import { startMonitor, type MonitorDeps } from '../src/alerts/engine.js';
+import { openAlert, startMonitor, type MonitorDeps } from '../src/alerts/engine.js';
 import { WEBHOOK_SETTINGS_KEY, WebhookNotifier, type Notifier } from '../src/alerts/notify.js';
 import { makeTestConfig, makeTestDb, makeTestServer, seedOperator, type TestServer } from './helpers.js';
 import { FakeAdapter, FakeNotifier } from './fakes.js';
@@ -66,6 +66,68 @@ async function alertsFor(kind: string, siteId: number): Promise<AlertRow[]> {
     .from(alerts)
     .where(and(eq(alerts.kind, kind), eq(alerts.siteId, siteId)));
 }
+
+it('serializes concurrent opens for the same site and kind', async () => {
+  const siteId = await seedSite('mon-dedup');
+  const notifier = new FakeNotifier();
+  const rows = await Promise.all(Array.from({ length: 8 }, () => openAlert(db, notifier, {
+    siteId, kind: 'channel_probe_failed', severity: 'warning', title: 'unavailable',
+  })));
+  expect(new Set(rows.map(r => r.id)).size).toBe(1);
+  expect(notifier.events).toHaveLength(1);
+});
+
+it('notifies once on repeated channel read failures and verifies recovery with two reads', async () => {
+  const siteId = await seedSite('mon-list');
+  const fake = new FakeAdapter('sub2api');
+  const notifier = new FakeNotifier();
+  const monitor = startMonitor(makeDeps(fake, notifier), 0);
+  fake.setUnreachable('mon-list');
+  await monitor.tick();
+  expect(notifier.events).toHaveLength(0);
+  for (let i = 0; i < 10; i++) await monitor.tick();
+  expect(notifier.events.map(e => e.type)).toEqual(['open']);
+  fake.setUnreachable('mon-list', false);
+  for (let i = 0; i < 5; i++) await monitor.tick();
+  expect(fake.calls.filter(x => x === 'channels.list:mon-list')).toHaveLength(2);
+  expect(notifier.events.map(e => e.type)).toEqual(['open', 'resolve']);
+  expect((await alertsFor('channel_probe_failed', siteId))[0]?.status).toBe('resolved');
+  monitor.stop();
+});
+
+it('does not infer quota recovery from a different healthy channel', async () => {
+  const id = await seedSite('mon-quota');
+  const adapter = new FakeAdapter('sub2api');
+  const state = adapter.stateFor('mon-quota');
+  const monitor = startMonitor(makeDeps(adapter, new FakeNotifier(), { channelBalanceThreshold: 10 }), 0);
+  const channel = { id: 'a', kind: 'quota' as const, name: 'a', enabled: true, accountType: 'apikey', quotaLimit: 50, quotaUsed: 49 };
+  state.channelBalances = [channel];
+  await monitor.tick();
+  state.channelBalances = [{ ...channel, id: 'b', quotaUsed: 0 }];
+  for (let i = 0; i < 5; i++) await monitor.tick();
+  expect((await alertsFor('channel_low_balance', id))[0]?.status).toBe('open');
+  state.channelBalances = [{ ...channel, quotaUsed: 0 }];
+  for (let i = 0; i < 5; i++) await monitor.tick();
+  expect((await alertsFor('channel_low_balance', id))[0]?.status).toBe('resolved');
+  monitor.stop();
+});
+
+it('keeps an incident open when a second health probe fails', async () => {
+  const siteId = await seedSite('mon-flap');
+  const fake = new FakeAdapter('sub2api');
+  const notifier = new FakeNotifier();
+  const monitor = startMonitor(makeDeps(fake, notifier), 0);
+  fake.setUnhealthy('mon-flap');
+  for (let i = 0; i < 3; i++) await monitor.tick();
+  const original = fake.health.bind(fake);
+  let n = 0;
+  vi.spyOn(fake, 'health').mockImplementation(async inst =>
+    inst.siteSlug === 'mon-flap' && ++n === 1 ? { ok: true, httpOk: true } : original(inst));
+  await monitor.tick();
+  expect((await alertsFor('site_down', siteId))[0]?.status).toBe('open');
+  expect(notifier.events).toHaveLength(1);
+  monitor.stop();
+});
 
 describe('告警引擎: site_down', () => {
   it('连续 3 次失败才 open，去重只刷新，恢复自动 resolve，双向通知', async () => {
@@ -202,7 +264,10 @@ describe('告警引擎: channel_disabled / low_balance', () => {
     expect(rows[0]!.detail).toContain('渠道丙');
     expect(rows[0]!.detail).not.toContain('渠道丁');
 
-    // 余额回升 → 下一个渠道巡检轮（轮 6）resolve
+    state.channels[0]!.raw = {};
+    for (let i = 0; i < 5; i++) await monitor.tick();
+    expect((await alertsFor('low_balance', siteId))[0]?.status).toBe('open');
+    // 缺失余额保留告警，恢复后复查
     state.channels[0]!.raw = { balance: 99 };
     for (let i = 0; i < 5; i++) await monitor.tick(); // 轮 2..6
     rows = await alertsFor('low_balance', siteId);
@@ -410,6 +475,22 @@ describe('告警路由: 权限矩阵与设置', () => {
 
   afterAll(async () => {
     await ts.close();
+  });
+
+  it('restricts batches to root, deduplicates slugs and isolates failures', async () => {
+    const url = '/api/ops/patrol';
+    for (const cookie of [opCookie, viewerCookie]) {
+      expect((await ts.app.inject({ method: 'GET', url, cookies: { rp_session: cookie } })).statusCode).toBe(403);
+      expect((await ts.app.inject({ method: 'POST', url, cookies: { rp_session: cookie }, payload: {} })).statusCode).toBe(403);
+    }
+    const cookies = { rp_session: rootCookie };
+    const post = (slugs: string[]) => ts.app.inject({ method: 'POST', url, cookies, payload: { mode: 'health', slugs } });
+    expect((await post(Array(51).fill('route-own'))).statusCode).toBe(400);
+    expect((await post(['route-own', 'route-own', 'missing'])).statusCode).toBe(202);
+    await vi.waitFor(async () => {
+      const response = (await ts.app.inject({ method: 'GET', url, cookies })).json();
+      expect(response.history[0]?.rows).toEqual([{ slug: 'route-own', outcome: 'healthy' }, { slug: 'missing', outcome: 'failed' }]);
+    });
   });
 
   function idsOf(res: { json(): unknown }): number[] {

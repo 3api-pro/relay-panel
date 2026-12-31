@@ -107,6 +107,7 @@ interface SiteLike {
 const KIND_LABEL: Record<string, string> = {
   site_down: '站点不可达',
   job_failed: '任务失败',
+  channel_probe_failed: '渠道巡检失败',
   channel_disabled: '渠道被禁用',
   low_balance: '渠道余额不足',
   margin_low: '毛利率偏低',
