@@ -29,6 +29,7 @@ jobs:
           docker compose --env-file deploy/.env.quick -f deploy/compose.quick.yml down
       - run: TEST_VOLUMES=1 python3 -B deploy/test_migrate.py
       - run: python3 -B deploy/test_transfer.py
+      - run: python3 -B -m unittest discover -s deploy -p test_vault.py
       - run: npm ci
       - run: npm audit --audit-level=high
       - name: Verify one million records, 10000 tenants and failover
@@ -56,9 +57,9 @@ jobs:
         run: |
           version=$(node -p 'require("./package.json").version')
           python3 deploy/bundle.py "v$version"
-          gh release download v2.33.0 -p relay-panel-v2.33.0-bundle.zip -D "$RUNNER_TEMP"
-          echo "5e135a7f8767edbe6f3d9e85da7916815cb06264e21d3b2ffdb676406942e7ee  $RUNNER_TEMP/relay-panel-v2.33.0-bundle.zip" | sha256sum -c -
-          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.33.0-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
+          gh release download v2.34.0 -p relay-panel-v2.34.0-bundle.zip -D "$RUNNER_TEMP"
+          echo "c71df864f98d75ac6496bb09638c1a1a049697f7039664e4d8fbb072452e836a  $RUNNER_TEMP/relay-panel-v2.34.0-bundle.zip" | sha256sum -c -
+          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.34.0-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
           cd dist && sha256sum -c SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
