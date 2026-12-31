@@ -30,5 +30,9 @@
   "draft": "迁移美元按天计价套餐为下架草稿，仅复制名称、价格和天数",
   "remoteCheck": "异地恢复验证",
   "events": "近 30 天入口事件次数（非独立用户）",
-  "excluded": "排除表数"
+  "excluded": "排除表数",
+  "activation": "接入激活率",
+  "churn": "前 30 天登录、近 30 个完整日未登录",
+  "contributors": "GitHub 贡献者",
+  "repeat": "多次提交"
 }

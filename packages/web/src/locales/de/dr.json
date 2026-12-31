@@ -30,5 +30,9 @@
   "draft": "Inaktiver USD-Tarif, nur Name, Preis und Tage",
   "remoteCheck": "Externe Wiederherstellung",
   "events": "Ereignisse in 30 Tagen",
-  "excluded": "Ausgeschlossene Tabellen"
+  "excluded": "Ausgeschlossene Tabellen",
+  "activation": "Aktivierungsrate",
+  "churn": "Keine Anmeldung in 30 vollen Tagen nach Anmeldung im Vorzeitraum",
+  "contributors": "GitHub-Mitwirkende",
+  "repeat": "Mehrfachbeiträge"
 }

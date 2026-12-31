@@ -1,13 +1,49 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { get, post } from '../api/client';
-import { Card, Button } from './ui';
+import { onMounted, onUnmounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { get, post } from "../api/client";
+import { Card, Button } from "./ui";
 const { t } = useI18n();
-const funnel = ref<{ registered: number; signed: number; connected: number; reused: number; dormant: number }>();
+const funnel = ref<{
+  registered: number;
+  signed: number;
+  connected: number;
+  reused: number;
+  dormant: number;
+}>();
 const traffic = ref<Record<string, number>>({});
-const stats = ref<{ total: number; activated: number; active: number; days: number; inactive: number }>();
-const base = '/api/admin/operations/';
+const stats = ref<{
+  total: number;
+  activated: number;
+  active: number;
+  days: number;
+  inactive: number;
+  previous: number;
+  lost: number;
+}>();
+const rate = (n: number, d: number) =>
+  d ? ((100 * n) / d).toFixed(1) + "%" : "—";
+const community = ref<{
+  people: number;
+  commits: number;
+  repeated: number;
+  partial: boolean;
+}>();
+const loadingCommunity = ref(false),
+  unavailable = ref(false);
+async function contributions() {
+  loadingCommunity.value = true;
+  try {
+    community.value = await get<NonNullable<typeof community.value>>(
+      base + "contributions",
+    );
+  } catch {
+    unavailable.value = true;
+  } finally {
+    loadingCommunity.value = false;
+  }
+}
+const base = "/api/admin/operations/";
 type Link = {
   configured: boolean;
   ok: boolean;
@@ -23,7 +59,7 @@ type Link = {
 };
 const link = ref<Link>(),
   cohorts = ref<{ n: number; eligible: number; returned: number }[]>([]),
-  password = ref(''),
+  password = ref(""),
   busy = ref(false),
   error = ref(false);
 let timer: ReturnType<typeof setInterval>;
@@ -34,38 +70,43 @@ async function refresh(change = false) {
   try {
     const current = link.value;
     if (change && current)
-      await post(base + 'wal', {
+      await post(base + "wal", {
         job: current.job,
         password: password.value,
-        action: current.enabled ? 'pause' : 'resume',
+        action: current.enabled ? "pause" : "resume",
       });
-    const next = await get<Link>(base + 'wal');
-    if (next.job !== current?.job || next.enabled !== current?.enabled || change) password.value = '';
+    const next = await get<Link>(base + "wal");
+    if (
+      next.job !== current?.job ||
+      next.enabled !== current?.enabled ||
+      change
+    )
+      password.value = "";
     link.value = next;
   } catch {
     error.value = true;
     link.value = undefined;
-    password.value = '';
+    password.value = "";
   } finally {
     busy.value = false;
   }
 }
 onMounted(() => {
   void refresh();
-  void get<Record<string, number>>(base + 'acquisition')
+  void get<Record<string, number>>(base + "acquisition")
     .then((v) => (traffic.value = v))
     .catch(() => {});
-  void get<typeof funnel.value>(base + 'funnel')
+  void get<typeof funnel.value>(base + "funnel")
     .then((row) => (funnel.value = row))
     .catch(() => {
       funnel.value = undefined;
     });
-  void get<typeof stats.value>(base + 'lifecycle')
+  void get<typeof stats.value>(base + "lifecycle")
     .then((data) => (stats.value = data))
     .catch(() => {
       stats.value = undefined;
     });
-  void get<typeof cohorts.value>(base + 'retention')
+  void get<typeof cohorts.value>(base + "retention")
     .then((rows) => (cohorts.value = rows))
     .catch(() => {
       cohorts.value = [];
@@ -82,19 +123,32 @@ onUnmounted(() => clearInterval(timer));
       <section class="min-w-0 space-y-3" aria-live="polite">
         <div class="flex items-center justify-between">
           <strong>PostgreSQL · WAL</strong
-          ><Button :disabled="busy" @click="refresh()">↻ {{ t('common.refresh') }}</Button>
+          ><Button :disabled="busy" @click="refresh()"
+            >↻ {{ t("common.refresh") }}</Button
+          >
         </div>
-        <p v-if="error || (link?.configured && !link.ok)" class="text-amber">{{ t('move.review') }}</p>
+        <p v-if="error || (link?.configured && !link.ok)" class="text-amber">
+          {{ t("move.review") }}
+        </p>
         <template v-else-if="link?.configured">
-          <p :class="link.ready && !link.delayed ? 'text-accent' : 'text-amber'">
-            {{ link.job }} · {{ link.ready && !link.delayed ? '✓' : '⚠' }} {{ link.wal || '—' }} · Δ
-            {{ link.lagBytes ?? '—' }} B · {{ t('dr.heartbeat') }} {{ link.silenceSeconds ?? '—' }} s
+          <p
+            :class="link.ready && !link.delayed ? 'text-accent' : 'text-amber'"
+          >
+            {{ link.job }} · {{ link.ready && !link.delayed ? "✓" : "⚠" }}
+            {{ link.wal || "—" }} · Δ {{ link.lagBytes ?? "—" }} B ·
+            {{ t("dr.heartbeat") }} {{ link.silenceSeconds ?? "—" }} s
           </p>
           <details>
-            <summary>{{ t('dr.tables') }} · {{ link.tables.length }}</summary>
-            <div v-for="row in link.tables" :key="row.relation">{{ row.relation }} · {{ row.state }}</div>
+            <summary>{{ t("dr.tables") }} · {{ link.tables.length }}</summary>
+            <div v-for="row in link.tables" :key="row.relation">
+              {{ row.relation }} · {{ row.state }}
+            </div>
           </details>
-          <form v-if="link.linked" class="flex flex-wrap gap-2" @submit.prevent="refresh(true)">
+          <form
+            v-if="link.linked"
+            class="flex flex-wrap gap-2"
+            @submit.prevent="refresh(true)"
+          >
             <input
               v-model="password"
               class="rounded border border-border bg-panel p-2"
@@ -104,31 +158,43 @@ onUnmounted(() => clearInterval(timer));
             />
             <Button
               type="submit"
-              :disabled="busy || !password || (!link.enabled && !['reserved', 'extended'].includes(link.wal))"
-              >{{ t(link.enabled ? 'dr.pause' : 'dr.resume') }}</Button
+              :disabled="
+                busy ||
+                !password ||
+                (!link.enabled && !['reserved', 'extended'].includes(link.wal))
+              "
+              >{{ t(link.enabled ? "dr.pause" : "dr.resume") }}</Button
             >
           </form>
         </template>
-        <p v-else-if="link" class="text-muted">{{ t('dr.setup') }}</p>
+        <p v-else-if="link" class="text-muted">{{ t("dr.setup") }}</p>
       </section>
       <section class="space-y-3">
         <div v-if="funnel" class="space-y-2 rounded-xl bg-panel-2 p-4">
-          <strong>{{ t('dr.funnel') }}</strong>
+          <strong>{{ t("dr.funnel") }}</strong>
           <div
-            v-for="(n, i) in [funnel.registered, funnel.signed, funnel.connected, funnel.reused]"
+            v-for="(n, i) in [
+              funnel.registered,
+              funnel.signed,
+              funnel.connected,
+              funnel.reused,
+            ]"
             :key="i"
             class="grid grid-cols-[minmax(0,1fr)_1fr_auto] items-center gap-2"
           >
-            <span>{{ t('dr.stage' + i) }}</span><progress
+            <span>{{ t("dr.stage" + i) }}</span><progress
               class="w-full"
               :max="funnel.registered || 1"
               :value="n"
             /><b>{{ n }}</b>
           </div>
-          <p class="text-amber">{{ t('dr.dormant') }} · {{ funnel.dormant }}</p>
+          <p class="text-amber">{{ t("dr.dormant") }} · {{ funnel.dormant }}</p>
         </div>
-        <div v-if="Object.keys(traffic).length" class="rounded-xl border border-border p-4">
-          <strong>{{ t('dr.events') }}</strong>
+        <div
+          v-if="Object.keys(traffic).length"
+          class="rounded-xl border border-border p-4"
+        >
+          <strong>{{ t("dr.events") }}</strong>
           <div class="mt-2 grid grid-cols-2 gap-2 text-xs">
             <span
               v-for="k in [
@@ -148,7 +214,25 @@ onUnmounted(() => clearInterval(timer));
             >
           </div>
         </div>
-        <strong>{{ t('dr.returning') }}</strong>
+        <div
+          v-if="stats"
+          class="grid grid-cols-2 gap-3"
+          data-testid="growth-rates"
+        >
+          <div
+            class="rp-rate"
+            v-for="(pair, i) in [
+              [stats.activated, stats.total],
+              [stats.lost, stats.previous],
+            ]"
+            :key="i"
+          >
+            <span>{{ t(i ? "dr.churn" : "dr.activation") }}</span>
+            <strong>{{ rate(pair[0]!, pair[1]!) }}</strong>
+            <small>{{ pair[0] }} / {{ pair[1] }}</small>
+          </div>
+        </div>
+        <strong>{{ t("dr.returning") }}</strong>
         <dl v-if="stats" data-testid="lifecycle" class="grid grid-cols-2 gap-2">
           <div
             v-for="(metric, i) in [
@@ -160,17 +244,37 @@ onUnmounted(() => clearInterval(timer));
             :key="i"
             class="rounded-lg border border-border p-3"
           >
-            <dt class="text-xs text-muted">{{ t('dr.metric' + i) }}</dt>
+            <dt class="text-xs text-muted">{{ t("dr.metric" + i) }}</dt>
             <dd class="text-lg font-semibold tabular-nums">{{ metric }}</dd>
           </div>
         </dl>
         <div v-if="cohorts.length" class="flex flex-wrap gap-4">
           <div v-for="c in cohorts" :key="c.n" class="rounded bg-panel-2 p-3">
-            <div class="text-muted">D{{ c.n }} · {{ c.returned }} / {{ c.eligible }}</div>
-            <b class="text-xl tabular-nums">{{ ((100 * c.returned) / c.eligible).toFixed(1) }}%</b>
+            <div class="text-muted">
+              D{{ c.n }} · {{ c.returned }} / {{ c.eligible }}
+            </div>
+            <b class="text-xl tabular-nums"
+              >{{ ((100 * c.returned) / c.eligible).toFixed(1) }}%</b
+            >
           </div>
         </div>
         <p v-else>—</p>
+        <div v-if="stats" class="flex flex-wrap items-center gap-3">
+          <Button
+            v-if="!community"
+            :loading="loadingCommunity"
+            @click="contributions"
+            >{{
+              unavailable ? t("common.retry") : t("dr.contributors")
+            }}</Button
+          >
+          <span v-else
+            >{{ t("dr.contributors") }} · {{ community.people }}
+            {{ community.partial ? "(Top 100)" : "" }} ·
+            {{ community.commits }} commits · {{ t("dr.repeat") }}
+            {{ community.repeated }}</span
+          >
+        </div>
         <a
           class="text-accent"
           href="https://github.com/3api-pro/relay-panel/issues/new/choose"

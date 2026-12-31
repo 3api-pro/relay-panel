@@ -30,5 +30,9 @@
   "draft": "Bozza USD fuori vendita, solo nome, prezzo e giorni",
   "remoteCheck": "Verifica ripristino remoto",
   "events": "Eventi in 30 giorni",
-  "excluded": "Tabelle escluse"
+  "excluded": "Tabelle escluse",
+  "activation": "Attivazione",
+  "churn": "Assenti negli ultimi 30 giorni completi dopo accesso nei 30 precedenti",
+  "contributors": "Collaboratori GitHub",
+  "repeat": "Più contributi"
 }

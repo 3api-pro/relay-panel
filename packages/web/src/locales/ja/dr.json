@@ -30,5 +30,9 @@
   "draft": "米ドル建ての販売停止プランとして名前、価格、日数のみ移行",
   "remoteCheck": "遠隔復元の検証",
   "events": "過去30日のイベント数（延べ）",
-  "excluded": "除外テーブル"
+  "excluded": "除外テーブル",
+  "activation": "接続率",
+  "churn": "前の30日間にログインし直近30日間は未ログイン",
+  "contributors": "GitHub 貢献者",
+  "repeat": "複数回の貢献"
 }

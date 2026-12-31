@@ -30,5 +30,9 @@
   "draft": "Rascunho em USD fora de venda, apenas nome, preço e dias",
   "remoteCheck": "Verificação de restauração remota",
   "events": "Eventos em 30 dias",
-  "excluded": "Tabelas excluídas"
+  "excluded": "Tabelas excluídas",
+  "activation": "Ativação",
+  "churn": "Sem acesso nos últimos 30 dias completos após acesso nos 30 anteriores",
+  "contributors": "Colaboradores do GitHub",
+  "repeat": "Recorrentes"
 }

@@ -30,5 +30,9 @@
   "draft": "Brouillon hors vente en USD, nom, prix et durée en jours uniquement",
   "remoteCheck": "Vérification de reprise distante",
   "events": "Événements sur 30 jours",
-  "excluded": "Tables exclues"
+  "excluded": "Tables exclues",
+  "activation": "Comptes connectés",
+  "churn": "Absents sur 30 jours complets après connexion sur les 30 précédents",
+  "contributors": "Contributeurs GitHub",
+  "repeat": "Plusieurs contributions"
 }

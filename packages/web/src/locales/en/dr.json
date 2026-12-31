@@ -30,5 +30,9 @@
   "draft": "Import a day-based USD plan off sale. Only name, price and days transfer",
   "remoteCheck": "Offsite restore check",
   "events": "Entry events in 30 days (not unique visitors)",
-  "excluded": "Excluded tables"
+  "excluded": "Excluded tables",
+  "activation": "Connected operators",
+  "churn": "No return in the last 30 full days after login in the previous 30",
+  "contributors": "GitHub contributors",
+  "repeat": "Repeat contributors"
 }

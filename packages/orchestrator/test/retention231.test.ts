@@ -23,6 +23,12 @@ it('counts distinct successful logins on completed cohort days, for root only', 
       { actor, action: 'auth.mfa.login', ok: true, createdAt: sql`current_date-7` },
       { actor, action: 'auth.login', ok: false, createdAt: sql`current_date-1` },
     ]);
+    const prior = 'prior@example.org';
+    await ts.db.orm.insert(operators).values({email:prior,role:'operator',createdAt:sql`current_date-95`});
+    await ts.db.orm.insert(auditEvents).values([
+      {actor:prior,action:'auth.login',ok:true,createdAt:sql`current_date-31`},
+      {actor:prior,action:'auth.login',ok:false,createdAt:sql`current_date-2`},
+    ]);
     const result = await ts.app.inject({ url, cookies: { rp_session: root.cookie } });
     const stats = await ts.app.inject({
       url: '/api/admin/operations/lifecycle',
@@ -33,7 +39,7 @@ it('counts distinct successful logins on completed cohort days, for root only', 
       cookies: { rp_session: root.cookie },
     });
     expect(funnel.json()).toEqual({ registered: 2, signed: 2, connected: 0, reused: 0, dormant: 0 });
-    expect(stats.json()).toEqual({ total: 2, activated: 0, active: 2, days: 2, inactive: 0 });
+    expect(stats.json()).toEqual({ total: 3, activated: 0, active: 1, days: 1, inactive: 1, previous: 1, lost: 1 });
     expect(result.json()).toEqual([
       { n: 1, eligible: 1, returned: 1 },
       { n: 7, eligible: 1, returned: 0 },

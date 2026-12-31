@@ -30,5 +30,9 @@
   "draft": "판매 중지된 USD 요금제로 이름, 가격, 일수만 이전",
   "remoteCheck": "원격 복원 확인",
   "events": "30일간 이벤트 횟수",
-  "excluded": "제외된 테이블"
+  "excluded": "제외된 테이블",
+  "activation": "연결률",
+  "churn": "이전 30일 로그인 후 최근 30일 미접속",
+  "contributors": "GitHub 기여자",
+  "repeat": "반복 기여"
 }

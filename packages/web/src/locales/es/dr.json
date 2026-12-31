@@ -30,5 +30,9 @@
   "draft": "Borrador en USD sin publicar, solo nombre, precio y días",
   "remoteCheck": "Verificación de restauración remota",
   "events": "Eventos en 30 días",
-  "excluded": "Tablas excluidas"
+  "excluded": "Tablas excluidas",
+  "activation": "Activación",
+  "churn": "Sin acceso en 30 días completos tras entrar en los 30 anteriores",
+  "contributors": "Colaboradores de GitHub",
+  "repeat": "Recurrentes"
 }

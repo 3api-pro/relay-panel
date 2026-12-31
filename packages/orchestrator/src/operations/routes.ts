@@ -54,6 +54,24 @@ export function registerOperationsRoutes(app: FastifyInstance, { db, config,upda
       from cohort o left join activity a using(id) left join connection c on c.operator_id=o.id`)
     return row
   })
+  let contributions: {expires:number; rows:Promise<unknown>}|undefined
+  app.get('/api/admin/operations/contributions',async req=>{
+    requireRoot(req.ctx!)
+    if(req.ctx!.memberId || config.demo)throw new ApiError(403,'Denied')
+    if(contributions && contributions.expires>Date.now())return contributions.rows
+    const rows=(async()=>{
+      const response=await fetch('https://api.github.com/repos/3api-pro/relay-panel/contributors?per_page=100',{
+        redirect:'error',signal:AbortSignal.timeout(6000),headers:{'User-Agent':'relay-panel'}
+      })
+      if(!response.ok)throw Error('Unavailable')
+      const people=z.array(z.object({type:z.string(), contributions:z.number().int().nonnegative()})).max(100)
+        .parse(await response.json()).filter(p=>p.type==='User')
+      return {people:people.length, commits:people.reduce((n,p)=>n+p.contributions,0),
+        repeated:people.filter(p=>p.contributions>1).length,partial:!!response.headers.get('link')}
+    })().catch(()=>{throw new ApiError(503,'GitHub unavailable')})
+    contributions={expires:Date.now()+600000,rows}
+    return rows
+  })
   let lifecycle: {expires:number;rows:Promise<unknown>}|undefined
   app.get('/api/admin/operations/lifecycle',async req=>{
     const ctx=req.ctx!
@@ -62,15 +80,18 @@ export function registerOperationsRoutes(app: FastifyInstance, { db, config,upda
     if(config.demo)return null
     if(lifecycle && lifecycle.expires>Date.now())return lifecycle.rows
     const rows=db.query(`with visits as (
-        select actor,count(distinct created_at::date)::int days
+        select actor,count(distinct created_at::date) filter(where created_at>=current_date-30)::int days,
+        bool_or(created_at<current_date-30) prior
         from audit_events where ok and action in ('auth.login','auth.mfa.login')
-        and created_at>=current_date-29 and created_at<current_date+1 group by actor
+        and created_at>=current_date-60 and created_at<current_date group by actor
       ), connected as (
         select distinct operator_id from sites where status<>'destroyed'
       )
       select count(*)::int total, count(c.operator_id)::int activated,
-        count(v.actor)::int active,coalesce(sum(v.days),0)::int days,
-        count(*) filter(where o.created_at<current_date-29 and v.actor is null)::int inactive
+        count(*) filter(where v.days>0)::int active,
+        count(*) filter(where v.prior)::int previous,
+        count(*) filter(where v.prior and v.days=0)::int lost,coalesce(sum(v.days),0)::int days,
+        count(*) filter(where o.created_at<current_date-30 and coalesce(v.days,0)=0)::int inactive
       from operators o left join visits v on o.email=v.actor
       left join connected c on o.id=c.operator_id
       where o.role='operator' and o.status='active'`).then(result=>result[0])

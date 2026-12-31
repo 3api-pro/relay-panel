@@ -392,3 +392,10 @@ body::after {
 .rp-signal[data-health=down]{background:color-mix(in srgb,#f97316 25%,var(--color-panel));color:var(--color-text)}
 .rp-signal:hover{outline:2px solid var(--color-accent)}
 @media(max-width:760px){.rp-summary{grid-template-columns:minmax(0,1fr)}.rp-signal{width:2.25rem;height:2.25rem}}
+
+.rp-rate {display:flex;flex-direction:column;justify-content:space-between;gap:.5rem;padding:1rem;border-radius:1rem;background:var(--color-panel-2);font-size:.8rem;overflow-wrap:anywhere}
+.rp-rate strong {font-size:clamp(1.35rem,3vw,2rem);font-variant-numeric:tabular-nums;color:var(--color-accent)}
+.rp-page :where(button,a,input,select,textarea):focus-visible {outline:2px solid var(--color-accent);outline-offset:3px}
+.rp-page :where(td,dd,time){font-variant-numeric:tabular-nums}
+.rp-page :where(button[aria-busy=true]){cursor:progress}
+@media(pointer:coarse){.rp-page :where(button:not([role=switch]),select,input:not([type=checkbox],[type=radio],[type=range])){min-height:2.75rem}}
