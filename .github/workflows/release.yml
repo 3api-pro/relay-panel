@@ -54,9 +54,9 @@ jobs:
         run: |
           version=$(node -p 'require("./package.json").version')
           python3 deploy/bundle.py "v$version"
-          gh release download v2.29.0 -p relay-panel-v2.29.0-bundle.zip -D "$RUNNER_TEMP"
-          echo "9b245da341fca3f85b799d5283be4694ca6d83c40181893008037d8ec9a62f2f  $RUNNER_TEMP/relay-panel-v2.29.0-bundle.zip" | sha256sum -c -
-          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.29.0-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
+          gh release download v2.30.0 -p relay-panel-v2.30.0-bundle.zip -D "$RUNNER_TEMP"
+          echo "b6d61ef50aa7fb74c05ac72cd206a9c547b4a13e5ae79712fe44f872b3eb41e0  $RUNNER_TEMP/relay-panel-v2.30.0-bundle.zip" | sha256sum -c -
+          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.30.0-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
           cd dist && sha256sum -c SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:

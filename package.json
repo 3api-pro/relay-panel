@@ -1,7 +1,7 @@
 {
   "name": "relay-panel",
   "private": true,
-  "version": "2.30.0",
+  "version": "2.31.0",
   "description": "Multi-site orchestrator for open-source LLM relay engines (sub2api / new-api)",
   "license": "MIT",
   "type": "module",
@@ -17,6 +17,7 @@
     "sync:pg": "node deploy/replicate.mjs",
     "test:million": "node deploy/load-test.mjs",
     "backup:fetch": "node packages/orchestrator/dist/cli/retrieve.js",
+    "docker:stats": "node deploy/docker-up.mjs --stats",
     "docker:up": "node deploy/docker-up.mjs",
     "setup": "node deploy/setup.mjs",
     "build": "npm run build --workspaces --if-present",
