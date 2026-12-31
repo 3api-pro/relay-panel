@@ -56,7 +56,7 @@ onMounted(async () => {
     <p class="my-3 text-xs text-muted">
       {{ l('开源版可在解压后的项目目录运行', 'From an unpacked release run') }}
       <code class="rounded bg-panel-2 px-1.5 py-1 text-accent">npm run setup</code> · Node.js 22.12+ ·
-      127.0.0.1:7100
+      127.0.0.1:7100 · Docker Compose <code class="text-accent">npm run docker:up</code>
     </p>
     <div class="flex flex-wrap gap-2 text-sm">
       <button

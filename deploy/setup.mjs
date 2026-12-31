@@ -95,6 +95,7 @@ async function main() {
     RP_HOST: '127.0.0.1',
     RP_DB: 'pglite:./data/orchestrator-db',
     RP_SECRET_KEY: secret,
+    RP_BACKUP_INTERVAL_MS: process.env.RP_BACKUP_INTERVAL_MS ?? '86400000',
     RP_UPDATE_NPM_CLI: cli,
     RP_UPDATE_DIRECTORY: './data/panel-updates',
     RP_SITES_ROOT: join(home, 'sites'),

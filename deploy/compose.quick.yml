@@ -1,0 +1,29 @@
+name: relay-panel-quick
+services:
+  panel:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 60s
+    ports:
+      - "127.0.0.1:${RP_PORT:-7100}:7100"
+    environment:
+      RP_DB: pglite:./data/orchestrator-db
+      RP_ADMIN_EMAIL: ${RP_ADMIN_EMAIL:?missing email}
+      RP_ADMIN_PASSWORD: ${RP_ADMIN_PASSWORD:?missing password}
+      RP_SECRET_KEY: ${RP_SECRET_KEY:?missing key}
+      RP_LOCAL_PROVISION_ENABLED: "0"
+      RP_SIGNUP_MODE: closed
+      RP_BACKUP_DIRECTORY: ./data/panel-backups
+      RP_BACKUP_INTERVAL_MS: "86400000"
+      RP_UPDATE_NPM_CLI: /usr/local/lib/node_modules/npm/bin/npm-cli.js
+    volumes:
+      - panel_data:/app/packages/orchestrator/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:7100/readyz').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      retries: 12
+volumes:
+  panel_data:
