@@ -1,0 +1,117 @@
+import pg from 'pg';
+import { randomBytes } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { setTimeout as wait } from 'node:timers/promises';
+import assert from 'node:assert/strict';
+import { makeDb, runMigrations } from '../packages/orchestrator/dist/db/client.js';
+import { createSession } from '../packages/orchestrator/dist/auth/sessions.js';
+const url = new URL(process.env.RP_LOAD_TEST_DB);
+assert.equal(url.hostname, '127.0.0.1');
+const admin = new pg.Client({ connectionString: url.href });
+const name = 'rp_test_' + randomBytes(10).toString('hex');
+const key = randomBytes(32).toString('hex'),
+  ports = [17831, 17832],
+  children = [],
+  sessions = [];
+let db,
+  created = false;
+async function ready(port) {
+  try {
+    const r = await fetch('http://127.0.0.1:' + port + '/readyz', { signal: AbortSignal.timeout(700) });
+    await r.text();
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+async function awaitReady(port) {
+  for (let n = 0; n < 80; n++) {
+    if (await ready(port)) return;
+    await wait(250);
+  }
+  throw Error('Standby timeout');
+}
+async function check(port, id) {
+  const start = performance.now();
+  const res = await fetch('http://127.0.0.1:' + port + '/api/onboarding', {
+    headers: { cookie: 'rp_session=' + sessions[id] },
+    signal: AbortSignal.timeout(10000),
+  });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.connectedSites, id + 1);
+  assert.equal(data.readonlySites, Math.floor((id + 1) / 2));
+  return performance.now() - start;
+}
+try {
+  await admin.connect();
+  await admin.query('create database ' + name + ' template template0');
+  created = true;
+  url.pathname = '/' + name;
+  db = await makeDb(url.href);
+  await runMigrations(db);
+  for (let n = 1; n <= 32; n++) {
+    const [{ id }] = await db.query("insert into operators(email,role) values($1,'operator') returning id", [
+      'tenant' + n + '@example.org',
+    ]);
+    await db.query(
+      `insert into sites(operator_id,slug,label,engine,version,host_port,managed,base_url,readonly)
+ select $1::int,'fixture-'||$1::int||'-'||i,'fixture','newapi','test',0,'external','https://example.invalid',i%2=0 from generate_series(1,$2::int) i`,
+      [id, n],
+    );
+    sessions.push((await createSession(db, id, 1)).token);
+  }
+  await db.close();
+  db = null;
+  for (const port of ports) {
+    assert.equal(await ready(port), false);
+    const child = spawn(process.execPath, ['dist/index.js'], {
+      cwd: 'packages/orchestrator',
+      stdio: ['ignore', 'ignore', 'inherit'],
+      env: {
+        PATH: process.env.PATH,
+        PORT: String(port),
+        RP_HA: '1',
+        RP_DB: url.href,
+        RP_SECRET_KEY: key,
+        RP_LOCAL_PROVISION_ENABLED: '0',
+        RP_MONITOR_INTERVAL_MS: '0',
+      },
+    });
+    children.push(child);
+    if (children.length === 1) await awaitReady(port);
+  }
+  const times = [],
+    start = performance.now();
+  await Promise.all(
+    sessions.map(async (_, id) => {
+      for (let n = 0; n < 40; n++) times.push(await check(ports[0], id));
+    }),
+  );
+  times.sort((a, b) => a - b);
+  const p95 = Math.round(times[Math.floor(times.length * 0.95)]);
+  console.log({
+    requests: times.length,
+    tenants: sessions.length,
+    p95,
+    rps: Math.round((times.length * 1000) / (performance.now() - start)),
+  });
+  assert.ok(p95 < 3000);
+  assert.equal(await ready(ports[1]), false);
+  const fail = performance.now();
+  children[0].kill('SIGKILL');
+  await awaitReady(ports[1]);
+  await Promise.all(sessions.map((_, i) => check(ports[1], i)));
+  console.log('Sessions after takeover OK', Math.round(performance.now() - fail), 'ms');
+} finally {
+  for (const child of children)
+    if (child.exitCode === null && child.signalCode === null) {
+      const exit = once(child, 'exit');
+      child.kill('SIGKILL');
+      await exit;
+    }
+  await db?.close();
+  if (created) await admin.query('drop database ' + name + ' with (force)');
+  await admin.end();
+}
