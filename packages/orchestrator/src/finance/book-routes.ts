@@ -1,3 +1,4 @@
+import { customerPage } from './customer-page.js';
 import { period } from './period.js';
 import { registerSupply } from './supply-routes.js';
 import { state, unlocked, overview, execute, command } from './settlement.js';
@@ -19,6 +20,7 @@ type Route = { Params: { slug: string } };
 const monthSchema = z.object({
   month: z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/),
   csv: z.enum(['1']).optional(),
+  compact: z.literal('1').optional(),
 });
 const range = z.object({ from: date, to: date, auto: z.boolean() }).strict();
 const change = z.union([z.object({ void: z.string().min(1), time: z.number().int() }).strict(), posting]);
@@ -67,6 +69,34 @@ export function registerBooks(app: FastifyInstance, deps: CrmDeps) {
     if (!site || site.status === 'destroyed') throw new ApiError(404, '站点不存在');
     return site;
   }
+  app.get<Route>(path + '/lines', async (req, reply) => {
+    requireRoot(req.ctx!);
+    const site = await siteFor(req.params.slug);
+    const q = monthSchema
+      .extend({
+        day: date.optional(),
+        search: z
+          .string()
+          .regex(/^\d{0,20}$/)
+          .default(''),
+        page: z.coerce.number().int().min(0).max(10000000).default(0),
+      })
+      .safeParse(req.query);
+    if (!q.success) invalid('分页条件无效');
+    const { day, month, search, page } = q.data;
+    if (day && !day.startsWith(month + '-')) invalid('日期不在当前月份');
+    const end = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).toISOString().slice(0, 10);
+    const days = dates(day ?? month + '-01', day ?? end).filter((d) => d < beijingTodayStr());
+    reply.header('Cache-Control', 'private, no-store');
+    return customerPage(
+      db,
+      site.id,
+      days,
+      search,
+      page,
+      config.demo ? (await period(deps, site, days)).rows : undefined,
+    );
+  });
   app.get<Route>(path, async (req, reply) => {
     const ctx = req.ctx!;
     requireRoot(ctx);
@@ -77,7 +107,7 @@ export function registerBooks(app: FastifyInstance, deps: CrmDeps) {
       today = beijingTodayStr();
     const end = new Date(Date.UTC(+start.slice(0, 4), +start.slice(5, 7), 0)).toISOString().slice(0, 10);
     const days = dates(start, end < today ? end : addDaysStr(today, -1));
-    const { items, rows, financial } = await period(deps, site, days);
+    const { items, rows, financial } = await period(deps, site, days, !!input.data.compact && !input.data.csv);
     const allocation = new Map<
       string,
       { channel: string; model: string; tokens: number | null; charge: number | null; requests: number }
@@ -97,7 +127,8 @@ export function registerBooks(app: FastifyInstance, deps: CrmDeps) {
         a.requests += p.count;
         allocation.set(key, a);
       }
-    const summary = summarize(rows, days);
+    const compact = input.data.compact && !input.data.csv;
+    const summary = summarize(compact ? rows.map((r) => ({ ...r, lines: [] })) : rows, days);
     reply.header('Cache-Control', 'private, no-store');
     if (input.data.csv) {
       if (!config.demo)
@@ -164,6 +195,7 @@ export function registerBooks(app: FastifyInstance, deps: CrmDeps) {
       today,
       days: rows.map(({ parts, ...r }) => ({
         ...r,
+        lines: compact ? [] : r.lines,
         channels: [...new Set(parts.map((p) => p.channel).filter(Boolean))],
         subscriptions: [...new Set(parts.filter((p) => p.subscription).map((p) => p.user + '/' + p.subscription))],
       })),

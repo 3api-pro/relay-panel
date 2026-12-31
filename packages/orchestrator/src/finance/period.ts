@@ -3,10 +3,10 @@ import { books, journal, clientFor, collectDay } from './book-store.js';
 import { closeDay, type Posting } from './books.js';
 import type { SiteRow } from '../db/schema.js';
 import type { CrmDeps } from '../customers/service.js';
-export async function period(deps: CrmDeps, site: SiteRow, days: string[]) {
+export async function period(deps: CrmDeps, site: SiteRow, days: string[], compact = false) {
   const { config, db } = deps;
   const items = await journal(db, site.id);
-  let rows = await books(db, site.id, days);
+  let rows = await books(db, site.id, days, compact);
   if (config.demo) {
     const client = await clientFor(deps, site);
     rows = [];

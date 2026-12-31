@@ -90,6 +90,15 @@ it('persists and reprices daily books, protects failed retries', async () => {
     fail = true;
     await run();
     const report = (await call()).json();
+    const read = async (path: string) =>
+      ts.app.inject({ url: '/api/customers/books/' + slug + path, cookies: { rp_session: admin.cookie } });
+    const slim = (await read('?month=2026-10&compact=1')).json();
+    expect(slim.days[0].lines).toEqual([]);
+    expect(slim.summary.customers).toEqual([]);
+    const paged = await read('/lines?month=2026-10&search=1');
+    expect(paged.json()).toMatchObject({ total: 1, rows: [{ user: '1', profit: 3, cost: 2 }] });
+    expect((await read('/lines?month=2026-10&day=2026-09-01')).statusCode).toBe(400);
+    expect((await read('/lines?month=2026-10&page=1')).json()).toEqual({ total: 2, rows: [] });
     expect(report.job.error).toBe(day);
     expect(report.summary).toMatchObject({ cost: 4, profit: 6, mismatches: 1 });
     expect(report.days[0].lines[0].cost).toBe(2);

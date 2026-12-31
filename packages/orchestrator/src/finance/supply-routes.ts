@@ -138,27 +138,35 @@ export function registerSupply(app: FastifyInstance, deps: CrmDeps) {
   const load = () => readState<Store>(db, key, { accounts: [] });
   app.get(path, async (req, reply) => {
     requireRoot(req.ctx!);
-    const q = z.object({ change: z.coerce.number().min(-100).max(500).default(10) }).safeParse(req.query);
+    const q = z
+      .object({
+        view: z.enum(['procurement', 'analytics']).optional(),
+        change: z.coerce.number().min(-100).max(500).default(10),
+      })
+      .safeParse(req.query);
     if (!q.success) throw new ApiError(400, '调价幅度无效');
     const today = beijingTodayStr(),
       days = dates(addDaysStr(today, -30), addDaysStr(today, -1));
     const active = await db.orm.select().from(sites).where(eq(sites.status, 'active'));
     const input: Source[] = [],
       failed: string[] = [];
-    for (const site of active) {
+    const procurement = q.data.view === 'procurement';
+    for (const site of procurement ? [] : active) {
       try {
-        const data = await period(deps, site, days);
+        const data = await period(deps, site, days, true);
         input.push({ slug: site.slug, engine: site.engine, ...data });
       } catch {
         failed.push(site.slug);
       }
     }
-    const stored = await load();
+    const stored = q.data.view === 'analytics' ? { accounts: [] as Account[] } : await load();
+    const refs = new Map<number, Set<string>>();
     for (const a of stored.accounts) {
       const periodData = input.find((i) => i.slug === a.site);
-      if (!periodData) continue;
+      if (!refs.has(a.siteId))
+        refs.set(a.siteId, new Set((periodData?.items ?? (await journal(db, a.siteId))).map((i) => i.ref)));
       for (const inv of a.invoices)
-        if (inv.ref && !periodData.items.some((i) => i.ref === inv.ref)) {
+        if (inv.ref && !refs.get(a.siteId)!.has(inv.ref)) {
           delete inv.ref;
           delete inv.local;
           if (inv.disputed !== undefined) {
@@ -167,7 +175,7 @@ export function registerSupply(app: FastifyInstance, deps: CrmDeps) {
           }
         }
     }
-    if (config.demo && active.length) {
+    if (config.demo && active.length && q.data.view !== 'analytics') {
       stored.accounts.push({
         id: 'demo',
         name: 'Demo · OpenAI',
@@ -192,7 +200,9 @@ export function registerSupply(app: FastifyInstance, deps: CrmDeps) {
       today,
       failed,
       accounts: stored.accounts.map((a) => publicAccount(a, today)),
-      ...portfolio(input, today, q.data.change),
+      ...(procurement
+        ? { sites: active.map((s) => ({ slug: s.slug })), from: days[0], to: days.at(-1) }
+        : portfolio(input, today, q.data.change)),
     };
   });
   app.post(path, async (req) => {

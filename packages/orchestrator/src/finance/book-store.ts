@@ -1,6 +1,6 @@
 import { state, unlocked } from './settlement.js';
 import { randomUUID } from 'node:crypto';
-import { and, eq, inArray, like } from 'drizzle-orm';
+import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import type { EngineAdminClient, EngineKind } from '@relay-panel/adapter-core';
 import type { Db } from '../db/client.js';
 import { appSettings, sites, type SiteRow } from '../db/schema.js';
@@ -13,7 +13,7 @@ import { scan, closeDay, dates, type Book, type Posting } from './books.js';
 
 const prefix = 'books.v1.';
 export const jobKey = (id: number) => prefix + 'job.' + id;
-const bookKey = (id: number, d: string) => prefix + 'day.' + id + '.' + d;
+export const bookKey = (id: number, d: string) => prefix + 'day.' + id + '.' + d;
 export const journalKey = (id: number) => prefix + 'journal.' + id;
 export type Job = {
   site: number;
@@ -40,10 +40,10 @@ export const idle = (id: number): Job => ({
 export const getJob = (db: Db, id: number) => readState(db, jobKey(id), idle(id));
 export const journal = async (db: Db, id: number) =>
   (await readState<{ items: Posting[] }>(db, journalKey(id), { items: [] })).items;
-export async function books(db: Db, id: number, days: string[]) {
+export async function books(db: Db, id: number, days: string[], compact = false) {
   if (!days.length) return [];
   const rows = await db.orm
-    .select({ value: appSettings.value })
+    .select({ value: compact ? sql`jsonb_set(${appSettings.value},'{lines}','[]'::jsonb)` : appSettings.value })
     .from(appSettings)
     .where(
       inArray(
