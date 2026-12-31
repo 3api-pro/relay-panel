@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onBeforeUnmount, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get, post, getBlob } from '../api/client';
 import type { SitesResponse } from '../api/types';
+import SettlementPanel, { type Settlement } from './SettlementPanel.vue';
 import Button from '../components/ui/Button.vue';
 
 type Line = { user: string; count: number; charge: number | null; cost: number | null; profit: number | null };
@@ -17,6 +18,9 @@ type Day = Omit<Line, 'user' | 'count'> & {
   lines: Line[];
 };
 type Item = {
+  model?: string;
+  basis?: string;
+  reversal?: { ref: string; side: string };
   kind: string;
   ref: string;
   currency: string;
@@ -30,6 +34,7 @@ type Item = {
   cost?: number;
 };
 type Data = {
+  settlement: Settlement;
   demo: boolean;
   engine: string;
   today: string;
@@ -248,6 +253,17 @@ onBeforeUnmount(() => {
           <strong class="mt-1 block break-all text-base" :class="k === 4 && v ? 'text-red' : ''">{{ v }}</strong>
         </div>
       </div>
+      <SettlementPanel
+        :key="slug + month"
+        :s="data.settlement"
+        :month="month"
+        :slug="slug"
+        :demo="data.demo"
+        :busy="busy"
+        :today="data.today"
+        :rates="data.items.filter((x) => x.kind === 'fx')"
+        @submit="write('settlement', $event)"
+      />
       <p v-if="data.summary.missing.length" class="text-amber">
         {{ t('以下日期未计入合计', 'Excluded days') }} · {{ data.summary.missing.join(', ') }}
       </p>
@@ -361,8 +377,10 @@ onBeforeUnmount(() => {
         </form>
         <div class="max-h-48 overflow-auto">
           <p v-for="i in [...data.items].reverse()" :key="i.ref" class="break-all">
-            {{ i.day }} {{ i.end }} · {{ labels[i.kind] }} · {{ i.ref }} · {{ i.user || i.channel }}
-            {{ i.currency }} {{ i.amount }} {{ i.cost }} × {{ i.rate }}
+            {{ i.day }} {{ i.end }} ·
+            {{ i.reversal ? t('冲销', 'Reversal') + ' ' + i.reversal.side : labels[i.kind] }} {{ i.model }}
+            {{ i.basis }} · {{ i.ref }} · {{ i.user || i.channel }} {{ i.currency }}
+            {{ i.reversal ? -i.amount : i.amount }} {{ i.cost }} × {{ i.rate }}
             <button v-if="!data.demo" class="text-red" @click="write('entries', { void: i.ref, time: i.time })">
               {{ t('撤销', 'Void') }}
             </button>
@@ -425,8 +443,7 @@ onBeforeUnmount(() => {
         </table>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <strong>{{ selected || t('本月客户', 'Customers this month') }}</strong
-        ><button
+        <strong>{{ selected || t('本月客户', 'Customers this month') }}</strong><button
           v-if="selected"
           class="text-accent"
           @click="

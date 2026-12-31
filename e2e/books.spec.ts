@@ -7,9 +7,15 @@ test('demo monthly books and mobile layout', async ({ page }) => {
   await page.goto(base + '/customers');
   await page.getByTestId('book-site').selectOption('acme-relay');
   await expect(page.getByTestId('book-totals')).toBeVisible();
+  await expect(page.getByTestId('settlement')).toContainText('75%');
+  await page.getByText('往来账款与收付款记录').click();
+  await expect(page.getByTestId('settlement')).toContainText('DEMO-AR');
   const url = base + '/api/customers/books/acme-relay';
   const r = await page.request.get(url + '?month=2026-10');
-  expect((await r.json()).summary.mismatches).toBe(1);
+  const result = await r.json();
+  expect(result.summary.mismatches).toBe(1);
+  expect(result.settlement).toMatchObject({ ar: 25, ap: 10, net: 45, recovery: 75 });
+  expect((await page.request.post(url + '/settlement', { data: {} })).status()).toBe(403);
   expect((await page.request.post(url + '/collect', { data: {} })).status()).toBe(403);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
