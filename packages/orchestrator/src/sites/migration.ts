@@ -100,6 +100,7 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
         sourceId: v.sourceId,
         targetId: v.targetId,
         state: v.state,
+        repairable: v.kind === 'channel' && !!v.fixedHash && Array.isArray(v.models),
         updatedAt,
       })),
     };
@@ -158,6 +159,9 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
         models,
         apiKey,
         protocol: current.protocol,
+        ...(b.site.engine === 'sub2api'
+          ? { priority: 0, modelMapping: Object.fromEntries(models.map((m) => [m, m])) }
+          : {}),
       });
       const fresh = (await service.listChannels(ctx, target)).find((x) => x.id === written.id);
       const ok = fresh && fresh.name === name && fresh.baseUrl === baseUrl && fresh.protocol === current.protocol;
@@ -168,11 +172,24 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
             ...value,
             state: ok ? 'verified' : 'review',
             targetId: written.id,
+            models,
+            priority: fresh?.priority,
+            fixedHash: fresh
+              ? b.site.engine === 'sub2api'
+                ? Number.isSafeInteger(fresh.priority)
+                  ? routeHash({ ...fresh, priority: 0 })
+                  : null
+                : routeHash({ ...fresh, models: [] })
+              : null,
             hash: fresh ? routeHash(fresh) : null,
           },
         })
         .where(eq(appSettings.key, key));
-      return { receipt, targetId: written.id, verified: !!ok };
+      return {
+        receipt,
+        targetId: written.id,
+        verified: !!ok,
+      };
     } finally {
       active.delete(b.site.id);
     }
@@ -278,6 +295,86 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
       .header('content-disposition', 'attachment; filename="migration.json"')
       .type('application/json')
       .send(plain);
+  });
+  app.post(base + '/repair', async (req) => {
+    const ctx = req.ctx!,
+      parsed = pair
+        .extend({
+          receipt: z.string().regex(/^[a-f0-9]{64}$/),
+          password: z.string().min(1).max(512),
+          confirmation: z.string(),
+        })
+        .strict()
+        .safeParse(req.body);
+    if (!parsed.success) throw new ApiError(400, 'Invalid receipt');
+    const { source, target, password, receipt, confirmation } = parsed.data;
+    await reauth(ctx, password);
+    if (confirmation !== 'REPAIR ' + target) throw new ApiError(403, 'Denied');
+    const a = { site: await service.migrationIdentity(ctx, source) },
+      b = await service.migrationClient(ctx, target, true);
+    if (active.has(b.site.id)) throw new ApiError(409, 'Busy');
+    active.add(b.site.id);
+    try {
+      const key = historyKey(b.site.id) + a.site.id + ':' + receipt;
+      const [row] = await db.orm.select().from(appSettings).where(eq(appSettings.key, key));
+      const v = row?.value;
+      if (
+        !v ||
+        v.kind !== 'channel' ||
+        v.state !== 'verified' ||
+        v.binding !== bind(b.site) ||
+        v.sourceBinding !== bind(a.site) ||
+        !Array.isArray(v.models) ||
+        !v.fixedHash
+      )
+        throw new ApiError(409, 'Invalid receipt');
+      const id = String(v.targetId),
+        priority = b.site.engine === 'sub2api';
+      const inspect = async () => {
+        const item = (await service.listChannels(ctx, target)).find((r) => r.id === id);
+        if (
+          !item?.enabled ||
+          routeHash(priority ? { ...item, priority: 0 } : { ...item, models: [] }) !== v.fixedHash
+        )
+          throw new ApiError(409, 'Channel changed');
+        return item;
+      };
+      const before = await inspect();
+      const matches = (item: typeof before) =>
+        priority
+          ? item.priority === v.priority
+          : digest([...item.models].sort()) === digest([...(v.models as string[])].sort());
+      if (matches(before) && routeHash(before) === v.hash) return { changed: false };
+      const claim = await db.orm
+        .update(appSettings)
+        .set({ value: { ...v, state: 'review' } })
+        .where(and(eq(appSettings.key, key), sql`${appSettings.value} = ${JSON.stringify(v)}::jsonb`))
+        .returning({ key: appSettings.key });
+      if (!claim.length) throw new ApiError(409, 'Busy');
+      let ok = false;
+      try {
+        if (routeHash(await inspect()) !== routeHash(before)) throw new ApiError(409, 'Channel changed');
+        if (!matches(before))
+          await service.updateChannel(
+            ctx,
+            target,
+            id,
+            priority ? { priority: v.priority as number } : { models: v.models as string[] },
+          );
+        const after = await inspect();
+        if (!matches(after)) throw new ApiError(409, 'Review channel');
+        await db.orm
+          .update(appSettings)
+          .set({ value: { ...v, hash: routeHash(after) }, updatedAt: new Date().toISOString() })
+          .where(eq(appSettings.key, key));
+        ok = true;
+        return { changed: true };
+      } finally {
+        await writeAudit(db, { actor: ctx.email, action: 'migration.repair', ok, payload: { receipt, id } });
+      }
+    } finally {
+      active.delete(b.site.id);
+    }
   });
   app.post(base + '/rollback', async (req) => {
     const ctx = req.ctx!,

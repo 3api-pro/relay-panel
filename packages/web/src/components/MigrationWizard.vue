@@ -123,7 +123,9 @@ async function transferChannel(create = false) {
     channelConfirm.value = '';
   }
 }
+const repairing = ref(false);
 type Receipt = {
+  repairable?: boolean;
   receipt: string;
   kind: string;
   state: string;
@@ -156,7 +158,7 @@ async function refreshHistory() {
     historyOpen.value = true;
   }
 }
-async function manage(action: 'archive' | 'rollback' | 'history') {
+async function manage(action: 'archive' | 'repair' | 'rollback' | 'history') {
   if (busy.value) return;
   busy.value = true;
   error.value = '';
@@ -285,10 +287,24 @@ async function manage(action: 'archive' | 'rollback' | 'history') {
             >JSON ↓</a
           >
           <button
+            v-if="r.repairable && r.state === 'verified'"
+            class="text-accent"
+            :disabled="busy"
+            @click="
+              repairing = true;
+              selected = r.receipt;
+              password = '';
+              confirmation = '';
+            "
+          >
+            {{ t('dr.repair') }}
+          </button>
+          <button
             v-if="r.state === 'verified'"
             class="ml-auto text-amber"
             :disabled="busy"
             @click="
+              repairing = false;
               selected = r.receipt;
               password = '';
               confirmation = '';
@@ -312,9 +328,11 @@ async function manage(action: 'archive' | 'rollback' | 'history') {
             @change="archive = ($event.target as HTMLInputElement).files?.[0]"
           />
         </template>
-        <p v-else class="text-amber">{{ t('move.undoNote') }} · {{ selected.slice(0, 8) }}</p>
+        <p v-else class="text-amber">
+          {{ t(repairing ? 'dr.repair' : 'move.undoNote') }} · {{ selected.slice(0, 8) }}
+        </p>
         <label class="block"
-          ><code>{{ selected === 'archive' ? 'ARCHIVE' : 'ROLLBACK' }} {{ target }}</code
+          ><code>{{ selected === 'archive' ? 'ARCHIVE' : repairing ? 'REPAIR' : 'ROLLBACK' }} {{ target }}</code
           ><input autocomplete="off" class="ml-2 rounded border border-border bg-panel p-2" v-model="confirmation"
         /></label>
         <input
@@ -328,11 +346,12 @@ async function manage(action: 'archive' | 'rollback' | 'history') {
           :disabled="
             busy ||
             !password ||
-            confirmation !== (selected === 'archive' ? 'ARCHIVE ' : 'ROLLBACK ') + target ||
+            confirmation !==
+              (selected === 'archive' ? 'ARCHIVE ' : repairing ? 'REPAIR ' : 'ROLLBACK ') + target ||
             (selected === 'archive' && (!archive || archive.size > 8000000))
           "
-          @click="manage(selected === 'archive' ? 'archive' : 'rollback')"
-          >{{ t(selected === 'archive' ? 'move.archive' : 'move.rollback') }}</Button
+          @click="manage(selected === 'archive' ? 'archive' : repairing ? 'repair' : 'rollback')"
+          >{{ t(selected === 'archive' ? 'move.archive' : repairing ? 'dr.repair' : 'move.rollback') }}</Button
         >
         <button
           class="ml-2"

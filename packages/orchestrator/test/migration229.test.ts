@@ -37,6 +37,11 @@ it('requires an unchanged preview and reads back the imported account only once'
     ts.adapters.newapi.setCustomers('newapi', [user]);
     const cookies = { rp_session: cookie },
       base = '/api/admin/migration/';
+    for (const name of ['wal', 'retention']) {
+      const result = await ts.app.inject({ url: '/api/admin/operations/' + name, cookies });
+      expect(result.statusCode, result.body).toBe(200);
+      expect(result.json()).toEqual(name === 'wal' ? { configured: false, ok: false } : []);
+    }
     const preview = await ts.app.inject({
       method: 'GET',
       url: base + 'preview?source=newapi&target=sub2api',
@@ -128,7 +133,14 @@ it('requires an unchanged preview and reads back the imported account only once'
     expect(created.json().verified).toBe(true);
     expect(created.body).not.toContain('new-test-key');
     const channel = ts.adapters.sub2api.stateFor('sub2api').channels[0]!;
+    const repair = () => write('repair', { receipt: created.json().receipt, confirmation: 'REPAIR sub2api' });
+    channel.priority = 8;
+    const fixed = await repair();
+    expect(fixed.statusCode, fixed.body).toBe(200);
+    expect(ts.adapters.sub2api.stateFor('sub2api').channels[0]!.priority).toBe(0);
+    expect((await repair()).json().changed).toBe(false);
     channel.name = 'changed';
+    expect((await repair()).statusCode).toBe(409);
     expect((await rollback(created.json().receipt)).statusCode).toBe(409);
     expect(channel.enabled).toBe(true);
     channel.name = route.name;
