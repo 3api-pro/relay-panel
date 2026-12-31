@@ -1,3 +1,4 @@
+import { state, unlocked } from './settlement.js';
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, like } from 'drizzle-orm';
 import type { EngineAdminClient, EngineKind } from '@relay-panel/adapter-core';
@@ -70,9 +71,17 @@ export async function collectDay(client: EngineAdminClient, site: SiteRow, day: 
 export async function enqueue(db: Db, site: SiteRow, actor: string, from: string, to: string, auto: boolean) {
   const key = jobKey(site.id);
   return locked(db, key, async (tx) => {
+    unlocked(await state(tx, site.id), from, to);
     const job = await getJob(tx, site.id);
     if (job.until > Date.now() || (job.cursor && !job.error)) throw new ApiError(409, '采集任务尚未结束');
-    const next = { ...idle(site.id), auto, cursor: from, through: to, next: job.auto ? job.next : '', last: job.last };
+    const next = {
+      ...idle(site.id),
+      auto,
+      cursor: from,
+      through: to,
+      next: job.auto ? job.next : '',
+      last: job.last,
+    };
     await saveState(tx, key, next);
     await writeAudit(tx, {
       siteId: site.id,
@@ -114,6 +123,7 @@ export async function step(deps: CrmDeps, id: number) {
     return await locked(db, key, async (tx) => {
       const job = await getJob(tx, id);
       if (job.lease !== lease) return false;
+      unlocked(await state(tx, id), day);
       const book = closeDay({ ...raw, day, time: Date.now() }, await journal(tx, id), site.engine);
       await saveState(tx, bookKey(id, day), book);
       const next = addDaysStr(day, 1);

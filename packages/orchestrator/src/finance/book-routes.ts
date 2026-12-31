@@ -1,3 +1,5 @@
+import { state, unlocked, overview, execute, command } from './settlement.js';
+import { automate } from './automation.js';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -52,6 +54,20 @@ export function summarize(rows: Book[], days: string[]) {
 }
 export function registerBooks(app: FastifyInstance, deps: CrmDeps) {
   const { db, config } = deps;
+  let running: Promise<void> | undefined;
+  const timer = setInterval(() => {
+    if (!config.demo && !running)
+      running = automate(deps)
+        .catch(() => console.warn('settlement job failed'))
+        .finally(() => {
+          running = undefined;
+        });
+  }, 300000);
+  timer.unref();
+  app.addHook('onClose', async () => {
+    clearInterval(timer);
+    await running;
+  });
   const collector = worker(deps);
   app.addHook('onClose', collector.stop);
   async function siteFor(slug: string, write = false) {
@@ -100,7 +116,48 @@ export function registerBooks(app: FastifyInstance, deps: CrmDeps) {
         rows.push(closeDay(raw, sample, site.engine));
       }
     }
+    const allocation = new Map<
+      string,
+      { channel: string; model: string; tokens: number | null; charge: number | null; requests: number }
+    >();
+    for (const r of rows)
+      for (const p of r.parts) {
+        const key = JSON.stringify([p.channel, p.model]);
+        const a = allocation.get(key) ?? {
+          channel: p.channel,
+          model: p.model ?? '',
+          tokens: 0,
+          charge: 0,
+          requests: 0,
+        };
+        a.tokens = plus(a.tokens, p.tokens ?? null);
+        a.charge = plus(a.charge, p.charge);
+        a.requests += p.count;
+        allocation.set(key, a);
+      }
     const summary = summarize(rows, days);
+    const financial = await state(db, site.id);
+    if (config.demo && days.length) {
+      const day = days[0]!;
+      financial.debts.push(
+        { ref: 'DEMO-AR', day, due: day, amount: 100, side: 'ar', party: 'Acme' },
+        { ref: 'DEMO-AP', day, due: day, amount: 40, side: 'ap', party: 'Upstream' },
+      );
+      financial.payments.push(
+        { ref: 'DEMO-1', invoice: 'DEMO-AR', day, amount: 75 },
+        { ref: 'DEMO-2', invoice: 'DEMO-AP', day, amount: 30 },
+      );
+      items.push({
+        kind: 'fx',
+        day,
+        rate: 1,
+        time: Date.now(),
+        ref: 'sample',
+        currency: 'CNY',
+        amount: 0.14,
+        actor: 'demo',
+      });
+    }
     reply.header('Cache-Control', 'private, no-store');
     if (input.data.csv) {
       if (!config.demo)
@@ -153,6 +210,12 @@ export function registerBooks(app: FastifyInstance, deps: CrmDeps) {
         .send('\uFEFF' + output.map((r) => r.map((x) => csvCell(x ?? '')).join(',')).join('\r\n'));
     }
     return {
+      settlement: {
+        allocation: [...allocation.values()],
+        ...overview(financial, input.data.month, rows),
+        inboxReady: true,
+        inboxPath: process.env.RELAY_BILL_INBOX ? 'RELAY_BILL_INBOX' : 'RP_UPDATE_DIRECTORY/bill-inbox',
+      },
       summary,
       items,
       job: await getJob(db, site.id),
@@ -165,6 +228,14 @@ export function registerBooks(app: FastifyInstance, deps: CrmDeps) {
         subscriptions: [...new Set(parts.filter((p) => p.subscription).map((p) => p.user + '/' + p.subscription))],
       })),
     };
+  });
+  app.post<Route>(path + '/settlement', async (req) => {
+    const ctx = req.ctx!;
+    requireRoot(ctx);
+    const site = await siteFor(req.params.slug, true);
+    const parsed = command.safeParse(req.body);
+    if (!parsed.success) invalid('结算参数或账单格式无效');
+    return execute(db, site, ctx.email, ctx.operatorId, parsed.data);
   });
   app.post<Route>(path + '/collect', async (req, reply) => {
     const ctx = req.ctx!;
@@ -198,16 +269,27 @@ export function registerBooks(app: FastifyInstance, deps: CrmDeps) {
     if (!body.success) invalid('凭证参数无效');
     return lockSite(db, site.id, async (tx) => {
       const items = await journal(tx, site.id);
+      const settlement = await state(tx, site.id);
       const entry = body.data;
       let affected: Posting;
       if ('void' in entry) {
         const i = items.findIndex((x) => x.ref === entry.void && x.time === entry.time);
         if (i < 0) throw new ApiError(409, '凭证已变更');
+        if (
+          items[i]!.reversal ||
+          items[i]!.actor === 'system:ecb' ||
+          settlement.payments.some((p) => p.invoice === entry.void)
+        )
+          throw new ApiError(409, '自动汇率、冲销或已核销凭证不可撤销');
+        if (items[i]!.basis) (settlement.ignored ??= []).push(entry.void);
+        settlement.debts = settlement.debts.filter((d) => d.ref !== entry.void);
+        await saveState(tx, 'settle.v1.' + site.id, settlement);
         affected = items.splice(i, 1)[0]!;
       } else {
         const { kind, day, currency, end } = entry;
         if (day < '2000-01-01' || day >= beijingTodayStr()) invalid('请使用已结束的自然日');
-        if (items.some((x) => x.ref === entry.ref)) throw new ApiError(409, '凭证编号已存在');
+        if ([...items, ...settlement.debts, ...settlement.payments].some((x) => x.ref === entry.ref))
+          throw new ApiError(409, '凭证编号已存在');
         if (kind !== 'subscription' && end) invalid('非订阅凭证不支持结束日');
         if (
           kind === 'fx' &&
@@ -234,6 +316,7 @@ export function registerBooks(app: FastifyInstance, deps: CrmDeps) {
         affected = { ...entry, rate, actor: ctx.email, time: Date.now() };
         items.push(affected);
       }
+      unlocked(settlement, affected.day, affected.end);
       await saveState(tx, journalKey(site.id), { items });
       if (affected.kind !== 'fx') await reprice(tx, site, items, affected);
       await writeAudit(tx, {
