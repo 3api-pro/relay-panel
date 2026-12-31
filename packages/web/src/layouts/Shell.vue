@@ -50,7 +50,12 @@ const icons: Record<string, Component> = {
 };
 const navGroups = computed(() => navigationFor(session.state.user?.role ?? 'operator').map(g => ({ ...g, items: g.items.filter(i => session.state.workspaceRole === 'owner' || !i.to.startsWith('/billing')) })));
 const navItems = computed(() => navGroups.value.flatMap(g => g.items));
-const mainGroups = computed(() => navGroups.value.filter(g => g.key !== 'groupAccount'));
+const filterText=ref('')
+const mainGroups = computed(() => {
+ const q=filterText.value.trim().toLocaleLowerCase()
+ return navGroups.value.filter(g=>g.key!=='groupAccount').map(g=>({...g,items:g.items.filter(i=>!q||[t('nav.'+i.key),t('nav.'+g.key),i.to].join(' ').toLocaleLowerCase().includes(q))})).filter(g=>g.items.length)
+})
+watch(()=>route.path,()=>{filterText.value=''})
 const accountItems = computed(() => navGroups.value.find(g => g.key === 'groupAccount')?.items ?? []);
 const activeGroup = computed(() => navGroups.value.find(g => g.items.some(isActive)));
 const mobileOpen = ref(false);
@@ -156,6 +161,8 @@ async function onLogout(): Promise<void> {
         </div>
       </div>
       <RouterLink v-if="session.state.workspaceName" to="/team" class="mx-3 rounded border border-border px-3 py-2 text-xs text-accent">{{ session.state.workspaceName }} · {{ t(`team.${session.state.workspaceRole}`) }}</RouterLink>
+      <div class="mx-3 mt-2"><input type="search" v-model="filterText" :aria-label="t('nav.navigation')" :placeholder="t('common.search')+' · '+t('nav.navigation')" class="w-full rounded-lg border border-border bg-panel-2 px-3 py-2 text-xs" @keydown.esc="filterText=''" />
+      <p v-if="!mainGroups.length" role="status" class="p-2 text-xs text-muted">{{t('common.empty')}}</p></div>
       <nav class="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3" :aria-label="t('nav.navigation')">
         <section v-for="group in mainGroups" :key="group.key" :aria-labelledby="`nav-${group.key}`">
           <h2 :id="`nav-${group.key}`" class="mb-1.5 px-2.5 text-[10px] font-semibold tracking-wide text-muted/70">{{ t(`nav.${group.key}`) }}</h2>

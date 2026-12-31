@@ -13,5 +13,9 @@
   "pause": "Pausar replicação",
   "resume": "Retomar replicação",
   "setup": "Replicação não configurada",
-  "returning": "Operadores cadastrados em 90 dias · acesso no dia N"
+  "returning": "Operadores cadastrados em 90 dias · acesso no dia N",
+  "metric0": "Com site / operadores",
+  "metric1": "Contas ativas em 30 dias",
+  "metric2": "Dias por conta ativa",
+  "metric3": "Sem acesso há 30 dias"
 }

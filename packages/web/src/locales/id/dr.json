@@ -13,5 +13,9 @@
   "pause": "Jeda replikasi",
   "resume": "Lanjutkan replikasi",
   "setup": "Replikasi belum diatur",
-  "returning": "Operator baru dalam 90 hari · masuk pada hari ke-N"
+  "returning": "Operator baru dalam 90 hari · masuk pada hari ke-N",
+  "metric0": "Dengan situs / operator",
+  "metric1": "Akun aktif dalam 30 hari",
+  "metric2": "Hari per akun aktif",
+  "metric3": "Tidak masuk selama 30 hari"
 }

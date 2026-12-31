@@ -19,7 +19,15 @@ it('counts distinct successful logins on completed cohort days, for root only', 
       { actor, action: 'auth.login', ok: false, createdAt: sql`current_date-1` },
     ]);
     const result = await ts.app.inject({ url, cookies: { rp_session: root.cookie } });
-    expect(result.json()).toEqual([{ n: 1, eligible: 1, returned: 1 }, { n: 7, eligible: 1, returned: 0 }]);
+    const stats = await ts.app.inject({
+      url: '/api/admin/operations/lifecycle',
+      cookies: { rp_session: root.cookie },
+    });
+    expect(stats.json()).toEqual({ total: 2, activated: 0, active: 2, days: 2, inactive: 0 });
+    expect(result.json()).toEqual([
+      { n: 1, eligible: 1, returned: 1 },
+      { n: 7, eligible: 1, returned: 0 },
+    ]);
   } finally {
     await ts.close();
   }

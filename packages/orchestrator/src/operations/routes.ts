@@ -24,6 +24,29 @@ import {verifyPassword} from '../auth/passwords.js'
 import type {PanelUpdater} from '../system/update-types.js'
 export function registerOperationsRoutes(app: FastifyInstance, { db, config,updater }: { db: Db; config: Config;updater?:PanelUpdater|undefined }): void {
   const attempts=new SlidingWindowLimiter()
+  let lifecycle: {expires:number;rows:Promise<unknown>}|undefined
+  app.get('/api/admin/operations/lifecycle',async req=>{
+    const ctx=req.ctx!
+    requireRoot(ctx)
+    if(ctx.memberId)throw new ApiError(403,'Denied')
+    if(config.demo)return null
+    if(lifecycle && lifecycle.expires>Date.now())return lifecycle.rows
+    const rows=db.query(`with visits as (
+        select actor,count(distinct created_at::date)::int days
+        from audit_events where ok and action in ('auth.login','auth.mfa.login')
+        and created_at>=current_date-29 and created_at<current_date+1 group by actor
+      ), connected as (
+        select distinct operator_id from sites where status<>'destroyed'
+      )
+      select count(*)::int total, count(c.operator_id)::int activated,
+        count(v.actor)::int active,coalesce(sum(v.days),0)::int days,
+        count(*) filter(where o.created_at<current_date-29 and v.actor is null)::int inactive
+      from operators o left join visits v on o.email=v.actor
+      left join connected c on o.id=c.operator_id
+      where o.role='operator' and o.status='active'`).then(result=>result[0])
+    lifecycle={expires:Date.now()+60000,rows}
+    try{return await rows}catch(e){lifecycle=undefined;throw e}
+  })
   app.get('/api/admin/operations/retention',async req=>{
     requireRoot(req.ctx!)
     if(config.demo)return []

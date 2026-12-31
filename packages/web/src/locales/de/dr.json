@@ -13,5 +13,9 @@
   "pause": "Replikation pausieren",
   "resume": "Replikation fortsetzen",
   "setup": "Keine Replikation konfiguriert",
-  "returning": "Betreiber der letzten 90 Tage · Anmeldung an Tag N"
+  "returning": "Betreiber der letzten 90 Tage · Anmeldung an Tag N",
+  "metric0": "Mit Website / Betreiber",
+  "metric1": "Aktive Konten in 30 Tagen",
+  "metric2": "Anmeldetage je aktivem Konto",
+  "metric3": "30 Tage ohne Anmeldung"
 }

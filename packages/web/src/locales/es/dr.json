@@ -13,5 +13,9 @@
   "pause": "Pausar réplica",
   "resume": "Reanudar réplica",
   "setup": "Sin réplica configurada",
-  "returning": "Operadores nuevos en 90 días · acceso el día N"
+  "returning": "Operadores nuevos en 90 días · acceso el día N",
+  "metric0": "Con sitio / operadores",
+  "metric1": "Cuentas activas en 30 días",
+  "metric2": "Días por cuenta activa",
+  "metric3": "Sin acceso en 30 días"
 }

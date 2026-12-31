@@ -13,5 +13,9 @@
   "pause": "Pause replication",
   "resume": "Resume replication",
   "setup": "No replication job configured",
-  "returning": "Operators registered in 90 days · login on day N"
+  "returning": "Operators registered in 90 days · login on day N",
+  "metric0": "Site connected / operators",
+  "metric1": "Logins · unique in 30 days",
+  "metric2": "Days per returning operator",
+  "metric3": "No login for 30 days"
 }

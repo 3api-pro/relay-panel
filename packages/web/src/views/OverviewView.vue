@@ -22,6 +22,11 @@ import StatusDot from '../components/ui/StatusDot.vue';
 const router = useRouter();
 const { t, locale } = useI18n();
 const l = (zh: string, en: string) => (phrase(locale.value,zh,en));
+const quickLinks=computed(()=>[
+ {to:'/sites',key:session.state.user?.role==='root'?'allSites':'mySites',icon:Server},
+ {to:'/alerts',key:'alerts',icon:Activity},
+ ...(session.state.user?.role==='root'?[{to:'/admin/operations',key:'operations',icon:HeartPulse}]:[])
+])
 const layoutKey = 'rp:dashboard:1:' + JSON.stringify([session.state.user?.email, session.state.workspaceName]);
 const widgets = ['stats', 'operations', 'alerts', 'grid'];
 const defaults = {
@@ -239,6 +244,9 @@ function jobKindText(kind: string): string {
 
 <template>
   <div class="space-y-5">
+    <nav data-testid="home-actions" class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" :aria-label="t('nav.navigation')">
+      <RouterLink v-for="entry in quickLinks" :key="entry.to" :to="entry.to" class="flex items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3 text-sm hover:border-accent focus-visible:ring-2"><component :is="entry.icon" class="text-accent" :size="16"/>{{t('nav.'+entry.key)}}<ArrowRight :size="14" class="text-muted"/></RouterLink>
+    </nav>
     <div class="flex flex-wrap items-center justify-end gap-3 text-xs text-muted" aria-live="polite">
       <span v-if="loadError" class="text-red">{{ loadError }}</span>
       <span v-if="alertsUnavailable" class="text-amber">{{ t('overview.alertsUnavailable') }}</span>

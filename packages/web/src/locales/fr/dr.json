@@ -13,5 +13,9 @@
   "pause": "Suspendre la réplication",
   "resume": "Reprendre la réplication",
   "setup": "Aucune réplication configurée",
-  "returning": "Opérateurs inscrits sur 90 jours · connexion à J+N"
+  "returning": "Opérateurs inscrits sur 90 jours · connexion à J+N",
+  "metric0": "Site connecté / opérateurs",
+  "metric1": "Comptes actifs sur 30 jours",
+  "metric2": "Jours par compte actif",
+  "metric3": "Sans connexion depuis 30 jours"
 }

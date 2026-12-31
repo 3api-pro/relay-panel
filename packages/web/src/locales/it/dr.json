@@ -13,5 +13,9 @@
   "pause": "Sospendi replica",
   "resume": "Riprendi replica",
   "setup": "Replica non configurata",
-  "returning": "Operatori registrati in 90 giorni · accesso al giorno N"
+  "returning": "Operatori registrati in 90 giorni · accesso al giorno N",
+  "metric0": "Con sito / operatori",
+  "metric1": "Account attivi in 30 giorni",
+  "metric2": "Giorni per account attivo",
+  "metric3": "Nessun accesso da 30 giorni"
 }

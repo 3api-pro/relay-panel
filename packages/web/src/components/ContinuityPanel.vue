@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { get, post } from '../api/client';
 import { Card, Button } from './ui';
 const { t } = useI18n();
+const stats = ref<{ total: number; activated: number; active: number; days: number; inactive: number }>();
 const base = '/api/admin/operations/';
 type Link = {
   configured: boolean;
@@ -49,6 +50,11 @@ async function refresh(change = false) {
 }
 onMounted(() => {
   void refresh();
+  void get<typeof stats.value>(base + 'lifecycle')
+    .then((data) => (stats.value = data))
+    .catch(() => {
+      stats.value = undefined;
+    });
   void get<typeof cohorts.value>(base + 'retention')
     .then((rows) => (cohorts.value = rows))
     .catch(() => {
@@ -97,6 +103,21 @@ onUnmounted(() => clearInterval(timer));
       </section>
       <section class="space-y-3">
         <strong>{{ t('dr.returning') }}</strong>
+        <dl v-if="stats" data-testid="lifecycle" class="grid grid-cols-2 gap-2">
+          <div
+            v-for="(metric, i) in [
+              stats.activated + ' / ' + stats.total,
+              stats.active,
+              stats.active ? (stats.days / stats.active).toFixed(1) : '—',
+              stats.inactive,
+            ]"
+            :key="i"
+            class="rounded-lg border border-border p-3"
+          >
+            <dt class="text-xs text-muted">{{ t('dr.metric' + i) }}</dt>
+            <dd class="text-lg font-semibold tabular-nums">{{ metric }}</dd>
+          </div>
+        </dl>
         <div v-if="cohorts.length" class="flex flex-wrap gap-4">
           <div v-for="c in cohorts" :key="c.n" class="rounded bg-panel-2 p-3">
             <div class="text-muted">D{{ c.n }} · {{ c.returned }} / {{ c.eligible }}</div>
