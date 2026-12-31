@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PatrolPanel from './PatrolPanel.vue';
+import RoutingPanel from "./RoutingPanel.vue";
 import { computed, inject, onBeforeUnmount, onMounted, ref, type ComputedRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { BellRing, Check, CircleCheck, Mail, RefreshCw, ShieldCheck, TriangleAlert, Webhook } from 'lucide-vue-next';
@@ -210,6 +211,7 @@ async function saveSettings(): Promise<void> {
     </div>
 
     <PatrolPanel v-if="session.isRoot.value" @changed="refresh()" />
+    <RoutingPanel v-if="session.isRoot.value" />
 
     <!-- 列表 -->
     <section class="rp-panel overflow-hidden">
