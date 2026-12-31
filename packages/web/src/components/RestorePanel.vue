@@ -5,12 +5,14 @@ import { useI18n } from 'vue-i18n';
 import { post } from '../api/client';
 import type { BackupRunView } from '../api/types';
 const props = defineProps<{ backup: BackupRunView }>();
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const l = (zh: string, en: string) => phrase(locale.value, zh, en);
 const confirmation = ref(''),
   busy = ref(false),
   error = ref('');
 const result = ref<{
+  name: string;
+  managed: boolean;
   target: string;
   tables: number;
   differences: { table: string; live: string | null; copy: string | null }[];
@@ -26,6 +28,27 @@ async function restore() {
   } catch (e) {
     error.value = e instanceof Error ? e.message : l('恢复失败', 'Recovery failed');
   } finally {
+    busy.value = false;
+    confirmation.value = '';
+  }
+}
+const password = ref(''),
+  sent = ref(false);
+async function activate() {
+  if (!result.value || busy.value) return;
+  busy.value = true;
+  try {
+    await post('/api/admin/operations/switch', {
+      name: result.value.name,
+      password: password.value,
+      confirmation: confirmation.value,
+    });
+    sent.value = true;
+    error.value = '';
+  } catch (e) {
+    error.value = String(e);
+  } finally {
+    password.value = '';
     busy.value = false;
     confirmation.value = '';
   }
@@ -87,6 +110,29 @@ async function restore() {
           </tr>
         </tbody>
       </table>
+      <details v-if="result.managed" class="space-y-2">
+        <summary>{{ t('dr.switch') }}</summary>
+        <p class="text-amber">{{ t('dr.warning') }}</p>
+        <p v-if="sent">{{ t('dr.switch') }} …</p>
+        <template v-else>
+          <input
+            type="password"
+            autocomplete="current-password"
+            v-model="password"
+            :placeholder="l('密码', 'Password')"
+            class="w-full bg-panel-2 p-2"
+          />
+          <input v-model="confirmation" :placeholder="'SWITCH ' + backup.id" class="w-full bg-panel-2 p-2" />
+          <button
+            type="button"
+            :disabled="busy || !password || confirmation !== 'SWITCH ' + backup.id"
+            class="text-red-500 disabled:opacity-40"
+            @click="activate"
+          >
+            {{ t('dr.switch') }}
+          </button>
+        </template>
+      </details>
     </template>
   </details>
 </template>

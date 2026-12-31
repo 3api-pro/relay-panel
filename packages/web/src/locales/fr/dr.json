@@ -1,0 +1,11 @@
+{
+  "drill": "Exercice de reprise après sinistre",
+  "restore": "Restauration isolée",
+  "offsite": "Sauvegarde chiffrée hors site",
+  "score": "Dernière sauvegarde sous 48 h · restauration 80 · vérification distante 20",
+  "tables": "Tables de données",
+  "switch": "Basculer la base de données",
+  "warning": "Les modifications après l’instantané seront perdues. Suspendez les écritures puis reconnectez-vous après la bascule.",
+  "remote": "Précopie en ligne et reprise de transfert",
+  "convert": "Conversion entre moteurs (à vérifier)"
+}

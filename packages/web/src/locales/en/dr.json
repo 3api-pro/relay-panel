@@ -1,0 +1,11 @@
+{
+  "drill": "Disaster recovery drill",
+  "restore": "Isolated restore",
+  "offsite": "Encrypted offsite backup",
+  "score": "Latest backup within 48 h · restore 80 · remote verification 20",
+  "tables": "Tables",
+  "switch": "Switch database",
+  "warning": "Changes after the snapshot will be lost. Stop writes first and sign in again after switching.",
+  "remote": "Online pre-copy and resumable transfer",
+  "convert": "Cross-engine conversion (review required)"
+}

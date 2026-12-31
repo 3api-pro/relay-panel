@@ -1,0 +1,11 @@
+{
+  "drill": "Esercitazione di ripristino di emergenza",
+  "restore": "Ripristino isolato",
+  "offsite": "Backup remoto cifrato",
+  "score": "Ultimo backup entro 48 h · ripristino 80 · verifica remota 20",
+  "tables": "Tabelle",
+  "switch": "Cambia database",
+  "warning": "Le modifiche dopo lo snapshot andranno perse. Interrompi le scritture e accedi di nuovo dopo il cambio.",
+  "remote": "Pre-copia online e ripresa del trasferimento",
+  "convert": "Conversione tra motori (verifica necessaria)"
+}

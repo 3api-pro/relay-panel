@@ -1,0 +1,11 @@
+{
+  "drill": "Simulasi pemulihan bencana",
+  "restore": "Pemulihan terisolasi",
+  "offsite": "Cadangan luar lokasi terenkripsi",
+  "score": "Cadangan terbaru dalam 48 jam · pemulihan 80 · verifikasi jarak jauh 20",
+  "tables": "Tabel",
+  "switch": "Alihkan basis data",
+  "warning": "Perubahan setelah snapshot akan hilang. Hentikan penulisan dan masuk lagi setelah peralihan.",
+  "remote": "Prasalin daring dan lanjutkan transfer",
+  "convert": "Konversi antar mesin (perlu ditinjau)"
+}

@@ -1,0 +1,11 @@
+{
+  "drill": "Notfallwiederherstellungsübung",
+  "restore": "Isolierte Wiederherstellung",
+  "offsite": "Verschlüsseltes externes Backup",
+  "score": "Letztes Backup in 48 h · Wiederherstellung 80 · Fernprüfung 20",
+  "tables": "Tabellen",
+  "switch": "Datenbank wechseln",
+  "warning": "Änderungen seit dem Snapshot gehen verloren. Schreibzugriffe stoppen und nach dem Wechsel erneut anmelden.",
+  "remote": "Online-Vorkopie und fortsetzbare Übertragung",
+  "convert": "Engine-Konvertierung (Prüfung erforderlich)"
+}

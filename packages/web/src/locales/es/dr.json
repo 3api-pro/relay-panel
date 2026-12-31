@@ -1,0 +1,11 @@
+{
+  "drill": "Simulacro de recuperación ante desastres",
+  "restore": "Restauración aislada",
+  "offsite": "Copia externa cifrada",
+  "score": "Última copia en 48 h · restauración 80 · verificación remota 20",
+  "tables": "Tablas",
+  "switch": "Cambiar de base de datos",
+  "warning": "Se perderán los cambios posteriores a la instantánea. Detenga las escrituras y vuelva a iniciar sesión tras el cambio.",
+  "remote": "Precopia en línea y reanudación de transferencia",
+  "convert": "Conversión entre motores (requiere revisión)"
+}

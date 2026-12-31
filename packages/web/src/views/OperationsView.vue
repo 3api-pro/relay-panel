@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {phrase} from "../phrases";
+import DisasterPanel from "../components/DisasterPanel.vue";
 import RestorePanel from "../components/RestorePanel.vue";
 import Diagnostics from "../components/Diagnostics.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -134,6 +135,7 @@ onBeforeUnmount(() => { alive = false; ++generation; ++detailGeneration; });
         </div></Card>
         <Card><template #title>{{ t('operations.audit') }}</template><p class="mb-3 text-sm text-muted">{{ t('operations.auditHint') }}</p><a href="/api/audit/export.csv" class="text-accent">{{ t('operations.export') }} ↓</a></Card>
       </div>
+      <DisasterPanel/>
       <Card>
         <template #title>{{ l('备份历史与文件核验','Backup history and file checks') }}</template>
         <p class="mb-3 text-xs leading-6 text-muted">{{ l('创建记录、文件校验、恢复演练是不同证据。文件一致不代表已经恢复成功，也不代表存在异机副本。历史从本版新创建的备份开始记录，旧文件不会自动导入或删除。','Creation, file verification and restore drills are separate evidence. Matching files do not prove successful recovery or an off-machine copy. History records new backups; older files are not imported or deleted automatically.') }}</p>

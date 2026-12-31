@@ -1,0 +1,11 @@
+{
+  "drill": "Simulação de recuperação de desastres",
+  "restore": "Restauração isolada",
+  "offsite": "Backup externo criptografado",
+  "score": "Último backup em 48 h · restauração 80 · verificação remota 20",
+  "tables": "Tabelas",
+  "switch": "Alternar banco de dados",
+  "warning": "As alterações após o instantâneo serão perdidas. Pare as gravações e entre novamente após a troca.",
+  "remote": "Pré-cópia online e retomada da transferência",
+  "convert": "Conversão entre mecanismos (revisão necessária)"
+}
