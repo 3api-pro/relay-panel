@@ -399,3 +399,17 @@ body::after {
 .rp-page :where(td,dd,time){font-variant-numeric:tabular-nums}
 .rp-page :where(button[aria-busy=true]){cursor:progress}
 @media(pointer:coarse){.rp-page :where(button:not([role=switch]),select,input:not([type=checkbox],[type=radio],[type=range])){min-height:2.75rem}}
+
+.rp-page .rp-panel>header{min-height:3.5rem;background:color-mix(in srgb,var(--color-panel-2) 50%,transparent)}
+.rp-page .rp-panel>header h2{font-size:.94rem;line-height:1.45;overflow-wrap:anywhere}
+.rp-scroll-table{overscroll-behavior-inline:contain;scrollbar-width:thin}
+.rp-scroll-table tbody tr:focus-visible{outline:2px solid var(--color-accent);outline-offset:-2px}
+.rp-scroll-table th{color:var(--color-muted);letter-spacing:.025em}
+.rp-scroll-table tbody tr:nth-child(even){background-color:color-mix(in srgb,var(--color-panel-2) 36%,transparent)}
+.rp-scroll-table tbody tr:hover{background-color:color-mix(in srgb,var(--color-accent) 8%,transparent)}
+@media(max-width:640px){
+ .rp-page .rp-panel>header{padding:.85rem;gap:.6rem}
+ .rp-page .rp-panel>header>div{min-width:0;overflow-wrap:anywhere}
+ .rp-scroll-table :is(th,td){padding:.8rem .625rem}
+ .rp-page .rp-rate{padding:.75rem}
+}

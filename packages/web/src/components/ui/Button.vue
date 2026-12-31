@@ -60,6 +60,7 @@ const cls = computed(() => {
 <template>
   <button
     :type="props.type"
+    :aria-busy="props.loading"
     :class="cls"
     :disabled="props.disabled || props.loading"
     @click="(ev) => emit('click', ev)"

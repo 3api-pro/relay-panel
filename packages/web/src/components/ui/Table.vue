@@ -49,11 +49,11 @@ function alignClass(col: TableColumn): string {
 </script>
 
 <template>
-  <div class="overflow-x-auto">
+  <div class="rp-scroll-table overflow-x-auto" :aria-busy="props.loading">
     <table class="w-full border-collapse text-[13px]">
       <thead>
         <tr class="border-b border-border">
-          <th
+          <th scope="col"
             v-for="col in props.columns"
             :key="col.key"
             class="rp-microlabel whitespace-nowrap px-3 py-2.5 font-semibold"
@@ -77,6 +77,8 @@ function alignClass(col: TableColumn): string {
           :key="keyOf(row, i)"
           class="border-b border-border/60 transition-colors last:border-0"
           :class="props.clickable ? 'cursor-pointer hover:bg-panel-2/60' : 'hover:bg-panel-2/30'"
+          :tabindex="props.clickable ? 0 : undefined"
+          @keydown.enter.self="props.clickable && emit('row-click', row)"
           @click="props.clickable && emit('row-click', row)"
         >
           <td

@@ -30,12 +30,12 @@ const props = withDefaults(
 const emit = defineEmits<{ 'update:open': [v: boolean]; confirm: [] }>();
 
 const typed = ref('');
-const matched = computed(() => typed.value === props.confirmText);
+const matched = computed(() => !!props.confirmText && typed.value === props.confirmText);
 
 watch(
-  () => props.open,
-  (open) => {
-    if (open) typed.value = '';
+  () => [props.open,props.confirmText],
+  () => {
+    typed.value = '';
   },
 );
 
