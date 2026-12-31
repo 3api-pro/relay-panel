@@ -28,9 +28,9 @@ source = out / (name + '-source.tar.gz')
 bundle = out / (name + '-bundle.zip')
 git('archive', '--format=tar.gz', '--prefix=' + prefix, '-o', str(source), 'HEAD')
 paths = [Path(p.decode()) for p in git('ls-files', '-z').split(b'\0') if p]
-paths += sorted(p for p in Path('packages').glob('*/dist/**/*') if p.is_file())
+paths += sorted(p for p in Path('packages').glob('*/dist/**/*') if p.is_file() and not p.name.endswith(('.d.ts', '.d.ts.map')))
 files = {}
-with zipfile.ZipFile(bundle, 'w', zipfile.ZIP_DEFLATED) as archive:
+with zipfile.ZipFile(bundle, 'w', zipfile.ZIP_STORED) as archive:
     for path in paths:
         if path.is_symlink() or not path.resolve().is_relative_to(root) or any(
             part in {'.env', '.git', 'node_modules', 'data'} or part.endswith(('.p8', '.pem', '.key'))
@@ -39,10 +39,10 @@ with zipfile.ZipFile(bundle, 'w', zipfile.ZIP_DEFLATED) as archive:
             sys.exit('Unexpected release path: ' + str(path))
         data = path.read_bytes()
         files[path.as_posix()] = digest(data)
-        archive.writestr(prefix + path.as_posix(), data)
+        archive.writestr(zipfile.ZipInfo(prefix + path.as_posix()), data)
     manifest = dict(version=version, commit=git('rev-parse', 'HEAD').decode().strip(),
                     updateProtocol=1, files=files)
-    archive.writestr(prefix + 'release-manifest.json', json.dumps(manifest))
+    archive.writestr(zipfile.ZipInfo(prefix + 'release-manifest.json'), json.dumps(manifest, sort_keys=True))
 with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(['node', '--input-type=module', '-e', """
         import { extractBundle, verifyBundle } from './packages/orchestrator/dist/system/update-package.js';

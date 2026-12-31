@@ -1,7 +1,7 @@
 name: Verified release
 on:
   push:
-    branches: ['feat/v2.26']
+    branches: ['feat/v*', 'release/**']
     tags: ['v*.*.*']
   workflow_dispatch:
 permissions:
@@ -9,6 +9,7 @@ permissions:
 concurrency: release-${{ github.ref }}
 jobs:
   verify:
+    if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -26,36 +27,52 @@ jobs:
           fi
           curl -fsS --retry 6 --retry-all-errors http://127.0.0.1:7100/readyz
           docker compose --env-file deploy/.env.quick -f deploy/compose.quick.yml down
+      - run: TEST_VOLUMES=1 python3 -B deploy/test_migrate.py
       - run: npm ci
       - run: npm run typecheck && npm run build && npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - if: startsWith(github.ref, 'refs/tags/')
-        run: python3 deploy/bundle.py "$GITHUB_REF_NAME"
+      - name: Package and exercise upgrade, rollback and re-upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          python3 deploy/bundle.py "v$version"
+          gh release download v2.26.0 -p relay-panel-v2.26.0-bundle.zip -D "$RUNNER_TEMP"
+          echo "dd6b486f03f719ade0e6326ef74a5022912b4684d22d3dffb378b129f038f7f1  $RUNNER_TEMP/relay-panel-v2.26.0-bundle.zip" | sha256sum -c -
+          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.26.0-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
+          cd dist && sha256sum -c SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/')
         with:
-          name: release
-          path: dist/relay-panel-*
+          name: verified-release
+          path: dist/
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/')
-        with:
-          name: hashes
-          path: dist/SHA256SUMS.txt
-          if-no-files-found: error
+          retention-days: 14
   publish:
-    needs: verify
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          tag=$(gh api "$repo/git/ref/tags/$GITHUB_REF_NAME" --jq '.object.sha')
+          gh api "$repo/git/tags/$tag" > tag.json
+          test "$(jq -r .object.sha tag.json)" = "$GITHUB_SHA"
+          test "$(gh api "$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          run=$(jq -r .message tag.json | sed -n 's/^Verified-Run: //p')
+          hash=$(jq -r .message tag.json | sed -n 's/^Bundle-SHA256: //p')
+          [[ "$run" =~ ^[0-9]+$ && "$hash" =~ ^[0-9a-f]{64}$ ]]
+          gh api "$repo/actions/runs/$run" | jq -e --arg sha "$GITHUB_SHA" '.conclusion=="success" and .path==".github/workflows/release.yml" and .event=="push" and .head_sha==$sha'
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -n verified-release -D accepted
+          cd accepted
+          file="relay-panel-$GITHUB_REF_NAME-bundle.zip"
+          echo "$hash  $file" | sha256sum -c -
+          test "$(unzip -p "$file" '*/release-manifest.json' | jq -r .commit)" = "$GITHUB_SHA"
           sha256sum -c SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes relay-panel-*.zip relay-panel-*.tar.gz SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes "$file" "relay-panel-$GITHUB_REF_NAME-source.tar.gz" SHA256SUMS.txt
