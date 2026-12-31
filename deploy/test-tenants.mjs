@@ -1,3 +1,4 @@
+import {optimize} from './tenant-index.mjs'
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -51,7 +52,7 @@ try {
   url.pathname = '/' + name;
   db = await makeDb(url.href);
   await runMigrations(db);
-  for (let n = 1; n <= 1000; n++) {
+  for (let n = 1; n <= 10000; n++) {
     const [{ id }] = await db.query("insert into operators(email,role) values($1,'operator') returning id", [
       'tenant' + n + '@example.org',
     ]);
@@ -62,6 +63,10 @@ try {
     );
     sessions.push((await createSession(db, id, 1)).token);
   }
+  await optimize(db)
+  await db.exec('analyze sites')
+  const plan=await db.query("explain select count(*) from sites where operator_id=100 and status<>'destroyed'")
+  assert.ok(JSON.stringify(plan).includes('relay_sites_owner_status'))
   await db.close();
   db = null;
   for (const port of ports) {
@@ -96,8 +101,8 @@ try {
       }),
     );
   }
-  await sweep(ports[0], 4);
-  assert.equal(times.length, 4000);
+  await sweep(ports[0], 2);
+  assert.equal(times.length, 20000);
   times.sort((a, b) => a - b);
   const p95 = Math.round(times[Math.floor(times.length * 0.95)]);
   console.log({
