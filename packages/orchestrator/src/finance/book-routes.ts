@@ -1,3 +1,5 @@
+import { period } from './period.js';
+import { registerSupply } from './supply-routes.js';
 import { state, unlocked, overview, execute, command } from './settlement.js';
 import { automate } from './automation.js';
 import { eq } from 'drizzle-orm';
@@ -9,20 +11,8 @@ import { writeAudit } from '../audit.js';
 import { saveState } from '../db/state.js';
 import { sites } from '../db/schema.js';
 import { addDaysStr, beijingTodayStr, type CrmDeps } from '../customers/service.js';
-import { date, dates, posting, quote, plus, combine, closeDay, type Book, type Posting } from './books.js';
-import {
-  jobKey,
-  worker,
-  clientFor,
-  collectDay,
-  books,
-  enqueue,
-  journal,
-  journalKey,
-  getJob,
-  lockSite,
-  reprice,
-} from './book-store.js';
+import { date, dates, posting, quote, plus, combine, type Book, type Posting } from './books.js';
+import { jobKey, worker, enqueue, journal, journalKey, getJob, lockSite, reprice } from './book-store.js';
 
 const path = '/api/customers/books/:slug';
 type Route = { Params: { slug: string } };
@@ -68,6 +58,7 @@ export function registerBooks(app: FastifyInstance, deps: CrmDeps) {
     clearInterval(timer);
     await running;
   });
+  registerSupply(app, deps);
   const collector = worker(deps);
   app.addHook('onClose', collector.stop);
   async function siteFor(slug: string, write = false) {
@@ -86,36 +77,7 @@ export function registerBooks(app: FastifyInstance, deps: CrmDeps) {
       today = beijingTodayStr();
     const end = new Date(Date.UTC(+start.slice(0, 4), +start.slice(5, 7), 0)).toISOString().slice(0, 10);
     const days = dates(start, end < today ? end : addDaysStr(today, -1));
-    const items = await journal(db, site.id);
-    let rows = await books(db, site.id, days);
-    if (config.demo) {
-      const client = await clientFor(deps, site);
-      rows = [];
-      for (const day of days) {
-        const raw = await collectDay(client, site, day, []);
-        const base = { actor: 'demo', day, rate: 1, time: Date.now(), currency: 'USD' };
-        const sample: Posting[] =
-          site.engine === 'newapi'
-            ? raw.parts.map((p) => ({
-                ...base,
-                kind: 'purchase',
-                ref: day + '-' + p.channel,
-                channel: p.channel,
-                amount: 0.7,
-              }))
-            : [];
-        const booked = closeDay(raw, sample, site.engine);
-        sample.push({
-          ...base,
-          kind: 'statement',
-          ref: 'demo-' + day,
-          amount: (booked.charge ?? 0) + (day.endsWith('01') ? 1 : 0),
-          cost: booked.cost ?? 0,
-        });
-        items.push(...sample);
-        rows.push(closeDay(raw, sample, site.engine));
-      }
-    }
+    const { items, rows, financial } = await period(deps, site, days);
     const allocation = new Map<
       string,
       { channel: string; model: string; tokens: number | null; charge: number | null; requests: number }
@@ -136,28 +98,6 @@ export function registerBooks(app: FastifyInstance, deps: CrmDeps) {
         allocation.set(key, a);
       }
     const summary = summarize(rows, days);
-    const financial = await state(db, site.id);
-    if (config.demo && days.length) {
-      const day = days[0]!;
-      financial.debts.push(
-        { ref: 'DEMO-AR', day, due: day, amount: 100, side: 'ar', party: 'Acme' },
-        { ref: 'DEMO-AP', day, due: day, amount: 40, side: 'ap', party: 'Upstream' },
-      );
-      financial.payments.push(
-        { ref: 'DEMO-1', invoice: 'DEMO-AR', day, amount: 75 },
-        { ref: 'DEMO-2', invoice: 'DEMO-AP', day, amount: 30 },
-      );
-      items.push({
-        kind: 'fx',
-        day,
-        rate: 1,
-        time: Date.now(),
-        ref: 'sample',
-        currency: 'CNY',
-        amount: 0.14,
-        actor: 'demo',
-      });
-    }
     reply.header('Cache-Control', 'private, no-store');
     if (input.data.csv) {
       if (!config.demo)
