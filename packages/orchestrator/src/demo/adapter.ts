@@ -182,7 +182,7 @@ export class DemoAdapter implements EngineAdapter {
           const days=Math.min(31,1+(Date.parse(to)-Date.parse(from))/86400000);
           const items=Array.from({length:days},(_,i)=>{
             const day=new Date(Date.parse(from)+i*86400000).toISOString().slice(0,10);
-            return state.channels.map((c,j)=>({id:day+'-'+c.id,channelId:c.id,userId:users[j%users.length]?.id??null,charge:1+j/10,createdAt:day+'T05:00:00Z'}));
+            return state.channels.map((c,j)=>({id:day+'-'+c.id,channelId:c.id,model:c.models[0]??"demo",tokens:1000+j, userId:users[j%users.length]?.id??null,charge:1+j/10,createdAt:day+'T05:00:00Z'}));
           }).flat();
           return {total:items.length,items:items.slice((page-1)*100,page*100)};
         },

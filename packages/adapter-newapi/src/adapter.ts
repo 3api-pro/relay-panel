@@ -359,7 +359,7 @@ export class NewapiAdminClient implements EngineAdminClient {
       return { total:data.total,items:data.items.map(raw=>{
         const r=normalizeObservation(raw);
         if(!r || r.outcome!=='consumption' || Number(raw.created_at)<start || Number(raw.created_at)>end) throw new Error('Unexpected billing row');
-        return {id:r.id,channelId:r.channelId,userId:Number.isSafeInteger(raw.user_id) ? String(raw.user_id):null,charge:r.charge,createdAt:r.createdAt};
+        return {id:r.id,channelId:r.channelId,model:r.model,tokens:r.inputTokens===null||r.outputTokens===null?null:r.inputTokens+r.outputTokens,userId:Number.isSafeInteger(raw.user_id) ? String(raw.user_id):null,charge:r.charge,createdAt:r.createdAt};
       }) };
     },
     observations: (query: { day: string; page: number }) => observations(this.http, query),

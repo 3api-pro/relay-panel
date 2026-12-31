@@ -30,11 +30,20 @@ export const posting = z
       .optional(),
   })
   .strict();
-export type Posting = z.infer<typeof posting> & { rate: number; actor: string; time: number };
+export type Posting = z.infer<typeof posting> & {
+  model?: string | undefined;
+  basis?: 'tokens' | 'usage' | 'requests';
+  reversal?: { ref: string; side: 'cost' | 'charge' };
+  rate: number;
+  actor: string;
+  time: number;
+};
 export type Part = {
   day: string;
   user: string;
   channel: string;
+  model?: string;
+  tokens?: number | null;
   subscription: string;
   count: number;
   latest: number;
@@ -86,11 +95,15 @@ export async function scan(stats: EngineAdminClient['stats'], engine: string, fr
       const usage = 'billingType' in r;
       const channel = usage ? (r.accountId ?? '') : (r.channelId ?? '');
       const subscription = usage && r.billingType === 'subscription' ? r.subscriptionId || '?' : '';
-      const key = JSON.stringify([day, r.userId, channel, subscription]);
+      const model = r.model ?? '';
+      const tokens = usage ? r.activity : r.tokens;
+      const key = JSON.stringify([day, r.userId, channel, subscription, model]);
       const part = groups.get(key) ?? {
         day,
         user: r.userId,
         channel,
+        model,
+        tokens: 0,
         subscription,
         count: 0,
         latest: 0,
@@ -98,6 +111,10 @@ export async function scan(stats: EngineAdminClient['stats'], engine: string, fr
         cost: 0,
       };
       part.count++;
+      part.tokens = plus(
+        part.tokens ?? null,
+        typeof tokens === 'number' && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : null,
+      );
       part.latest = Math.max(part.latest, time);
       part.charge = plus(
         part.charge,
@@ -129,6 +146,9 @@ export function quote(items: Posting[], currency: string, day: string) {
     .filter((i) => i.kind === 'fx' && i.currency === currency && i.day <= day)
     .sort((a, b) => b.day.localeCompare(a.day))[0]?.amount;
 }
+export function weight(p: Part, basis: Posting['basis']) {
+  return basis === 'tokens' ? (p.tokens ?? null) : basis === 'usage' ? p.charge : p.count;
+}
 export function closeDay(raw: Daily, items: Posting[], engine: string) {
   const day = raw.day;
   const lines = new Map<string, Line>(),
@@ -143,12 +163,27 @@ export function closeDay(raw: Daily, items: Posting[], engine: string) {
     }
     return row;
   }
-  const pools = new Map<string, { amount: number; total: number; offset: number }>();
+  const pools = new Map<
+    string,
+    { amount: number; total: number; offset: number; basis: Posting['basis']; invalid: boolean }
+  >();
+  const poolKey = (channel: string, model = '') => JSON.stringify([channel, model]);
   for (const i of daily)
-    if (i.kind === 'purchase') pools.set(i.channel!, { amount: round(i.amount * i.rate), total: 0, offset: 0 });
+    if (i.kind === 'purchase')
+      pools.set(poolKey(i.channel!, i.model), {
+        amount: round(i.amount * i.rate),
+        total: 0,
+        offset: 0,
+        basis: i.basis,
+        invalid: false,
+      });
+  const find = (p: Part) => pools.get(poolKey(p.channel, p.model)) ?? pools.get(poolKey(p.channel));
   for (const p of raw.parts) {
-    const pool = pools.get(p.channel);
-    if (pool) pool.total += p.count;
+    const pool = find(p);
+    if (!pool) continue;
+    const w = weight(p, pool.basis);
+    if (w === null) pool.invalid = true;
+    else pool.total += w;
   }
   for (const p of [...raw.parts].sort((a, b) => a.user.localeCompare(b.user))) {
     const row = line(p.user);
@@ -163,17 +198,21 @@ export function closeDay(raw: Daily, items: Posting[], engine: string) {
       }
     }
     let cost = p.cost;
-    if (engine === 'newapi') {
-      const pool = pools.get(p.channel);
-      if (pool) {
-        cost = share(pool.amount, pool.offset, p.count, pool.total);
-        pool.offset += p.count;
-      }
-    }
+    const pool = find(p);
+    if (pool) {
+      const w = weight(p, pool.basis);
+      cost = pool.invalid || !pool.total || w === null ? null : share(pool.amount, pool.offset, w, pool.total);
+      pool.offset += w ?? 0;
+    } else if (engine === 'newapi') cost = null;
     row.cost = plus(row.cost, cost);
   }
   for (const pool of pools.values()) if (!pool.total) issues.add('unusedPurchase');
-  for (const i of [...subscriptions, ...daily.filter((x) => x.kind === 'income')]) {
+  for (const i of daily)
+    if (i.reversal) {
+      const row = line(i.user!);
+      row[i.reversal.side] = plus(row[i.reversal.side], -round(i.amount * i.rate));
+    }
+  for (const i of [...subscriptions, ...daily.filter((x) => x.kind === 'income' && !x.reversal)]) {
     const row = line(i.user!);
     if (i.kind === 'subscription') row.subscription = true;
     const value = round(i.amount * i.rate);
