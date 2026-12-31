@@ -1,3 +1,5 @@
+import {cloud,saveCloud,provider,destination} from './cloud.js'
+import {objectStore,offsiteKey} from './offsite.js'
 import {recover} from './recovery.js';
 import { z } from 'zod';
 import { latestSuccessfulBackup, listBackups, listBackupChecks, verifyBackup } from './backupCatalog.js';
@@ -21,6 +23,17 @@ import type {PanelUpdater} from '../system/update-types.js'
 export function registerOperationsRoutes(app: FastifyInstance, { db, config,updater }: { db: Db; config: Config;updater?:PanelUpdater|undefined }): void {
   let ticket:{id:number,name:string,email:string,expires:number}|undefined
   app.get('/api/admin/operations/disaster',async req=>{requireRoot(req.ctx!);return {...await evidence(db),database:await updater?.databaseStatus?.()}})
+  app.post('/api/admin/operations/cloud',async req=>{
+    const ctx=req.ctx!;requireRoot(ctx)
+    if(config.demo)throw new ApiError(403,'Read only')
+    const {target,password}=parse(z.object({target:destination,password:z.string().min(1).max(512)}).strict(),req.body)
+    const [op]=await db.orm.select().from(operators).where(eq(operators.email,ctx.email))
+    if(!op||!await verifyPassword(password,op.passwordHash))throw new ApiError(403,'Denied')
+    try{offsiteKey()}catch{throw new ApiError(409,'RP_BACKUP_KEY required')}
+    await saveCloud(db,target)
+    await writeAudit(db,{actor:ctx.email,action:'operations.cloud',payload:{provider:target.provider},ok:true})
+    return {ok:true}
+  })
   app.post('/api/admin/operations/disaster',async req=>{requireRoot(req.ctx!);parse(z.object({confirmation:z.literal('DRILL')}),req.body);return drill(db,config,req.ctx!.email)})
   app.post('/api/admin/operations/switch',async req=>{
     const ctx=req.ctx!;requireRoot(ctx)
@@ -93,8 +106,9 @@ export function registerOperationsRoutes(app: FastifyInstance, { db, config,upda
   app.post<{Params:{id:string}}>('/api/admin/operations/backups/:id/restore',async req=>{
     requireRoot(req.ctx!)
     const id=parse(backupId,req.params.id)
-    parse(z.object({confirmation:z.literal('RESTORE '+id)}).strict(),req.body)
-    const result=await recover(db,config,id,req.ctx!.email)
+    const {source}=parse(z.object({confirmation:z.literal('RESTORE '+id),source:provider.optional()}).strict(),req.body)
+    const store=source?await objectStore(source,(await cloud(db)).env).catch(()=>{throw new ApiError(409,'Cloud unavailable')}):undefined
+    const result=await recover(db,config,id,req.ctx!.email,false,store)
     ticket={name:result.name,email:req.ctx!.email,id,expires:Date.now()+600000}
     return {...result,managed:!!updater?.switchDatabase&&!config.backupExcludeTables.length}
   })

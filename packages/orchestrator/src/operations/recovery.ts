@@ -1,3 +1,4 @@
+import { retrieve, offsiteKey, type Store } from './offsite.js';
 import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -16,11 +17,11 @@ import { writeAudit } from '../audit.js';
 
 const active = new WeakSet<Db>();
 // No client-supplied file paths, database names, SQL, or connection strings.
-export async function recover(db: Db, config: Config, id: number, actor: string, drill = false) {
+export async function recover(db: Db, config: Config, id: number, actor: string, drill = false, store?: Store) {
   if (config.demo || active.has(db)) throw new ApiError(409, 'Recovery unavailable');
   active.add(db);
   const name = 'recovery_' + randomUUID().replaceAll('-', '');
-  const scope = { backupId: id, name, kind: db.kind };
+  const scope = { backupId: id, name, kind: db.kind, source: store?.provider ?? 'local' };
   let created = false;
   const dir = join(config.backupDirectory, name);
   try {
@@ -36,13 +37,16 @@ export async function recover(db: Db, config: Config, id: number, actor: string,
       throw new ApiError(409, 'A complete backup for this database is required');
     if (db.kind === 'pglite' && row.bytes > 512 * 1024 * 1024)
       throw new ApiError(409, 'Use offline recovery for archives over 512 MiB');
-    const check = await verifyBackup(db, config, id, actor);
-    if (check.check.status !== 'verified') throw new ApiError(409, 'Backup verification failed');
+    if (!store) {
+      const check = await verifyBackup(db, config, id, actor);
+      if (check.check.status !== 'verified') throw new ApiError(409, 'Backup verification failed');
+    }
     await writeAudit(db, { actor, action: 'operations.restore.started', payload: scope, ok: true });
     await mkdir(dir, { mode: 0o700 });
     created = true;
     const archive = join(dir, 'source');
-    await copyFile((await backupFiles(config, row)).archive, archive);
+    if (store) await retrieve(store, offsiteKey(), 'relay-panel/' + db.kind + '/' + row.sha256 + '.rpb', archive);
+    else await copyFile((await backupFiles(config, row)).archive, archive);
     const hash = await inspectBackupFile(archive, AbortSignal.timeout(600000), row.bytes);
     if (hash.sha256 !== row.sha256) throw new ApiError(409, 'Backup changed');
     const inventory = async (query: (sql: string) => Promise<Record<string, unknown>[]>) => {

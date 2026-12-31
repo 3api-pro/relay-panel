@@ -1,3 +1,4 @@
+import { cloud } from './cloud.js';
 import type { Db } from '../db/client.js';
 import type { Config } from '../config.js';
 import { appSettings, backupRuns } from '../db/schema.js';
@@ -5,7 +6,7 @@ import { eq } from 'drizzle-orm';
 import { recover } from './recovery.js';
 import { latestSuccessfulBackup } from './backupCatalog.js';
 import { backupFiles } from './backupFiles.js';
-import { providers, objectStore, offsiteKey, replicate } from './offsite.js';
+import { objectStore, offsiteKey, replicate } from './offsite.js';
 import { ApiError } from '../auth/rbac.js';
 const key = 'operations.drill';
 const tasks = new WeakMap<Db, Promise<unknown>>();
@@ -19,12 +20,27 @@ export async function evidence(db: Db) {
     latest.ageMs <= 48 * 3600000 &&
     latest.backup.id === v?.id &&
     Date.now() - Number(v?.at) < 48 * 3600000;
-  const targets = providers();
+  const { targets, view } = await cloud(db);
+  const ageHours = latest ? Math.round(latest.ageMs / 36000) / 100 : null;
+  const risk = !current || !v?.restored ? 'critical' : !targets.length ? 'local-only' : 'healthy';
   const replicated =
     targets.length &&
-    targets.every((p) => Array.isArray(v?.copies) && v.copies.some((c) => c.provider === p && c.verified));
+    targets.every(
+      (p) =>
+        Array.isArray(v?.copies) &&
+        v.copies.some(
+          (c) =>
+            c.provider === p &&
+            c.verified &&
+            c.bucket === view.find((t) => t.provider === p)?.bucket &&
+            c.region === view.find((t) => t.provider === p)?.region,
+        ),
+    );
   return {
     last: v ?? null,
+    ageHours,
+    destinations: view,
+    risk: risk === 'healthy' && !replicated ? 'unverified' : risk,
     automatic: interval() >= 60000,
     targets,
     running: tasks.has(db),
@@ -50,17 +66,20 @@ export async function drill(db: Db, config: Config, actor: string) {
       changed = result.differences.length;
     } catch {}
     if (restored && row?.sha256) {
-      for (const provider of providers()) {
+      const { env, view } = await cloud(db);
+      for (const { provider, bucket, region } of view) {
         try {
-          copies.push(
-            await replicate(
-              await objectStore(provider),
+          copies.push({
+            bucket,
+            region,
+            ...(await replicate(
+              await objectStore(provider, env),
               offsiteKey(),
               (await backupFiles(config, row)).archive,
               row.databaseKind,
               row.sha256,
-            ),
-          );
+            )),
+          });
         } catch {
           copies.push({ provider, verified: false });
         }

@@ -80,3 +80,31 @@ it('drills on a private copy and reverts the pointer after a failed boot', async
     await rm(dir, { recursive: true, force: true });
   }
 }, 60000);
+
+it('recovers from authenticated remote ciphertext after local file loss', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'rp-remote-'));
+  const ts = await makeTestServer({ config: { backupDirectory: dir } });
+  const prior = process.env.RP_BACKUP_KEY;
+  try {
+    const key = randomBytes(32);
+    process.env.RP_BACKUP_KEY = key.toString('hex');
+    const result = await performPanelBackup(ts.db, ts.config);
+    const file = join(String(result.folder), String(result.file)),
+      remote = join(dir, 'object');
+    const store = {
+      provider: 'fixture',
+      put: (_: string, p: string) => copyFile(p, remote),
+      get: (_: string, p: string) => copyFile(remote, p),
+    };
+    await replicate(store, key, file, ts.db.kind, String(result.sha256));
+    await rm(file);
+    const copy = await recover(ts.db, ts.config, Number(result.backupId), 'test', true, store);
+    expect(copy.tables).toBeGreaterThan(10);
+    expect(copy.source).toBe('fixture');
+  } finally {
+    if (prior === undefined) delete process.env.RP_BACKUP_KEY;
+    else process.env.RP_BACKUP_KEY = prior;
+    await ts.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+}, 60000);

@@ -19,27 +19,27 @@ export function offsiteKey() {
     throw Error('Separate RP_BACKUP_KEY required');
   return Buffer.from(hex, 'hex');
 }
-export async function objectStore(provider: string): Promise<Store> {
-  if (!providers().includes(provider)) throw Error('Storage disabled');
-  const bucket = process.env['RP_' + provider.toUpperCase() + '_BUCKET']!;
+export async function objectStore(provider: string, env=process.env): Promise<Store> {
+  if (!providers(env).includes(provider)) throw Error('Storage disabled');
+  const bucket = env['RP_' + provider.toUpperCase() + '_BUCKET']!;
   if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket)) throw Error('Bucket name invalid');
   if (provider === 'oss') {
     const { default: OSS } = await import('ali-oss');
-    const region = process.env.RP_OSS_REGION;
+    const region = env.RP_OSS_REGION;
     if (
       !region ||
       !/^oss-[a-z0-9-]+$/.test(region) ||
-      !process.env.OSS_ACCESS_KEY_ID ||
-      !process.env.OSS_ACCESS_KEY_SECRET
+      !env.OSS_ACCESS_KEY_ID ||
+      !env.OSS_ACCESS_KEY_SECRET
     )
       throw Error('OSS configuration missing');
     const client = new OSS({
       secure: true,
       region,
       bucket,
-      accessKeyId: process.env.OSS_ACCESS_KEY_ID,
-      accessKeySecret: process.env.OSS_ACCESS_KEY_SECRET,
-      ...(process.env.OSS_SESSION_TOKEN ? { stsToken: process.env.OSS_SESSION_TOKEN } : {}),
+      accessKeyId: env.OSS_ACCESS_KEY_ID,
+      accessKeySecret: env.OSS_ACCESS_KEY_SECRET,
+      ...(env.OSS_SESSION_TOKEN ? { stsToken: env.OSS_SESSION_TOKEN } : {}),
     });
     return {
       provider,
@@ -54,10 +54,10 @@ export async function objectStore(provider: string): Promise<Store> {
   }
   const { S3Client, GetObjectCommand } = await import('@aws-sdk/client-s3');
   const { Upload } = await import('@aws-sdk/lib-storage');
-  const endpoint = process.env.RP_S3_ENDPOINT;
+  const endpoint = env.RP_S3_ENDPOINT;
   if (endpoint && new URL(endpoint).protocol !== 'https:') throw Error('HTTPS required');
   const client = new S3Client({
-    region: process.env.AWS_REGION || 'us-east-1',
+    region: env.AWS_REGION || 'us-east-1',
     ...(endpoint ? { endpoint, forcePathStyle: true } : {}),
   });
   return {
