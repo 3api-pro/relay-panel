@@ -77,4 +77,4 @@ with paramiko.SSHClient() as client:
                         raise ValueError('Oversize')
                     dst.write(chunk)
         status = channel.recv_exit_status()
-        sys.exit(10 if status == 1 and action == 'get' else status)
+        sys.exit(10 if status == 11 and action == 'get' else status)

@@ -79,12 +79,17 @@ def main():
         return 2
     action, digest, length, expected = match.groups()
     with (root / '.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return 7
         obj = root / (digest + '.rpb')
         if action == 'get':
             if not obj.is_file():
-                return 1
+                return 11
             with obj.open('rb') as f:
+                # An open inode stays readable even when retention removes its name.
+                fcntl.flock(lock, fcntl.LOCK_UN)
                 shutil.copyfileobj(f, sys.stdout.buffer)
             return 0
         if action == 'commit':

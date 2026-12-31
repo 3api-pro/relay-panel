@@ -73,7 +73,7 @@ const pg = (cmd, args) => {
   const p = spawnSync(join(bin, cmd), args, {
     env,
     stdio: cmd === 'pg_ctl' ? 'ignore' : 'pipe',
-    timeout: 600000,
+    timeout: cmd === 'pg_restore' ? 1800000 : 600000,
     encoding: 'utf8',
     maxBuffer: 8 * 1024 * 1024,
   });
@@ -141,8 +141,9 @@ try {
     excludedTables: m.excludedTables,
     ms: Date.now() - start,
   };
-  await writeFile('verified.tmp', JSON.stringify(result), { mode: 0o600 });
-  await rename('verified.tmp', slot ? 'engine-' + slot + '.json' : 'verified.json');
+  const receipt = slot ? 'engine-' + slot + '.json' : 'verified.json';
+  await writeFile(receipt+'.tmp', JSON.stringify(result), { mode: 0o600 });
+  await rename(receipt+'.tmp', receipt);
   console.log(JSON.stringify({ backupId: m.backupId, tables, ms: result.ms }));
 } finally {
   if (running) pg('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop']);

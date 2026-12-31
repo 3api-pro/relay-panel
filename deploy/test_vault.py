@@ -33,3 +33,18 @@ class Vault(unittest.TestCase):
             self.assertEqual(run('seal').returncode,0)
             self.assertEqual((root/'engine1'/(key+'.rpb')).read_bytes(),data)
             self.assertFalse(any((root/'objects').iterdir()))
+
+    def test_busy_is_not_missing(self):
+        import fcntl
+        with tempfile.TemporaryDirectory() as folder:
+            def get():
+                return subprocess.run([sys.executable, '-B', '-c',
+                    'import vault,sys;vault.ROOT=vault.Path(sys.argv[1]);sys.exit(vault.main())', folder],
+                    cwd=Path(__file__).parent, capture_output=True,
+                    env={**os.environ,'SSH_ORIGINAL_COMMAND':'get '+'a'*64})
+            self.assertEqual(get().returncode,11)
+            with (Path(folder)/'.lock').open('a') as lock:
+                fcntl.flock(lock,fcntl.LOCK_EX)
+                self.assertEqual(get().returncode,7)
+            (Path(folder)/('a'*64+'.rpb')).write_bytes(b'cipher')
+            self.assertEqual(get().stdout,b'cipher')
