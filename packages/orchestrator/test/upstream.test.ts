@@ -236,6 +236,8 @@ describe('/api/upstream/* HTTP', () => {
       const { cookie } = await ts.seedLogin({ email: 'op@x.com', password: 'pw-123456', role: 'operator' });
       const bal = await ts.app.inject({ method: 'GET', url: '/api/upstream/balances', cookies: { rp_session: cookie } });
       expect(bal.statusCode).toBe(403);
+      const analysis = await ts.app.inject({ method: 'GET', url: '/api/upstream/analysis/sample', cookies: { rp_session: cookie } });
+      expect(analysis.statusCode).toBe(403);
       const links = await ts.app.inject({ method: 'GET', url: '/api/upstream/recharge-links', cookies: { rp_session: cookie } });
       expect(links.statusCode).toBe(403);
       const cfg = await ts.app.inject({ method: 'GET', url: '/api/upstream/vendors/auto-example/config', cookies: { rp_session: cookie } });

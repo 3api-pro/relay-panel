@@ -65,6 +65,17 @@ const vendorConfigBody = z.object({
 export function registerUpstreamRoutes(app: FastifyInstance, deps: SitesServiceDeps): void {
   const service = new SitesService(deps);
 
+  app.get<{ Params: { slug: string }; Querystring: { days?: string } }>(
+    '/api/upstream/analysis/:slug', async (req, reply) => {
+      const ctx = requireCtx(req);
+      requireRoot(ctx);
+      const days = Number(req.query.days ?? 7);
+      if (days !== 7 && days !== 30) throw new ApiError(400, 'Expected 7 or 30 days');
+      reply.header('Cache-Control', 'private, no-store');
+      return service.upstreamHistory(ctx, req.params.slug, days);
+    },
+  );
+
   // ---- 上游余额/可用度（仅 root）----
   app.get<{ Querystring: { days?: string } }>('/api/upstream/balances', async (req) => {
     const ctx = requireCtx(req);

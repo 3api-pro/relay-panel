@@ -171,6 +171,37 @@ export class DemoAdapter implements EngineAdapter {
         },
       },
       stats: {
+        channelBalances: async () => state.channels.map((c, i) => ({
+          id: c.id, name: c.name, enabled: c.enabled, accountType: this.engine === 'newapi' ? 'newapi:1' : 'apikey',
+          models: c.models, routingScopes: ['demo'], rateMultiplier: i === 0 ? 1.25 : 0.85,
+          ...(this.engine === 'sub2api' ? { kind: 'quota' as const, quotaLimit: 500, quotaUsed: i === 2 ? 495 : 125 }
+            : { kind: 'none' as const }),
+        })),
+        accountStats: async (_id, days) => ({ days, requests: days * 12, tokens: days * 12000,
+          revenue: days * 18, cost: days * 10, avgDailyCost: 10 }),
+        observations: async ({ day, page }) => {
+          const items = state.channels.map(c => ({
+            id: day + '-' + c.id, requestId: null, createdAt: day + 'T04:00:00Z',
+            model: c.models[0] ?? null, channelId: c.id,
+            outcome: c.id === '3' ? 'error' as const : 'consumption' as const,
+            inputTokens: null, outputTokens: null, durationMs: null, firstTokenMs: null, charge: null,
+            supplierCost: null, expectedCharge: null, currency: 'USD' as const, billingType: 'unknown' as const,
+          }));
+          return { items: page === 1 ? items : [], sourceIds: page === 1 ? items.map(r => r.id) : [],
+            page, pages: 1, total: items.length, sourceScope: 'consume-and-error-logs' as const };
+        },
+        usageRecords: async ({ from, page }) => {
+          const age = Math.floor((Date.now() + 28800000 - Date.parse(from)) / 86400000);
+          const items = state.channels.flatMap((c, i) => Array.from({ length: 10 }, (_, j) => {
+            const rate = i === 0 ? (age <= 2 ? 1.25 : 1) : 0.85;
+            const price = (10 + j + age % 4) / 100;
+            return { id: from + '-' + c.id + '-' + j, createdAt: from + 'T04:00:00Z', model: c.models[0] ?? null,
+              accountId: c.id, userId: null, subscriptionId: null, requestId: null, billingType: 'balance' as const,
+              activity: 1000, actualCost: price, totalCost: price, accountCost: price * rate, rateMultiplier: 1,
+              accountStatsCost: price, accountRateMultiplier: rate, costUnit: 'USD' as const, settlementProof: 'unavailable' as const };
+          }));
+          return { items: page === 1 ? items : [], total: items.length, page, pages: 1, pageSize: 100 };
+        },
         usage: async (from: Date, to: Date): Promise<UsageSummary> => demoUsage(slug, from, to),
       },
     };

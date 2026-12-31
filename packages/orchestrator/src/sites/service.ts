@@ -1,3 +1,4 @@
+import { channelHistory } from '../upstream/analysis.js';
 import { assertExecutionActive, guardedJobTransaction, lockScheduler } from '../jobs/execution.js';
 import { tenantId } from '../auth/rbac.js';
 import { connect } from 'node:net';
@@ -728,6 +729,14 @@ export class SitesService {
         }
       }),
     );
+  }
+
+  async upstreamHistory(ctx: SessionCtx, slug: string, days: 7 | 30) {
+    requireRoot(ctx);
+    const site = await this.requireSite(ctx, slug);
+    const client = await this.client(site);
+    if (site.engine !== 'sub2api' && site.engine !== 'newapi') throw new ApiError(501, 'Unsupported engine');
+    return channelHistory(client.stats, site.engine, days);
   }
 
   async passiveRecords(ctx: SessionCtx, slug: string, query: { day: string; page: number }) {

@@ -114,7 +114,7 @@ export function demoChannels(slug: string): ChannelRecord[] {
     apiKey: '<redacted>' as const,
     models: c.models,
     // 多数启用，个别停用让画面真实
-    enabled: !(i > 0 && rng.chance(0.18)),
+    enabled: !(i > 0 && rng.chance(0.18)) || (slug === 'acme-relay' && i === 1),
     priority: rng.int(0, 5),
     weight: rng.int(1, 10),
   }));
