@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get, post } from '../api/client';
 import { Card, Button } from './ui';
 const { t, locale } = useI18n();
 const data = ref<{
+  risk: string;
+  ageHours: number | null;
+  destinations: { provider: string; bucket: string; region: string }[];
   score: number;
   automatic: boolean;
   running: boolean;
@@ -36,14 +39,46 @@ async function load(run = false) {
     busy.value = false;
   }
 }
-onMounted(() => load());
+const provider = ref('s3'),
+  bucket = ref(''),
+  region = ref(''),
+  password = ref('');
+let timer: ReturnType<typeof setInterval>;
+onMounted(() => {
+  void load();
+  timer = setInterval(() => {
+    if (!document.hidden && !error.value) void load();
+  }, 60000);
+});
+onUnmounted(() => clearInterval(timer));
+async function save() {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = '';
+  try {
+    await post('/api/admin/operations/cloud', {
+      target: { provider: provider.value, bucket: bucket.value, region: region.value },
+      password: password.value,
+    });
+  } catch (e) {
+    error.value = String(e);
+    return;
+  } finally {
+    password.value = '';
+    busy.value = false;
+  }
+  await load();
+}
 </script>
 <template>
   <Card data-testid="disaster">
-    <template #title>{{ t('dr.drill') }}</template>
+    <template #title>{{ t('move.center') }}</template>
     <div class="space-y-3 text-sm">
       <div v-if="data" class="grid gap-4 md:grid-cols-3">
         <div>
+          <p :class="data.risk === 'healthy' ? 'text-accent' : 'text-amber'">
+            {{ t('move.' + data.risk) }} · {{ data.ageHours ?? '—' }} h
+          </p>
           <strong class="text-2xl">{{ data.score }} / 100</strong>
           <p class="text-muted">{{ t('dr.score') }}</p>
           <p>{{ t('operations.automatic') }} · {{ data.automatic ? '✓' : '—' }} · RP_DRILL_INTERVAL_MS</p>
@@ -69,9 +104,46 @@ onMounted(() => load());
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
-        <Button :disabled="busy || data?.running" @click="load(true)">{{ t('dr.drill') }}</Button
-        ><Button :disabled="busy" @click="load()">{{ t('operations.refresh') }}</Button>
+        <Button :disabled="busy || data?.running" @click="load(true)">{{ t('dr.drill') }}</Button><Button
+          :disabled="busy"
+          @click="load()"
+          >{{ t('operations.refresh') }}</Button
+        >
       </div>
+      <details class="space-y-2">
+        <summary class="cursor-pointer">{{ t('move.cloud') }} · S3 / OSS</summary>
+        <p v-for="d in data?.destinations" :key="d.provider">
+          {{ d.provider.toUpperCase() }} · {{ d.region }} · {{ d.bucket }}
+        </p>
+        <p class="text-muted">
+          {{ t('move.keys') }} · RP_BACKUP_KEY ·
+          {{
+            provider === 's3'
+              ? 'AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY'
+              : 'OSS_ACCESS_KEY_ID / OSS_ACCESS_KEY_SECRET'
+          }}
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <select v-model="provider" class="rounded bg-panel-2 p-2">
+            <option value="s3">S3</option>
+            <option value="oss">OSS</option>
+          </select>
+          <input class="min-w-0 rounded bg-panel-2 p-2" v-model.trim="bucket" :placeholder="t('move.bucket')" />
+          <input
+            class="min-w-0 rounded bg-panel-2 p-2"
+            v-model.trim="region"
+            :placeholder="provider === 's3' ? 'us-east-1' : 'oss-cn-hangzhou'"
+          />
+          <input
+            class="min-w-0 rounded bg-panel-2 p-2"
+            v-model="password"
+            type="password"
+            autocomplete="current-password"
+            :placeholder="t('move.password')"
+          />
+          <Button :disabled="busy || !password || !region || !bucket" @click="save">{{ t('common.save') }}</Button>
+        </div>
+      </details>
       <p v-if="error" role="alert">{{ error }}</p>
     </div>
   </Card>

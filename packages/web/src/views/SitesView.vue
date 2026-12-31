@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MigrationWizard from "../components/MigrationWizard.vue";
 import MigrationPlan from "../components/MigrationPlan.vue";
 import {session} from "../api/session";
 import FleetTransfer from "../components/FleetTransfer.vue";
@@ -321,6 +322,7 @@ async function submitAdopt(): Promise<void> {
 <template>
   <div class="rp-page space-y-5">
     <!-- 顶部标题栏 -->
+<MigrationWizard v-if="session.state.user?.role==='root'" :sites="visibleSites"/>
 <MigrationPlan v-if="session.state.user?.role==='root'"/>
 <FleetTransfer v-if="canWrite && session.state.workspaceRole==='owner'" @refresh="refresh(true)"/>
     <div class="flex items-end justify-between gap-3">

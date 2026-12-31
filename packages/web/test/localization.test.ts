@@ -35,7 +35,8 @@ it('preserves recovery terminology, placeholders and readable labels', () => {
     for (const [k, s] of Object.entries(base)) {
       const translated = local[k]!;
       expect(translated, value + k).not.toContain('\uFFFD');
-      if (k.startsWith('.dr.') || k.startsWith('.operations.')) {
+      if(k==='.move.note')expect(translated,value+k).toMatch(/50.*New API/);
+      if (k.startsWith('.move.') || k.startsWith('.dr.') || k.startsWith('.operations.')) {
         expect(translated, value + k).not.toMatch(/^\s*[-•]|^\s*$/);
         expect(tokens(translated), value + k).toEqual(tokens(s));
         if (k.startsWith('.dr.') && value !== 'en') expect(translated, value + k).not.toBe(s);

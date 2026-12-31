@@ -4,6 +4,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { post } from '../api/client';
 import type { BackupRunView } from '../api/types';
+const source = ref('');
 const props = defineProps<{ backup: BackupRunView }>();
 const { locale, t } = useI18n();
 const l = (zh: string, en: string) => phrase(locale.value, zh, en);
@@ -23,6 +24,7 @@ async function restore() {
   error.value = '';
   try {
     result.value = await post('/api/admin/operations/backups/' + props.backup.id + '/restore', {
+      ...(source.value ? { source: source.value } : {}),
       confirmation: confirmation.value,
     });
   } catch (e) {
@@ -69,6 +71,14 @@ async function activate() {
     </p>
     <p v-if="backup.excludedTables.length">{{ l('请使用完整备份', 'A complete backup is required') }}</p>
     <template v-else-if="!result">
+      <label
+        >{{ t('move.source') }}
+        <select class="rounded border border-border bg-panel p-2" v-model="source" :disabled="busy">
+          <option value="">{{ t('move.local') }}</option>
+          <option value="s3">S3</option>
+          <option value="oss">OSS</option>
+        </select></label
+      >
       <label class="block"
         >{{ l('输入确认文本', 'Type to confirm') }} <code>RESTORE {{ backup.id }}</code>
         <input
