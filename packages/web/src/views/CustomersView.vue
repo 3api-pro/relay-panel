@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CustomerEconomics from "./CustomerEconomics.vue";
 import { computed, inject, onMounted, reactive, ref, type ComputedRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -248,6 +249,7 @@ onMounted(() => {
       </div>
     </div>
 
+    <CustomerEconomics v-if="session.isRoot.value" />
     <!-- 冷启动横幅 -->
     <div
       v-if="!loading && !loadError && coldStart && config"
