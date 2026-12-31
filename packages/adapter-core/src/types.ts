@@ -236,6 +236,8 @@ export interface RechargeSummary {
  * 🔴 引擎按 days 取（1..90，窗口终点固定为今天），不支持任意 from/to 闭区间。
  */
 export interface AccountUsageStat {
+  /** True only when the engine explicitly returned the requested period and a valid USD cost. */
+  costVerified?: boolean;
   requests: number;
   tokens: number;
   revenue: number;

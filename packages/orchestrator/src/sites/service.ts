@@ -751,12 +751,34 @@ export class SitesService {
     return first.some(c => !c.enabled) ? 'attention' : 'healthy';
   }
 
-  async upstreamHistory(ctx: SessionCtx, slug: string, days: 7 | 30) {
+  async routingData(ctx: SessionCtx, slug: string) {
+    requireRoot(ctx);
+    const site = await this.requireSite(ctx, slug);
+    const client = await this.client(site);
+    const [channels, balances] = await Promise.all([client.channels.list(), client.stats.channelBalances?.() ?? []]);
+    return { channels, balances };
+  }
+
+  async routingSpend(ctx: SessionCtx, slug: string, ids: string[]) {
+    requireRoot(ctx);
+    const site = await this.requireSite(ctx, slug);
+    if (site.engine !== 'sub2api' || !ids.length || ids.length > 20) return null;
+    const client = await this.client(site);
+    if (!client.stats.accountStats) return null;
+    const totals = await mapPool(ids, 3, async id => {
+      const stat = await client.stats.accountStats!(id, 7);
+      return stat.costVerified ? stat.cost : NaN;
+    });
+    const total = totals.reduce((n, cost) => n + cost, 0);
+    return Number.isFinite(total) ? total : null;
+  }
+
+  async upstreamHistory(ctx: SessionCtx, slug: string, days: 7 | 30, includeToday = false) {
     requireRoot(ctx);
     const site = await this.requireSite(ctx, slug);
     const client = await this.client(site);
     if (site.engine !== 'sub2api' && site.engine !== 'newapi') throw new ApiError(501, 'Unsupported engine');
-    return channelHistory(client.stats, site.engine, days);
+    return channelHistory(client.stats, site.engine, days, Date.now() + (includeToday ? 86400000 : 0));
   }
 
   async passiveRecords(ctx: SessionCtx, slug: string, query: { day: string; page: number }) {

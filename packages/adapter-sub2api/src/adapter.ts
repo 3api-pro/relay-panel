@@ -670,6 +670,7 @@ export class Sub2apiAdminClient implements EngineAdminClient {
         requests: s.total_requests ?? 0,
         tokens: s.total_tokens ?? 0,
         revenue: s.total_user_cost ?? 0,
+        costVerified: s.days === d && typeof s.total_cost === "number" && Number.isFinite(s.total_cost) && s.total_cost >= 0,
         cost: s.total_cost ?? 0,
         avgDailyCost: s.avg_daily_cost ?? 0,
         days: s.days ?? d,
