@@ -97,3 +97,17 @@ describe('recovery and financial evidence', () => {
     expect(estimateCharge({ ...e, actualCost: null }, [rate]).gap).toBeNull();
   });
 });
+it('restores a verified snapshot to a second database and compares rows without replacing live data',async()=>{
+ temp=await mkdtemp(join(tmpdir(),'restore-panel-'))
+ ts=await makeTestServer({config:{backupDirectory:temp}})
+ const {cookie}=await ts.seedLogin({email:'root@restore.test',role:'root',password:'test-password-123'})
+ const item=await performPanelBackup(ts.db,ts.config)
+ const url='/api/admin/operations/backups/'+item.backupId+'/restore'
+ const run=(confirmation:string)=>ts.app.inject({method:'POST',url,cookies:{rp_session:cookie},payload:{confirmation}})
+ expect((await run('RESTORE 0')).statusCode).toBe(400)
+ await ts.seedLogin({email:'next@restore.test',password:'test-password-123'})
+ const result=await run('RESTORE '+item.backupId)
+ expect(result.statusCode,result.body).toBe(200)
+ expect(result.json().differences).toContainEqual({table:'operators',live:'2',copy:'1'})
+ expect((await ts.db.query('select id from operators')).length).toBe(2)
+},30000)

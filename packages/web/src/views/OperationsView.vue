@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {phrase} from "../phrases";
+import RestorePanel from "../components/RestorePanel.vue";
 import Diagnostics from "../components/Diagnostics.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -7,7 +9,7 @@ import type { BackupRunView, BackupCheckView, BackupsResponse, BackupChecksRespo
 import { Button, Card, Drawer, Field, Select, Table } from '../components/ui';
 import type { TableColumn } from '../components/ui';
 const { t, locale } = useI18n();
-const l = (zh: string, en: string) => locale.value.startsWith('zh') ? zh : en;
+const l = (zh: string, en: string) => phrase(locale.value,zh,en);
 const state = ref<{ deploymentMode: string; accountEmailReady: boolean; emailVerificationRequired: boolean; adminMfaRequired: boolean; adminsWithoutMfa: number;
   backupExcludedTables: string[]; automaticBackupEnabled: boolean; backupOverdue: boolean; backup: { status: string; completedAt?: string; error?: string } | null;
   latestSuccessfulBackup: BackupRunView | null; paidUnfulfilled: number; failedNotifications: number; migrations: string[] } | null>(null);
@@ -158,6 +160,7 @@ onBeforeUnmount(() => { alive = false; ++generation; ++detailGeneration; });
         <p class="break-all text-xs text-muted">{{ l('备份目录内的文件','File under the backup directory') }}：{{ selected.storageKey }}/{{ selected.archiveFile }}</p>
         <p v-if="selected.error" class="text-red">{{ selected.error }}</p>
         <p v-if="selected.sha256" class="break-all font-mono text-xs">SHA-256: {{ selected.sha256 }}</p>
+        <RestorePanel v-if="selected.status === 'succeeded'" :key="selected.id" :backup="selected"/>
         <p v-if="selected.excludedTables.length" class="break-all text-xs text-muted">{{ t('operations.excludedArchives') }}：{{ selected.excludedTables.join(', ') }}</p>
         <div class="space-y-3 rounded border border-border p-3">
           <p class="text-xs leading-6 text-muted">{{ l('核验只读取已登记备份及清单并比较校验值，不恢复数据库、不启动引擎、不导出备份内容。','Verification reads the recorded archive and manifest and compares checksums. It does not restore databases, start engines or export backup contents.') }}</p>

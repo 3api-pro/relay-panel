@@ -1,3 +1,4 @@
+import {recover} from './recovery.js';
 import { z } from 'zod';
 import { latestSuccessfulBackup, listBackups, listBackupChecks, verifyBackup } from './backupCatalog.js';
 import { and, desc, eq, isNull, like, lt, gt, ne, or, sql } from 'drizzle-orm';
@@ -71,6 +72,12 @@ export function registerOperationsRoutes(app: FastifyInstance, { db, config }: {
     parse(z.object({}).strict(), req.body ?? {});
     return verifyBackup(db, config, parse(backupId, req.params.id), req.ctx!.email);
   });
+  app.post<{Params:{id:string}}>('/api/admin/operations/backups/:id/restore',async req=>{
+    requireRoot(req.ctx!)
+    const id=parse(backupId,req.params.id)
+    parse(z.object({confirmation:z.literal('RESTORE '+id)}).strict(),req.body)
+    return recover(db,config,id,req.ctx!.email)
+  })
   app.get<{ Querystring: { afterId?: string } }>('/api/audit/export.csv', async (req, reply) => {
     const ctx = req.ctx!;
     if (ctx.role === 'viewer') throw new ApiError(403, '平台观察员不能导出审计');
