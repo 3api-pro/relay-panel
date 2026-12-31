@@ -52,6 +52,10 @@ class Migration(unittest.TestCase):
                     docker('volume','create',prefix+'_'+key)
                     docker('run','--rm','--network','none','-v',prefix+'_'+key+':/data','python:3.12-alpine','sh','-ec','echo 18 >/data/PG_VERSION; echo fixture >/data/app.db')
                 bundle=site.parent/'package'
+                seed=site.parent/'seed'
+                run('warm',engine,prefix,site,seed,None)
+                self.assertTrue((seed/'seed.json').exists())
+                self.assertFalse((seed/'manifest.json').exists())
                 run('preflight',engine,prefix,site,bundle,None)
                 run('export',engine,prefix,site,bundle,None)
                 sha=digest(bundle/'manifest.json')

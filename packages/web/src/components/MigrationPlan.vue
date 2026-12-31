@@ -2,7 +2,7 @@
 import { phrase } from '../phrases';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const l = (zh: string, en: string) => phrase(locale.value, zh, en);
 const engine = ref('newapi'),
   source = ref('source'),
@@ -77,5 +77,18 @@ const commands = computed(() => {
       </li>
     </ol>
     <p v-else role="alert">{{ l('请使用不同的合法站点标识', 'Choose distinct valid slugs') }}</p>
+    <div v-if="valid" class="space-y-2 break-all">
+      <strong>{{ t('dr.remote') }}</strong>
+      <pre class="whitespace-pre-wrap rounded bg-panel-2 p-2"
+        >{{ commands[1]?.replace(' export ', ' warm ') }}-seed
+python3 deploy/sync.py /srv/private/{{ source }}-seed HOST {{ target }} "$SEED_SHA256"
+↓ {{ l('导出并记录摘要', 'Export and record digest') }}
+{{ commands[1] }}
+python3 deploy/sync.py /srv/private/{{ source }} HOST {{ target }} "$SHA256"
+→ ~/.relay-transfers/{{ target }}</pre>
+      <strong>{{ t('dr.convert') }}</strong>
+      <pre class="whitespace-pre-wrap rounded bg-panel-2 p-2">
+python3 deploy/convert.py {{ engine }} /srv/private/export.json /srv/private/review.json</pre>
+    </div>
   </details>
 </template>

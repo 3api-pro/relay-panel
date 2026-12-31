@@ -89,7 +89,7 @@ def run(action, engine, project, site, bundle, sha):
     site, bundle = site.resolve(), bundle.resolve()
     require(not site.is_relative_to(bundle) and not bundle.is_relative_to(site), 'Separate private directories required')
     require(',' not in str(bundle), 'Invalid path')
-    creating = action in ['export','preflight']
+    creating = action in ['export','preflight','warm']
     volumes = {k:project+'_'+k for k in VOLUMES[engine]}
     existing = docker('volume','ls','-q').splitlines()
     for key,volume in volumes.items():
@@ -97,13 +97,13 @@ def run(action, engine, project, site, bundle, sha):
             require(volume not in existing, 'Target volume already exists')
         else:
             require(volume in existing, 'Missing volume: '+key)
-            stopped(volume)
+            if action!="warm": stopped(volume)
     if creating:
         require(not bundle.exists(),'Use a fresh bundle directory')
         require(bundle.parent.is_dir(),'Create a private parent directory first')
         version = validate_config(site,engine)
-        report = {'format':1,'engine':engine,'version':version,'architecture':docker('info','--format','{{.Architecture}}'),'volumes':{},'files':{}}
-        if action=='export':
+        report = {'format':0 if action=='warm' else 1,'engine':engine,'version':version,'architecture':docker('info','--format','{{.Architecture}}'),'volumes':{},'files':{}}
+        if action in ('export','warm'):
             bundle.mkdir(mode=0o700)
             for key in CONFIG:
                 shutil.copyfile(site/key,bundle/key)
@@ -130,28 +130,28 @@ def run(action, engine, project, site, bundle, sha):
             tag=uuid.uuid4().hex
             docker('volume','create','--label','relay.import='+tag,'--label','com.docker.compose.project='+project,'--label','com.docker.compose.volume='+key,volume)
             require(docker('volume','inspect','-f','{{index .Labels "relay.import"}}',volume)==tag,'Volume conflict')
-        stopped(volume)
+        if action!="warm": stopped(volume)
         args=['run','--rm','-i','--network','none','--read-only','--mount',
               'type=volume,source='+volume+',target=/volume'+('' if action=='restore' else ',readonly')]
         if action!='preflight':
-            args+=['--mount','type=bind,source='+str(bundle)+',target=/bundle'+('' if action=='export' else ',readonly')]
+            args+=['--mount','type=bind,source='+str(bundle)+',target=/bundle'+('' if action in ('export','warm') else ',readonly')]
         script=Path(__file__).read_text().split('\n# HOST ENTRY\n')[0]
         script+="\nworker("+repr(action)+","+repr(key)+")"
         info=json.loads(docker(*args,'python:3.12-alpine','python','-',stdin=script.encode()))
-        stopped(volume)
+        if action!="warm": stopped(volume)
         if creating:
             report['volumes'][key]=info
-            if action=='export':
+            if action in ('export','warm'):
                 report['files'][key+'.tar']=digest(bundle/(key+'.tar'))
         total+=sum(r[3] for r in info.values())+len(info)*2048+10240
         print(key, len(info), 'entries',sum(r[3] for r in info.values()), 'bytes OK')
     if action=='preflight':
         require(shutil.disk_usage(bundle.parent).free>total,'Insufficient archive space')
         print('Estimated required bytes',total)
-    if action=='export':
+    if action in ('export','warm'):
         for key in CONFIG:
             require(digest(site/key)==report['files'][key],'Source configuration changed')
-        manifest=bundle/'manifest.json'
+        manifest=bundle/('seed.json' if action=='warm' else 'manifest.json')
         manifest.write_text(json.dumps(report,sort_keys=True))
         print('Private archive contains credentials. Protect it. SHA256',digest(manifest))
     print(action,engine,report['version'],'OK')
@@ -161,7 +161,7 @@ def worker(action,key):
     os.umask(0o077)
     root=Path('/volume')
     folder=Path('/bundle')
-    expected=None if action in ['export','preflight'] else json.loads((folder/'manifest.json').read_text())['volumes'][key]
+    expected=None if action in ['export','preflight','warm'] else json.loads((folder/'manifest.json').read_text())['volumes'][key]
     if action=='restore':
         require(shutil.disk_usage(root).free>sum(x[3] for x in expected.values()),'Insufficient disk space')
     if action in ['preflight','export']:
@@ -170,8 +170,19 @@ def worker(action,key):
         if key=='newapi_data':
             require(any(p.is_file() for p in root.glob('*.db*')),'SQLite database missing')
     archive=folder/(key+'.tar')
-    result=portable(root,archive,action,expected)
-    if action=='export':
+    if action=='warm':
+        # Only a delta basis. Never eligible for restore, even after renaming.
+        with tarfile.open(archive,'x:',dereference=False) as data:
+            for entry in sorted(root.rglob('*')):
+                if entry.is_file() and not entry.is_symlink():
+                    try:
+                        data.add(entry,arcname='./'+str(entry.relative_to(root)),recursive=False)
+                    except FileNotFoundError:
+                        continue
+        result={}
+    else:
+        result=portable(root,archive,action,expected)
+    if action in ('export','warm'):
         os.chown(archive, folder.stat().st_uid, folder.stat().st_gid)
     print(json.dumps(result))
 
@@ -180,7 +191,7 @@ def worker(action,key):
 if __name__=='__main__':
     os.umask(0o077)
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=['preflight','export','restore','verify'])
+    parser.add_argument('action',choices=['preflight','export','restore','verify','warm'])
     parser.add_argument('engine',choices=VOLUMES)
     parser.add_argument('project')
     parser.add_argument('site',type=Path)
