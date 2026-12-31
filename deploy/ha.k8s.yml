@@ -1,0 +1,58 @@
+apiVersion: v1
+kind: Service
+metadata: {name: relay-panel}
+spec:
+  selector: {app: relay-panel}
+  ports: [{port: 7100, targetPort: 7100}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: relay-panel}
+spec:
+  replicas: 2
+  serviceName: relay-panel
+  podManagementPolicy: Parallel
+  updateStrategy: {type: OnDelete}
+  selector:
+    matchLabels: {app: relay-panel}
+  template:
+    metadata:
+      labels: {app: relay-panel}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 90
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: {app: relay-panel}
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: panel
+          image: relay-panel:2.33.0
+          command: ["node", "dist/index.js"]
+          envFrom:
+            - secretRef: {name: relay-panel-runtime}
+          env:
+            - {name: RP_HA, value: "1"}
+            - {name: RP_LOCAL_PROVISION_ENABLED, value: "0"}
+            - {name: RP_HOST, value: "0.0.0.0"}
+            - {name: PORT, value: "7100"}
+          ports: [{containerPort: 7100}]
+          readinessProbe:
+            httpGet: {path: /readyz, port: 7100}
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 2
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+          volumeMounts:
+            - {name: state, mountPath: /app/packages/orchestrator/data}
+      volumes:
+        - name: state
+          persistentVolumeClaim: {claimName: relay-panel-shared-rwx}

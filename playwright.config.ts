@@ -14,7 +14,7 @@ export default defineConfig({
     timeout: 90000,
     env: {
       PORT: String(port), RP_DB: 'pglite:memory', RP_HOST: '127.0.0.1',
-      RP_SIGNUP_MODE: 'open', RP_DEMO: port === 17352 ? '1' : '0',
+      RP_MONITOR_INTERVAL_MS: '0', RP_SIGNUP_MODE: 'open', RP_DEMO: port === 17352 ? '1' : '0',
       RP_REQUIRE_EMAIL_VERIFICATION: '0',
     },
   })),

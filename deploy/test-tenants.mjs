@@ -40,8 +40,8 @@ async function check(port, id) {
   });
   assert.equal(res.status, 200);
   const data = await res.json();
-  assert.equal(data.connectedSites, id + 1);
-  assert.equal(data.readonlySites, Math.floor((id + 1) / 2));
+  assert.equal(data.connectedSites, (id % 32) + 1);
+  assert.equal(data.readonlySites, Math.floor(((id % 32) + 1) / 2));
   return performance.now() - start;
 }
 try {
@@ -51,14 +51,14 @@ try {
   url.pathname = '/' + name;
   db = await makeDb(url.href);
   await runMigrations(db);
-  for (let n = 1; n <= 32; n++) {
+  for (let n = 1; n <= 1000; n++) {
     const [{ id }] = await db.query("insert into operators(email,role) values($1,'operator') returning id", [
       'tenant' + n + '@example.org',
     ]);
     await db.query(
       `insert into sites(operator_id,slug,label,engine,version,host_port,managed,base_url,readonly)
  select $1::int,'fixture-'||$1::int||'-'||i,'fixture','newapi','test',0,'external','https://example.invalid',i%2=0 from generate_series(1,$2::int) i`,
-      [id, n],
+      [id, ((n - 1) % 32) + 1],
     );
     sessions.push((await createSession(db, id, 1)).token);
   }
@@ -84,11 +84,20 @@ try {
   }
   const times = [],
     start = performance.now();
-  await Promise.all(
-    sessions.map(async (_, id) => {
-      for (let n = 0; n < 40; n++) times.push(await check(ports[0], id));
-    }),
-  );
+  async function sweep(port, rounds) {
+    let next = 0;
+    await Promise.all(
+      Array.from({ length: 100 }, async () => {
+        while (next < sessions.length * rounds) {
+          const index = next++ % sessions.length;
+          const ms = await check(port, index);
+          if (port === ports[0]) times.push(ms);
+        }
+      }),
+    );
+  }
+  await sweep(ports[0], 4);
+  assert.equal(times.length, 4000);
   times.sort((a, b) => a - b);
   const p95 = Math.round(times[Math.floor(times.length * 0.95)]);
   console.log({
@@ -102,7 +111,7 @@ try {
   const fail = performance.now();
   children[0].kill('SIGKILL');
   await awaitReady(ports[1]);
-  await Promise.all(sessions.map((_, i) => check(ports[1], i)));
+  await sweep(ports[1], 1);
   console.log('Sessions after takeover OK', Math.round(performance.now() - fail), 'ms');
 } finally {
   for (const child of children)

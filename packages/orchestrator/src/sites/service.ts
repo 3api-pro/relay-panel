@@ -538,19 +538,23 @@ export class SitesService {
 
   // ---- 读路径 ----
 
+  private visibility(ctx:SessionCtx){
+    if(ctx.role==='root'||ctx.role==='viewer')return undefined
+    return and(eq(sites.operatorId,tenantId(ctx)),ctx.scope?inArray(sites.id,ctx.scope.sites):undefined)
+  }
+
   /** 全量按 id 序；operator 只见自己名下的站（root/viewer 全量） */
   async listSites(ctx: SessionCtx): Promise<SiteView[]> {
     const rows = await this.deps.db.orm
       .select({ site: sites, operatorEmail: operators.email })
       .from(sites)
       .innerJoin(operators, eq(sites.operatorId, operators.id))
+      .where(this.visibility(ctx))
       .orderBy(asc(sites.id));
     const visible = rows.filter((r) => canAccessSite(ctx, r.site));
     const jobMap = await this.activeJobsBySlug(visible.map((r) => r.site.slug));
-    return Promise.all(
-      visible.map(async (r) =>
-        this.toView(r.site, r.operatorEmail, jobMap.get(r.site.slug) ?? null, await this.probe(r.site)),
-      ),
+    return mapPool(visible,12,async r=>
+      this.toView(r.site,r.operatorEmail,jobMap.get(r.site.slug)??null,await this.probe(r.site))
     );
   }
 
@@ -693,7 +697,7 @@ export class SitesService {
 
   /** 可见（未销毁）站点，按 id 序；operator 只见自己名下 */
   private async visibleSites(ctx: SessionCtx): Promise<SiteRow[]> {
-    const rows = await this.deps.db.orm.select({ site: sites }).from(sites).orderBy(asc(sites.id));
+    const rows = await this.deps.db.orm.select({ site: sites }).from(sites).where(and(this.visibility(ctx),ne(sites.status,'destroyed'))).orderBy(asc(sites.id));
     return rows.map((r) => r.site).filter((s) => s.status !== 'destroyed' && canAccessSite(ctx, s));
   }
 
