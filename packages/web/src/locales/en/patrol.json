@@ -12,7 +12,7 @@
   "select": "Select up to 50",
   "preview": "Read-only preview",
   "start": "Run checks",
-  "note": "Manual checks do not change routing or close alerts. Last 20 runs kept until restart.",
+  "note": "Manual checks do not change routing or close alerts. Last 20 runs survive restarts. Interrupted checks fail after timeout.",
   "running": "Running",
   "history": "History",
   "timer": "Scheduled",

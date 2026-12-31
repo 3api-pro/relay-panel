@@ -1,3 +1,4 @@
+import { Patrol } from '../src/alerts/patrol.js';
 import Fastify from 'fastify';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
@@ -67,10 +68,20 @@ async function alertsFor(kind: string, siteId: number): Promise<AlertRow[]> {
     .where(and(eq(alerts.kind, kind), eq(alerts.siteId, siteId)));
 }
 
+it('shares patrol leases and completed history across independent stores', async () => {
+  const first = new Patrol(db), other = new Patrol({...db});
+  const run = await first.claim('verify','manual',['mon-dedup']);
+  expect(run).toBeTruthy();
+  expect(await other.claim('verify','manual',[])).toBeNull();
+  expect((await other.snapshot()).current?.id).toBe(run!.id);
+  await first.execute(run!, async () => 'healthy');
+  expect((await new Patrol(db).snapshot()).history[0]?.rows[0]?.outcome).toBe('healthy');
+});
+
 it('serializes concurrent opens for the same site and kind', async () => {
   const siteId = await seedSite('mon-dedup');
   const notifier = new FakeNotifier();
-  const rows = await Promise.all(Array.from({ length: 8 }, () => openAlert(db, notifier, {
+  const rows = await Promise.all(Array.from({ length: 8 }, () => openAlert({ ...db }, notifier, {
     siteId, kind: 'channel_probe_failed', severity: 'warning', title: 'unavailable',
   })));
   expect(new Set(rows.map(r => r.id)).size).toBe(1);

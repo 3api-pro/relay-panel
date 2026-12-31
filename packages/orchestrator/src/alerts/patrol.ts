@@ -1,3 +1,5 @@
+import { locked, readState, saveState } from '../db/state.js';
+import type { Db } from '../db/client.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { ApiError, requireRoot } from '../auth/rbac.js';
@@ -19,6 +21,57 @@ export class Patrol {
   next: number | null = null;
   interval = 0;
   skipped = 0;
+
+  constructor(private db?: Db) {}
+
+  private async change<T>(fn: (state: { current: Run | null; history: Run[]; lease: number; sequence: number }) => T) {
+    const key = 'ops.patrol.v1';
+    return locked(this.db!, key, async tx => {
+      const state = await readState<{ current: Run | null; history: Run[]; lease: number; sequence: number }>(
+        tx, key, { current: null, history: [], lease: 0, sequence: 0 });
+      const before = JSON.stringify(state);
+      if (state.current && state.lease <= Date.now()) {
+        this.finish(state.current);
+        state.history = [state.current, ...state.history].slice(0, 20);
+        state.current = null;
+      }
+      const result = fn(state);
+      if (JSON.stringify(state) !== before) await saveState(tx, key, state);
+      return result;
+    });
+  }
+
+  snapshot() { return this.change(({ current, history }) => ({ current, history })); }
+
+  async claim(mode: Mode, source: Run['source'], slugs: string[]) {
+    return this.change(state => {
+      if (state.current) return null;
+      const run = this.begin(mode, source, slugs);
+      run.id = ++state.sequence;
+      state.current = run;
+      state.lease = Date.now() + 300_000;
+      return run;
+    }).catch(err => { this.current = null; throw err; });
+  }
+
+  async checkpoint(run: Run) {
+    if (!this.db) return true;
+    return this.change(state => {
+      if (state.current?.id !== run.id) return false;
+      state.current = run;
+      state.lease = Date.now() + 300_000;
+      return true;
+    });
+  }
+
+  async complete(run: Run) {
+    this.finish(run);
+    if (this.db) await this.change(state => {
+      if (state.current?.id !== run.id) return;
+      state.history = [run, ...state.history].slice(0, 20);
+      state.current = null;
+    });
+  }
 
   begin(mode: Mode, source: Run['source'], slugs: string[]): Run {
     if (this.current) throw new ApiError(409, '巡检正在执行');
@@ -43,17 +96,18 @@ export class Patrol {
         const row = run.rows[cursor++]!;
         try { row.outcome = await check(row.slug); }
         catch { row.outcome = 'failed'; }
+        if (!await this.checkpoint(run)) return;
       }
     };
     try { await Promise.all([worker(), worker(), worker()]); }
-    finally { this.finish(run); }
+    finally { await this.complete(run); }
   }
 }
 
 const monitors = new WeakMap<object, Patrol>();
-export function patrolFor(key: object) {
+export function patrolFor(key: Db) {
   let store = monitors.get(key);
-  if (!store) { store = new Patrol(); monitors.set(key, store); }
+  if (!store) { store = new Patrol(key); monitors.set(key, store); }
   return store;
 }
 
@@ -73,7 +127,7 @@ export function registerPatrol(app: FastifyInstance, deps: SitesServiceDeps, ser
     root(req);
     reply.header('Cache-Control', 'no-store');
     return { demo: deps.config.demo, interval: store.interval, next: store.next, skipped: store.skipped,
-      current: store.current, history: store.history };
+      ...await store.snapshot() };
   });
 
   app.post('/api/ops/patrol', async (req, reply) => {
@@ -82,12 +136,13 @@ export function registerPatrol(app: FastifyInstance, deps: SitesServiceDeps, ser
     const parsed = input.safeParse(req.body);
     if (!parsed.success) throw new ApiError(400, '请选择 1 至 50 个站点和有效巡检类型');
     const { mode, slugs } = parsed.data;
-    const run = store.begin(mode, 'manual', [...new Set(slugs)]);
+    const run = await store.claim(mode, 'manual', [...new Set(slugs)]);
+    if (!run) throw new ApiError(409, '巡检正在执行');
     try {
       await writeAudit(deps.db, { actor: ctx.email, action: 'patrol.start', siteId: null,
         payload: { mode, slugs: run.rows.map(r => r.slug), id: run.id }, ok: true });
-    } catch (error) { store.finish(run); throw error; }
-    void store.execute(run, slug => service.inspectSite(ctx, slug, mode));
+    } catch (error) { await store.complete(run); throw error; }
+    void store.execute(run, slug => service.inspectSite(ctx, slug, mode)).catch(() => req.log.error('Patrol persistence failed'));
     return reply.code(202).send({ id: run.id });
   });
 

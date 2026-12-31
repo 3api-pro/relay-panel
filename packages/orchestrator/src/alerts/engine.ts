@@ -1,3 +1,4 @@
+import { locked } from '../db/state.js';
 import { patrolFor, type Outcome } from './patrol.js';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import type {
@@ -113,28 +114,16 @@ export interface OpenAlertInput {
   site?: AlertSiteRef;
 }
 
-const alertQueues = new WeakMap<Db, Map<string, Promise<AlertRow>>>();
-
-/**
- * 开告警（带去重）：已有同 (kind, siteId) 的 open → 只更新 last_seen_at/detail、不重复通知；
- * 否则插入新行并 fire open 事件。detail 入库前过 redactText（detail 常来自上游错误文本）。
- */
 export async function openAlert(db: Db, notifier: Notifier, input: OpenAlertInput): Promise<AlertRow> {
-  let queue = alertQueues.get(db);
-  if (!queue) { queue = new Map(); alertQueues.set(db, queue); }
-  const key = input.kind + ':' + input.siteId;
-  const before = queue.get(key);
-  const work = async () => {
-    if (before) await before.catch(() => undefined);
-    return persistAlert(db, notifier, input);
-  };
-  const pending = work();
-  queue.set(key, pending);
-  try { return await pending; }
-  finally { if (queue.get(key) === pending) queue.delete(key); }
+  const result = await locked(db, 'alert:' + input.kind + ':' + input.siteId, tx => persistAlert(tx, input));
+  if (result.created) await fireSafe(notifier, {
+    type: 'open', alert: result.row,
+    ...(input.site !== undefined ? { site: input.site } : {}),
+  });
+  return result.row;
 }
 
-async function persistAlert(db: Db, notifier: Notifier, input: OpenAlertInput): Promise<AlertRow> {
+async function persistAlert(db: Db, input: OpenAlertInput) {
   const now = toPgTimestamp(new Date());
   const detail = input.detail !== undefined ? redactText(input.detail) : undefined;
 
@@ -147,7 +136,7 @@ async function persistAlert(db: Db, notifier: Notifier, input: OpenAlertInput): 
         .where(and(eq(alerts.id, existing.id), eq(alerts.status, 'open')))
         .returning()
     )[0];
-    return updated ?? existing;
+    if (updated) return { row: updated, created: false };
   }
 
   const inserted = (
@@ -165,12 +154,7 @@ async function persistAlert(db: Db, notifier: Notifier, input: OpenAlertInput): 
       })
       .returning()
   )[0]!;
-  await fireSafe(notifier, {
-    type: 'open',
-    alert: inserted,
-    ...(input.site !== undefined ? { site: input.site } : {}),
-  });
-  return inserted;
+  return { row: inserted, created: true };
 }
 
 /**
@@ -464,14 +448,17 @@ export function startMonitor(deps: MonitorDeps, intervalMs: number): Monitor {
     if (ticking || patrol.current) { patrol.skipped++; return; }
     ticking = true;
     const channelRound = round % CHANNEL_ROUND_EVERY === 0;
-    const run = patrol.begin(channelRound ? 'channels' : 'health', 'timer', []);
+    let run;
     try {
+      run = await patrol.claim(channelRound ? 'channels' : 'health', 'timer', []);
+      if (!run) { patrol.skipped++; return; }
       round++;
 
       const rows = await db.orm.select().from(sites).where(ne(sites.status, 'destroyed'));
       const liveIds = new Set(rows.map((r) => r.id));
       run.rows = rows.map(site => ({ slug: site.slug, outcome: 'pending' }));
       for (const [i, site] of rows.entries()) {
+        if (!await patrol.checkpoint(run)) return;
         try {
           run.rows[i]!.outcome = await probeSite(site, channelRound);
         } catch (err) {
@@ -485,8 +472,7 @@ export function startMonitor(deps: MonitorDeps, intervalMs: number): Monitor {
       for (const id of [...channelBaseline.keys()]) if (!liveIds.has(id)) channelBaseline.delete(id);
       for (const id of [...flaggedDisabled.keys()]) if (!liveIds.has(id)) flaggedDisabled.delete(id);
     } finally {
-      patrol.finish(run);
-      ticking = false;
+      try { if (run) await patrol.complete(run); } finally { ticking = false; }
     }
   }
 
