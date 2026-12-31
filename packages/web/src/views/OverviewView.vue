@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { session } from '../api/session';
+import { watch } from 'vue';
 import OperationsPanel from './OperationsPanel.vue';
 import OnboardingCard from '../components/OnboardingCard.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -16,7 +18,43 @@ import StatCard from '../components/ui/StatCard.vue';
 import StatusDot from '../components/ui/StatusDot.vue';
 
 const router = useRouter();
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const l = (zh: string, en: string) => (locale.value === 'zh' ? zh : en);
+const layoutKey = 'rp:dashboard:1:' + JSON.stringify([session.state.user?.email, session.state.workspaceName]);
+const defaults = { stats: true, operations: true, alerts: true, grid: true, pin: '', interval: 30 };
+const layout = ref({ ...defaults });
+try {
+  const saved = JSON.parse(localStorage.getItem(layoutKey) ?? '{}');
+  for (const k of ['stats', 'operations', 'alerts', 'grid'] as const)
+    if (typeof saved[k] === 'boolean') layout.value[k] = saved[k];
+  if (typeof saved.pin === 'string') layout.value.pin = saved.pin;
+  if ([0, 30, 60, 300].includes(saved.interval)) layout.value.interval = saved.interval;
+} catch {}
+watch(
+  layout,
+  (v) => {
+    try {
+      localStorage.setItem(layoutKey, JSON.stringify(v));
+    } catch {}
+  },
+  { deep: true },
+);
+const limit = ref(24),
+  customizing = ref(false);
+const ordered = computed(() =>
+  [...visibleSites.value]
+    .sort((a, b) => Number(b.slug === layout.value.pin) - Number(a.slug === layout.value.pin))
+    .slice(0, limit.value),
+);
+function schedule() {
+  if (timer !== null) window.clearInterval(timer);
+  timer = layout.value.interval
+    ? window.setInterval(() => {
+        if (!document.hidden) void refresh();
+      }, layout.value.interval * 1000)
+    : null;
+}
+watch(() => layout.value.interval, schedule);
 
 const sites = ref<SiteView[]>([]);
 const alerts = ref<AlertView[]>([]);
@@ -62,7 +100,7 @@ async function refresh(): Promise<void> {
 
 onMounted(() => {
   void refresh();
-  timer = window.setInterval(() => void refresh(), 30_000);
+  schedule();
 });
 onBeforeUnmount(() => {
   pending?.abort();
@@ -143,13 +181,50 @@ function jobKindText(kind: string): string {
       <span v-if="loadError" class="text-red">{{ loadError }}</span>
       <span v-if="alertsUnavailable" class="text-amber">{{ t('overview.alertsUnavailable') }}</span>
       <span v-if="lastUpdate" class="tnum">{{ t('overview.sitesSection') }} · {{ lastUpdate }}</span>
-      <Button size="sm" variant="outline" :loading="refreshing" :disabled="refreshing" @click="revision++; refresh()">
+      <Button
+        size="sm"
+        variant="outline"
+        :loading="refreshing"
+        :disabled="refreshing"
+        @click="
+          revision++;
+          refresh();
+        "
+      >
         {{ t('common.refresh') }}
       </Button>
     </div>
-    <OnboardingCard />
+    <details
+      class="rp-panel px-4 py-3 text-sm"
+      data-testid="customize"
+      @toggle="customizing = ($event.target as HTMLDetailsElement).open"
+    >
+      <summary class="cursor-pointer font-semibold">{{ l('自定义驾驶舱', 'Customize dashboard') }}</summary>
+      <div v-if="customizing" class="mt-3 flex flex-wrap items-center gap-4">
+        <label v-for="(k, i) in ['stats', 'operations', 'alerts', 'grid'] as const" :key="k"
+          ><input type="checkbox" v-model="layout[k]" />
+          {{ [l('指标', 'Metrics'), l('经营趋势', 'Trends'), l('告警', 'Alerts'), l('站点', 'Sites')][i] }}</label
+        >
+        <label class="min-w-0"
+          >{{ l('置顶站点', 'Pin site') }}
+          <select class="max-w-full rounded border border-border bg-panel p-2" v-model="layout.pin">
+            <option value="">—</option>
+            <option v-for="s in visibleSites" :key="s.slug" :value="s.slug">{{ s.label }}</option>
+          </select></label
+        >
+        <label
+          >{{ l('刷新', 'Refresh') }}
+          <select v-model="layout.interval" class="rounded border border-border bg-panel p-2">
+            <option :value="0">{{ l('手动', 'Manual') }}</option>
+            <option v-for="n in [30, 60, 300]" :key="n" :value="n">{{ n }} s</option>
+          </select></label
+        >
+        <button class="text-accent" @click="layout = { ...defaults }">{{ l('恢复默认', 'Reset') }}</button>
+      </div>
+    </details>
+    <OnboardingCard :count="visibleSites.length" />
     <!-- 统计卡 -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div v-if="layout.stats" data-testid="metrics" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <StatCard
         :label="t('overview.statSites')"
         :value="loading ? '' : lastUpdate ? visibleSites.length : '—'"
@@ -174,7 +249,7 @@ function jobKindText(kind: string): string {
       />
       <StatCard
         :label="t('overview.stat24hCost')"
-        :value="loading ? '' : totals[0] ?? '—'"
+        :value="loading ? '' : (totals[0] ?? '—')"
         :loading="loading"
         :icon="CircleDollarSign"
         :hint="coverage(usageStat.priced)"
@@ -186,13 +261,21 @@ function jobKindText(kind: string): string {
       </StatCard>
     </div>
 
-    <OperationsPanel v-if="visibleSites.length" :sites="visibleSites" :alerts="alertsUnavailable ? [] : alerts" :revision="revision" />
+    <OperationsPanel
+      v-if="layout.operations && visibleSites.length"
+      :sites="visibleSites"
+      :alerts="alertsUnavailable ? [] : alerts"
+      :revision="revision"
+    />
 
     <!-- open 告警条 -->
-    <section v-if="alerts.length > 0" class="rp-panel overflow-hidden">
+    <section v-if="layout.alerts && alerts.length > 0" class="rp-panel overflow-hidden">
       <header class="flex items-center justify-between border-b border-[var(--glass-border)] px-4 py-2.5">
         <p class="rp-microlabel">{{ t('overview.openAlerts', { n: alerts.length }) }}</p>
-        <RouterLink to="/alerts" class="flex items-center gap-1 text-xs text-accent transition-opacity hover:opacity-80">
+        <RouterLink
+          to="/alerts"
+          class="flex items-center gap-1 text-xs text-accent transition-opacity hover:opacity-80"
+        >
           {{ t('overview.allAlerts') }} <ArrowRight :size="12" />
         </RouterLink>
       </header>
@@ -214,10 +297,13 @@ function jobKindText(kind: string): string {
     </section>
 
     <!-- 站点卡网格 -->
-    <section>
+    <section v-if="layout.grid">
       <div class="mb-3 flex items-center justify-between">
         <p class="rp-microlabel">{{ t('overview.sitesSection') }}</p>
-        <RouterLink to="/sites" class="flex items-center gap-1 text-xs text-accent transition-opacity hover:opacity-80">
+        <RouterLink
+          to="/sites"
+          class="flex items-center gap-1 text-xs text-accent transition-opacity hover:opacity-80"
+        >
           {{ t('overview.siteManage') }} <ArrowRight :size="12" />
         </RouterLink>
       </div>
@@ -238,7 +324,7 @@ function jobKindText(kind: string): string {
 
       <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <article
-          v-for="s in visibleSites"
+          v-for="s in ordered"
           :key="s.slug"
           class="rp-panel rp-panel-hover cursor-pointer p-4"
           @click="openSite(s)"
@@ -253,7 +339,9 @@ function jobKindText(kind: string): string {
             </div>
             <div class="flex shrink-0 flex-col items-end gap-1">
               <Badge tone="muted" size="sm" mono>{{ s.engine }} · {{ s.version }}</Badge>
-              <Badge v-if="s.managed === 'external'" tone="amber" size="sm">{{ t('overview.externalManaged') }}</Badge>
+              <Badge v-if="s.managed === 'external'" tone="amber" size="sm">{{
+                t('overview.externalManaged')
+              }}</Badge>
             </div>
           </div>
 
@@ -293,6 +381,9 @@ function jobKindText(kind: string): string {
           </div>
         </article>
       </div>
+      <Button v-if="limit < visibleSites.length" class="mt-3" size="sm" @click="limit += 24"
+        >{{ l('加载更多', 'Load more') }} · {{ limit }} / {{ visibleSites.length }}</Button
+      >
     </section>
   </div>
 </template>

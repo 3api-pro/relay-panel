@@ -12,13 +12,35 @@ const loading = ref(false);
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
 const update = ref<SystemUpdateResponse | null>(null);
-const confirming = ref(false), submitting = ref(false), reconnecting = ref(false);
+const confirming = ref(false),
+  submitting = ref(false),
+  reconnecting = ref(false);
 const updateError = ref('');
+const checkFailed = ref(false);
+const phases = ['downloading', 'verifying', 'installing', 'backing_up', 'restarting', 'checking', 'succeeded'];
+const progress = computed(() => Math.max(0, phases.indexOf(update.value?.phase ?? '') + 1));
+const l = (a: string, b: string) => (locale.value === 'zh' ? a : b);
+
 let poll: ReturnType<typeof setTimeout> | undefined;
-let disposed = false, polling = false;
-const busy = computed(() => submitting.value || reconnecting.value || (!!update.value && !['idle', 'succeeded', 'failed'].includes(update.value.phase)));
+let disposed = false,
+  polling = false;
+const busy = computed(
+  () =>
+    submitting.value ||
+    reconnecting.value ||
+    (!!update.value && !['idle', 'succeeded', 'failed'].includes(update.value.phase)),
+);
 const needsReload = computed(() => update.value?.phase === 'succeeded' && update.value.target !== current.value);
-const canUpdate = computed(() => hasUpdate.value && update.value?.supported && !info.value?.prerelease && !busy.value);
+const canUpdate = computed(
+  () =>
+    !loading.value &&
+    !checkFailed.value &&
+    !updateError.value &&
+    hasUpdate.value &&
+    update.value?.supported &&
+    !info.value?.prerelease &&
+    !busy.value,
+);
 async function loadUpdate(): Promise<void> {
   if (polling || disposed) return;
   polling = true;
@@ -36,9 +58,15 @@ async function loadUpdate(): Promise<void> {
 }
 async function startUpdate(): Promise<void> {
   if (!canUpdate.value || !info.value?.latest) return;
-  submitting.value = true; confirming.value = false; updateError.value = '';
+  submitting.value = true;
+  confirming.value = false;
+  updateError.value = '';
   try {
-    update.value = await post<SystemUpdateResponse>('/api/system/update', { target: info.value.latest, confirmed: true }, { silent: true });
+    update.value = await post<SystemUpdateResponse>(
+      '/api/system/update',
+      { target: info.value.latest, confirmed: true },
+      { silent: true },
+    );
   } catch (error) {
     updateError.value = error instanceof Error ? error.message : t('version.updateStatusFailed');
     // A lost HTTP response does not prove the update was rejected. Reconcile before allowing another click.
@@ -49,22 +77,32 @@ async function startUpdate(): Promise<void> {
     void loadUpdate();
   }
 }
-function reload(): void { window.location.reload(); }
-watch(open, value => { if (value) { if (poll) clearTimeout(poll); void loadUpdate(); } else confirming.value = false; });
+function reload(): void {
+  window.location.reload();
+}
+watch(open, (value) => {
+  if (value) {
+    if (poll) clearTimeout(poll);
+    void loadUpdate();
+  } else confirming.value = false;
+});
 
 const current = computed(() => info.value?.current ?? null);
 const hasUpdate = computed(() => info.value?.hasUpdate === true);
 
 async function load(force = false): Promise<void> {
+  if (loading.value) return;
   loading.value = true;
+  confirming.value = false;
   try {
     info.value = await get<SystemVersionResponse>('/api/system/version', {
       silent: true,
       skipAuthRedirect: true,
       ...(force ? { query: { force: '1' } } : {}),
     });
+    checkFailed.value = !!info.value.error;
   } catch {
-    // 拉不到就保持上次结果/空态，不打扰用户
+    checkFailed.value = true;
   } finally {
     loading.value = false;
   }
@@ -109,8 +147,11 @@ onBeforeUnmount(() => {
       :aria-expanded="open"
       @click="open = !open"
     >
-      <span v-if="current" class="font-medium tabular-nums">v{{ current }}</span>
-      <span v-else class="inline-block h-3 w-12 animate-pulse rounded bg-panel-2" />
+      <span class="sm:hidden" :aria-label="l('版本更新', 'Updates')"
+        ><RefreshCw :size="15" :class="busy ? 'animate-spin' : ''"
+      /></span>
+      <span v-if="current" class="hidden font-medium tabular-nums sm:inline">v{{ current }}</span>
+      <span v-else class="hidden sm:inline-block h-3 w-12 animate-pulse rounded bg-panel-2" />
       <span v-if="hasUpdate" class="relative flex size-1.5">
         <span class="absolute inline-flex size-full animate-ping rounded-full bg-amber-400 opacity-75" />
         <span class="relative inline-flex size-1.5 rounded-full bg-amber-400" />
@@ -120,7 +161,7 @@ onBeforeUnmount(() => {
     <Transition name="rp-pop">
       <div
         v-if="open"
-        class="rp-glass rp-glass-strong rp-ver-pop !absolute right-0 top-[calc(100%+8px)] z-50 w-[320px] max-w-[calc(100vw-24px)] p-3"
+        class="rp-glass rp-glass-strong rp-ver-pop right-0 top-[calc(100%+8px)] z-50 w-[320px] max-w-[calc(100vw-24px)] p-3"
         role="dialog"
         :aria-label="t('version.updateAvailable')"
       >
@@ -145,14 +186,12 @@ onBeforeUnmount(() => {
 
         <!-- 状态行：有更新 / 已最新 / 查询失败（三态互斥，绝不把“查不到”说成已最新） -->
         <div class="mt-2 rounded-[10px] border border-[var(--glass-border)] bg-panel-2/40 px-2.5 py-2 text-xs">
-          <template v-if="info?.error">
+          <template v-if="checkFailed || info?.error">
             <p class="text-muted">{{ t('version.checkFailed') }}</p>
-            <p class="mt-0.5 text-[11px] text-muted/80">{{ info.error }}</p>
+            <p class="mt-0.5 text-[11px] text-muted/80">{{ info?.error }}</p>
           </template>
           <template v-else-if="hasUpdate">
-            <p class="font-medium text-amber-400">
-              {{ t('version.updateAvailable') }} · v{{ info?.latest }}
-            </p>
+            <p class="font-medium text-amber-400">{{ t('version.updateAvailable') }} · v{{ info?.latest }}</p>
             <p v-if="publishedText" class="mt-0.5 text-[11px] text-muted">
               {{ t('version.published') }} {{ publishedText }}
             </p>
@@ -166,14 +205,41 @@ onBeforeUnmount(() => {
           </template>
         </div>
 
-        <div v-if="hasUpdate || update?.phase === 'failed' || needsReload || busy" class="mt-3 text-xs" aria-live="polite">
+        <p v-if="update?.reason && !hasUpdate" class="mt-2 break-words text-xs text-muted">{{ update.reason }}</p>
+        <p v-if="update?.backupId" class="mt-2 text-xs text-muted">
+          {{ l('备份编号', 'Backup ID') }} #{{ update.backupId }}
+        </p>
+        <p v-if="updateError && !hasUpdate && !busy" role="alert" class="mt-2 text-xs text-red">
+          {{ updateError }}
+        </p>
+        <div
+          v-if="hasUpdate || update?.phase === 'failed' || needsReload || busy"
+          class="mt-3 text-xs"
+          aria-live="polite"
+        >
           <template v-if="busy">
-            <p class="flex items-center gap-2 font-medium"><RefreshCw :size="14" class="animate-spin" />{{ reconnecting ? t('version.reconnecting') : t(`version.phases.${update?.phase ?? 'downloading'}`) }}</p>
+            <progress
+              class="mb-2 w-full accent-accent"
+              :value="progress"
+              :max="phases.length"
+              :aria-label="l('更新阶段', 'Update stage')"
+            ></progress>
+            <p class="flex items-center gap-2 font-medium">
+              <RefreshCw :size="14" class="animate-spin" />{{
+                reconnecting ? t('version.reconnecting') : t(`version.phases.${update?.phase ?? 'downloading'}`)
+              }}
+            </p>
             <p class="mt-1 text-muted">{{ t('version.progressHint') }}</p>
           </template>
           <template v-else-if="needsReload">
             <p class="text-emerald-500">{{ t('version.updateSucceeded', { version: update?.target }) }}</p>
-            <button type="button" class="mt-2 w-full rounded-lg bg-accent hover:bg-accent-dim px-3 py-2 text-white" @click="reload">{{ t('version.reload') }}</button>
+            <button
+              type="button"
+              class="mt-2 w-full rounded-lg bg-accent hover:bg-accent-dim px-3 py-2 text-white"
+              @click="reload"
+            >
+              {{ t('version.reload') }}
+            </button>
           </template>
           <template v-else>
             <p v-if="update?.error" class="mb-2 text-red-400" role="alert">{{ update.error }}</p>
@@ -181,11 +247,32 @@ onBeforeUnmount(() => {
               <p class="font-medium">v{{ current }} → v{{ info?.latest }}</p>
               <p class="mt-1 leading-relaxed text-muted">{{ t('version.confirmHint') }}</p>
               <div class="mt-2 flex gap-2">
-                <button type="button" class="flex-1 rounded-lg border border-[var(--glass-border)] px-3 py-2" @click="confirming = false">{{ t('version.cancel') }}</button>
-                <button type="button" class="flex-1 rounded-lg bg-accent hover:bg-accent-dim px-3 py-2 text-white disabled:opacity-50" :disabled="!canUpdate" @click="startUpdate">{{ t('version.confirmUpdate') }}</button>
+                <button
+                  type="button"
+                  class="flex-1 rounded-lg border border-[var(--glass-border)] px-3 py-2"
+                  @click="confirming = false"
+                >
+                  {{ t('version.cancel') }}
+                </button>
+                <button
+                  type="button"
+                  class="flex-1 rounded-lg bg-accent hover:bg-accent-dim px-3 py-2 text-white disabled:opacity-50"
+                  :disabled="!canUpdate"
+                  @click="startUpdate"
+                >
+                  {{ t('version.confirmUpdate') }}
+                </button>
               </div>
             </template>
-            <button v-else-if="hasUpdate" type="button" class="w-full rounded-lg bg-accent hover:bg-accent-dim px-3 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50" :disabled="!canUpdate" @click="confirming = true">{{ t('version.oneClickUpdate') }}</button>
+            <button
+              v-else-if="hasUpdate"
+              type="button"
+              class="w-full rounded-lg bg-accent hover:bg-accent-dim px-3 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+              :disabled="!canUpdate"
+              @click="confirming = true"
+            >
+              {{ t('version.oneClickUpdate') }}
+            </button>
             <p v-if="hasUpdate && update?.reason" class="mt-2 leading-relaxed text-muted">{{ update.reason }}</p>
             <p v-if="hasUpdate && info?.prerelease" class="mt-2 text-muted">{{ t('version.stableOnly') }}</p>
           </template>
@@ -209,6 +296,19 @@ onBeforeUnmount(() => {
 
 <style scoped>
 /* 弹层内是密集小字，光靠玻璃透明度会让底层卡片文字透上来叠字；再压一层近实底保证可读 */
+.rp-ver-pop {
+  position: absolute !important;
+  max-height: calc(100dvh - 88px);
+  overflow: auto;
+}
+@media (max-width: 639px) {
+  .rp-ver-pop {
+    position: fixed !important;
+    top: calc(100% + 4px);
+    right: 12px;
+    max-width: calc(100vw - 24px);
+  }
+}
 .rp-ver-pop {
   background:
     linear-gradient(

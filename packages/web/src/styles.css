@@ -346,3 +346,17 @@ body::after {
     background: var(--glass-bg-strong);
   }
 }
+
+/* Keep native controls and horizontally scrollable reports legible in both themes. */
+.rp-page :where(input,select,textarea,fieldset){min-width:0;max-width:100%}
+.rp-page :where(option,optgroup){background:var(--color-panel);color:var(--color-text)}
+.rp-page :where(input[type=checkbox],input[type=radio]){accent-color:var(--color-accent)}
+.rp-page :where(.scroll,.overflow-x-auto){overscroll-behavior-x:contain}
+@media(max-width:639px){
+ .rp-topbar{padding-inline:.65rem}
+ .rp-topbar>div:last-child{gap:.3rem}
+ .rp-page :where(button,summary,select,input:not([type=checkbox],[type=radio],[type=hidden])){min-height:38px}
+ .rp-page :where(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px}
+ .rp-page :where(summary){display:list-item;line-height:1.6}
+ .rp-page :where(.rp-panel){min-width:0;overflow-wrap:anywhere}
+}

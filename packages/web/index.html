@@ -6,22 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#06070a" />
     <!-- 首帧前同步定主题，杜绝亮色用户闪暗（FOUC）。与 useTheme.ts 逻辑一致。 -->
-    <script>
-      (function () {
-        try {
-          var p = localStorage.getItem('rp-theme');
-          var t =
-            p === 'light' || p === 'dark'
-              ? p
-              : window.matchMedia('(prefers-color-scheme: light)').matches
-                ? 'light'
-                : 'dark';
-          document.documentElement.setAttribute('data-theme', t);
-        } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'dark');
-        }
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <!--
       落地页（/welcome）专用字体：Familjen Grotesk / Hanken Grotesk / Instrument Serif / JetBrains Mono。
       生产走真实域名可加载；后台面板不用这些字体，缺失时 LandingView 内已声明 system-ui / serif / monospace 兜底。

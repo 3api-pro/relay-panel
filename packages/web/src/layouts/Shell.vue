@@ -28,6 +28,7 @@ import { navigationFor, type NavigationItem } from '../navigation';
 import Badge from '../components/ui/Badge.vue';
 import ThemeToggle from '../components/ThemeToggle.vue';
 import LanguageSwitcher from '../components/LanguageSwitcher.vue';
+import CommandMenu from '../components/CommandMenu.vue';
 import VersionBadge from '../components/VersionBadge.vue';
 
 /**
@@ -220,7 +221,8 @@ async function onLogout(): Promise<void> {
           <span class="hidden max-w-[220px] truncate text-xs text-muted xl:inline">{{ user?.email }}</span>
           <div class="mx-1 hidden h-4 w-px bg-[var(--glass-border)] sm:block" />
           <!-- 版本徽章：仅 root（部署者）可见，有新版发行时琥珀提示 -->
-          <VersionBadge v-if="isRoot" class="hidden sm:block" />
+          <CommandMenu :items="navItems" />
+          <VersionBadge v-if="isRoot" />
           <LanguageSwitcher />
           <ThemeToggle />
         </div>

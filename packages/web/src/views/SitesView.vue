@@ -73,7 +73,7 @@ async function refresh(initial = false): Promise<void> {
 }
 
 onMounted(() => {
-  if (route.query.adopt === '1') openAdopt();
+  if (route.query.adopt === '1' && canWrite.value) openAdopt();
   void refresh(true);
   void loadVersions();
   void loadCapabilities();
@@ -243,6 +243,7 @@ const aErrors = ref<Record<string, string>>({});
 
 // A friendly name defaults to the address; preserve names the user has edited.
 const aLabelAuto = ref('');
+watch(()=>route.query.adopt,value=>{if(value==='1'&&canWrite.value)openAdopt()});
 watch(aBaseUrl, (v) => {
   if (aLabel.value && aLabel.value !== aLabelAuto.value) return;
   let name = '';

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {useI18n} from 'vue-i18n';
 import { Moon, Sun } from 'lucide-vue-next';
 import { useTheme } from '../composables/useTheme';
 
@@ -6,6 +7,7 @@ import { useTheme } from '../composables/useTheme';
  * 主题切换：太阳/月亮玻璃 chip。点一下在 亮/暗 之间切换。
  * 图标随当前解析主题呈现（暗=月亮，亮=太阳）。
  */
+const {locale}=useI18n();
 const { isDark, toggleTheme } = useTheme();
 </script>
 
@@ -13,8 +15,8 @@ const { isDark, toggleTheme } = useTheme();
   <button
     type="button"
     class="rp-chip-btn"
-    :aria-label="isDark ? '切换到浅色主题' : '切换到深色主题'"
-    :title="isDark ? '浅色主题' : '深色主题'"
+    :aria-label="locale==='zh'?(isDark ? '切换到浅色主题' : '切换到深色主题'):(isDark?'Use light theme':'Use dark theme')"
+    :title="locale==='zh'?(isDark ? '浅色主题' : '深色主题'):(isDark?'Light':'Dark')"
     @click="toggleTheme"
   >
     <Transition name="rp-icon-swap" mode="out-in">
