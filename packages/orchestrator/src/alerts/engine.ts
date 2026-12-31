@@ -1,3 +1,6 @@
+import {restoreHealth} from '../operations/restoreHealth.js'
+import {existsSync} from 'node:fs'
+import {join} from 'node:path'
 import { locked } from '../db/state.js';
 import { patrolFor, type Outcome } from './patrol.js';
 import { and, eq, isNull, ne } from 'drizzle-orm';
@@ -26,6 +29,7 @@ import type { Notifier } from './notify.js';
  */
 
 export type AlertKind =
+  | 'restore_failed'
   | 'site_down'
   | 'job_failed'
   | 'channel_disabled'
@@ -453,6 +457,18 @@ export function startMonitor(deps: MonitorDeps, intervalMs: number): Monitor {
       run = await patrol.claim(channelRound ? 'channels' : 'health', 'timer', []);
       if (!run) { patrol.skipped++; return; }
       round++;
+      if (!config.demo && config.backupDirectory && existsSync(join(config.backupDirectory,'monitor-restores'))) {
+        try {
+          const health=await restoreHealth(config.backupDirectory);
+          const failed=health.filter(r=>r.state!=='ok'&&r.state!=='retry');
+          if(failed.length) await openAlert(db,notifier,{kind:'restore_failed',siteId:null,severity:'critical',
+            title:'灾备恢复验收异常',detail:failed.map(r=>'slot '+r.slot+' '+r.state).join(', ')});
+          else if(health.every(r=>r.state==='ok')){
+            const prior=await findOpenAlert(db,'restore_failed',null);
+            if(prior) await resolveAlert(db,notifier,prior);
+          }
+        }catch{console.warn('[alerts] restore check failed')}
+      }
 
       const rows = await db.orm.select().from(sites).where(ne(sites.status, 'destroyed'));
       const liveIds = new Set(rows.map((r) => r.id));

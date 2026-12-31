@@ -38,6 +38,7 @@
     "spend_spike": "Menghabiskan Spike",
     "quota_breach": "Kode yang melanggar",
     "customer_churn": "Pelanggan Churn",
+    "restore_failed": "Pemulihan gagal",
     "channel_low_balance": "Kota saluran rendah"
   },
   "relTime": {

@@ -38,6 +38,7 @@
     "spend_spike": "Despedida de Spike",
     "quota_breach": "Cota de la brecha",
     "customer_churn": "Cliente Churn",
+    "restore_failed": "Error de restauración",
     "channel_low_balance": "Canales de baja cuota"
   },
   "relTime": {

@@ -69,7 +69,7 @@ const SENSITIVE_ALERT_KINDS: ReadonlySet<string> = new Set([
   'customer_churn',
   'margin_low',
   'cost_spike',
-  'channel_low_balance',
+  'channel_low_balance', 'restore_failed',
 ]);
 /** 非 root 看敏感告警时 detail 的替换文案（不含任何 PII/金额/渠道名） */
 const REDACTED_DETAIL = '（详情含敏感经营/客户数据，仅 root 可见）';

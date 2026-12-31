@@ -38,6 +38,7 @@
     "spend_spike": "Spenden Spike",
     "quota_breach": "Quota Verletzung",
     "customer_churn": "Kundenkrieg",
+    "restore_failed": "Wiederherstellung fehlgeschlagen",
     "channel_low_balance": "Niedrige Kanalquota"
   },
   "relTime": {

@@ -38,6 +38,7 @@
     "spend_spike": "Ganhando Spike",
     "quota_breach": "Quota de violação",
     "customer_churn": "Cliente Churno",
+    "restore_failed": "Falha na restauração",
     "channel_low_balance": "Cálculo de Canais Baixas"
   },
   "relTime": {

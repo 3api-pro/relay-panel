@@ -38,6 +38,7 @@
     "spend_spike": "Spedizione Spike",
     "quota_breach": "Quota di brevi",
     "customer_churn": "Clienti Cronaca",
+    "restore_failed": "Ripristino non riuscito",
     "channel_low_balance": "Basso canale di quota"
   },
   "relTime": {

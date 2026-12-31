@@ -38,6 +38,7 @@
     "spend_spike": "스파이크 지출",
     "quota_breach": "쿼터 위반",
     "customer_churn": "고객  ⁇",
+    "restore_failed": "복구 검증 실패",
     "channel_low_balance": "낮은 채널 쿼터"
   },
   "relTime": {

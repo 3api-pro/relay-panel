@@ -38,6 +38,7 @@
     "spend_spike": "スパイクを",
     "quota_breach": "クーポン 違反",
     "customer_churn": "クライアント チャーナ",
+    "restore_failed": "復元の検証に失敗",
     "channel_low_balance": "低チャンネル関税"
   },
   "relTime": {

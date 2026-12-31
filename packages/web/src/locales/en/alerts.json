@@ -43,6 +43,7 @@
     "spend_spike": "Spend spike",
     "quota_breach": "Quota breach",
     "customer_churn": "Customer churn",
+    "restore_failed": "Restore check failed",
     "channel_low_balance": "Low channel quota"
   },
   "relTime": {

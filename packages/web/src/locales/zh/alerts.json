@@ -43,6 +43,7 @@
     "spend_spike": "消费骤增",
     "quota_breach": "限额触发",
     "customer_churn": "客户流失预警",
+    "restore_failed": "灾备恢复验收异常",
     "channel_low_balance": "渠道额度不足"
   },
   "relTime": {

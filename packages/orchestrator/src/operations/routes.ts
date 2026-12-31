@@ -1,3 +1,4 @@
+import {restoreHealth} from './restoreHealth.js'
 import {readFile,lstat} from 'node:fs/promises'
 import {join} from 'node:path'
 import {walControl} from './wal.js'
@@ -135,18 +136,7 @@ export function registerOperationsRoutes(app: FastifyInstance, { db, config,upda
   app.get('/api/admin/operations/restores',async req=>{
     requireRoot(req.ctx!)
     if(config.demo||req.ctx!.memberId)return []
-    const schema=z.object({slot:z.number().int(),state:z.enum(['ok','retry','failed']),attempt:z.number().int().min(1).max(3),consecutive:z.number().int().nonnegative(),checkedAt:z.string().datetime(),lastSuccess:z.union([z.string().datetime(),z.literal('')])})
-    return Promise.all([0,1,2,3,4].map(async slot=>{
-      const file=join(config.backupDirectory,'restore-'+slot+'.json')
-      try{
-        const info=await lstat(file)
-        if(!info.isFile()||info.size>2048)throw Error()
-        const row=schema.parse(JSON.parse(await readFile(file,'utf8')))
-        const age=Date.now()-Date.parse(row.checkedAt)
-        if(row.slot!==slot||age<0)throw Error()
-        return {...row,state:age>36*3600000?'stale':row.state}
-      }catch{return {slot,state:'unknown',attempt:0,consecutive:0,lastSuccess:''}}
-    }))
+    return restoreHealth(config.backupDirectory)
   })
   app.get('/api/admin/operations/vault',async req=>{
     requireRoot(req.ctx!)

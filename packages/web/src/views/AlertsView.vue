@@ -98,7 +98,7 @@ function severityText(sev: string): string {
   return t('alerts.severity.info');
 }
 
-const KIND_KEYS = ['site_down', 'channel_disabled', 'low_balance', 'job_failed', 'margin_low', 'cost_spike', 'spend_spike', 'quota_breach', 'customer_churn', 'channel_low_balance'];
+const KIND_KEYS = ['site_down', 'channel_disabled', 'low_balance', 'job_failed', 'margin_low', 'cost_spike', 'spend_spike', 'quota_breach', 'customer_churn', 'channel_low_balance','restore_failed'];
 function kindText(kind: string): string {
   if (kind === 'channel_probe_failed') return t('patrol.channelError');
   return KIND_KEYS.includes(kind) ? t(`alerts.kind.${kind}`) : kind;

@@ -813,3 +813,28 @@ describe('告警路由: 权限矩阵与设置', () => {
     expect(clear.json()).toMatchObject({ alertEmailTo: null });
   });
 });
+
+it('deduplicates restore failures, waits through retries and resolves only after all slots pass', async () => {
+  const fs = await import('node:fs/promises');
+  const directory = await fs.mkdtemp((await import('node:os')).tmpdir()+'/rp-check-');
+  const events = new FakeNotifier();
+  const monitor = startMonitor(makeDeps(new FakeAdapter('sub2api'),events,{backupDirectory:directory,demo:false}),0);
+  const save = (slot:number,state:string,checkedAt=new Date().toISOString()) =>
+    fs.writeFile(directory+'/restore-'+slot+'.json',JSON.stringify({slot,state,attempt:1,checkedAt,lastSuccess:checkedAt,consecutive:1}));
+  try {
+    await fs.writeFile(directory+'/monitor-restores','');
+    for(let i=0;i<5;i++) await save(i,'ok');
+    await save(1,'ok',new Date(0).toISOString());
+    await monitor.tick();
+    await monitor.tick();
+    await save(1,'retry');
+    await monitor.tick();
+    expect(events.events.map(e=>e.type)).toEqual(['open']);
+    await save(1,'ok');
+    await monitor.tick();
+    expect(events.events.map(e=>e.type)).toEqual(['open','resolve']);
+  } finally {
+    await monitor.stop();
+    await fs.rm(directory,{recursive:true});
+  }
+});

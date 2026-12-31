@@ -38,6 +38,7 @@
     "spend_spike": "Dépenser Spike",
     "quota_breach": "Quota de rupture",
     "customer_churn": "client churn",
+    "restore_failed": "Échec de restauration",
     "channel_low_balance": "Le canal de la baisse"
   },
   "relTime": {
