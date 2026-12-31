@@ -24,7 +24,7 @@ type Row = {
   uplift: number | null;
 };
 type Report = {
-  limited: boolean;
+
   from: string;
   to: string;
   slug: string;
@@ -179,8 +179,8 @@ async function save() {
     <p class="text-muted">
       {{
         t(
-          '按站点和客户 ID 核算。用量收入取客户扣费，不含充值到账。含订阅的客户不推算收入。成本缺失时不判断盈亏。',
-          'Usage charges exclude deposits. Subscription revenue is not inferred. Missing costs exclude a customer from profit calculations.',
+          '按站点和客户 ID 核算。用量收入取客户扣费，不含充值到账。订阅按已录入的服务期分摊。成本缺失时不判断盈亏。',
+          'Usage charges exclude deposits. Subscriptions use recorded service periods. Missing costs exclude a customer from profit calculations.',
         )
       }}
     </p>
@@ -192,15 +192,7 @@ async function save() {
           {{ t('导出本站全量 CSV', 'Export site CSV') }} ↓
         </button>
       </div>
-      <p v-if="data.limited" class="text-amber">
-        {{
-          t(
-            '本期超过 10,000 条明细，已暂停盈亏判断。可缩短报表周期。',
-            'Over 10,000 records. Profit analysis withheld. Try a shorter period.',
-          )
-        }}
-      </p>
-      <p v-else-if="!data.complete" class="text-amber">
+      <p v-if="!data.complete" class="text-amber">
         {{
           t(
             '用量缺失、分页不完整或存在未归属记录。已暂停本期盈亏判断。',
