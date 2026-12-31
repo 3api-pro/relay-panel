@@ -40,6 +40,7 @@ export function createUpdateChannel(peer: NodeJS.EventEmitter & { send?: ((messa
 
 export function updaterFromChannel(channel: ReturnType<typeof createUpdateChannel> | null): PanelUpdater {
   return {
+    ...(channel?{databaseStatus:()=>channel.call('db-status'),switchDatabase:(name:string,actor:string,fingerprint:string)=>channel.call<boolean>('db-switch',{name,actor,fingerprint})}:{}),
     async status() { return channel ? channel.call<UpdateStatus>('status') : initialUpdateStatus(false, '当前启动方式尚未启用一键更新，请先使用管理更新的启动程序部署此版本'); },
     async start(target, actor,rollback=false) {
       if (!channel) throw new ApiError(409, '当前启动方式不支持一键更新');

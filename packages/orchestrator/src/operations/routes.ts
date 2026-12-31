@@ -14,7 +14,25 @@ import { BACKUP_STATE, performPanelBackup } from './backup.js';
 import { writeAudit } from '../audit.js';
 import { csvCell } from '../billing/aftercare.js';
 
-export function registerOperationsRoutes(app: FastifyInstance, { db, config }: { db: Db; config: Config }): void {
+import {drill,evidence} from './drill.js'
+import {identity} from '../system/database-switch.js'
+import {verifyPassword} from '../auth/passwords.js'
+import type {PanelUpdater} from '../system/update-types.js'
+export function registerOperationsRoutes(app: FastifyInstance, { db, config,updater }: { db: Db; config: Config;updater?:PanelUpdater|undefined }): void {
+  let ticket:{id:number,name:string,email:string,expires:number}|undefined
+  app.get('/api/admin/operations/disaster',async req=>{requireRoot(req.ctx!);return {...await evidence(db),database:await updater?.databaseStatus?.()}})
+  app.post('/api/admin/operations/disaster',async req=>{requireRoot(req.ctx!);parse(z.object({confirmation:z.literal('DRILL')}),req.body);return drill(db,config,req.ctx!.email)})
+  app.post('/api/admin/operations/switch',async req=>{
+    const ctx=req.ctx!;requireRoot(ctx)
+    const t=ticket
+    if(!t||config.demo||!updater?.switchDatabase||ctx.email!==t.email||Date.now()>t.expires)throw new ApiError(409,'Unavailable')
+    const {password}=parse(z.object({confirmation:z.literal('SWITCH '+t.id),name:z.literal(t.name),password:z.string().min(1).max(512)}),req.body)
+    ticket=undefined
+    const [op]=await db.orm.select().from(operators).where(eq(operators.email,ctx.email))
+    if(!op?.passwordHash||!await verifyPassword(password,op.passwordHash))throw new ApiError(403,'Denied')
+    await writeAudit(db,{actor:ctx.email,action:'operations.switch',payload:{id:t.id,name:t.name},ok:true})
+    return {accepted:await updater.switchDatabase(t.name,ctx.email,identity(op.passwordHash,op.mfaSecret))}
+  })
   app.get('/api/local/environment', async req => {
     requireWrite(req.ctx!);
     if (!config.localProvisionEnabled || config.deploymentMode !== 'self-hosted') return { enabled: false, ready: false, checks: [] };
@@ -76,7 +94,9 @@ export function registerOperationsRoutes(app: FastifyInstance, { db, config }: {
     requireRoot(req.ctx!)
     const id=parse(backupId,req.params.id)
     parse(z.object({confirmation:z.literal('RESTORE '+id)}).strict(),req.body)
-    return recover(db,config,id,req.ctx!.email)
+    const result=await recover(db,config,id,req.ctx!.email)
+    ticket={name:result.name,email:req.ctx!.email,id,expires:Date.now()+600000}
+    return {...result,managed:!!updater?.switchDatabase&&!config.backupExcludeTables.length}
   })
   app.get<{ Querystring: { afterId?: string } }>('/api/audit/export.csv', async (req, reply) => {
     const ctx = req.ctx!;

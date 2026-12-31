@@ -13,6 +13,8 @@ export interface UpdateStatus {
   backupId: number | null;
 }
 export interface PanelUpdater {
+  databaseStatus?():Promise<unknown>
+  switchDatabase?(name:string,actor:string,fingerprint:string):Promise<boolean>
   status(): Promise<UpdateStatus>;
   start(target: string, actor: string,rollback?:boolean): Promise<UpdateStatus>;
 }

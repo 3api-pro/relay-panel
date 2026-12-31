@@ -16,7 +16,7 @@ import { writeAudit } from '../audit.js';
 
 const active = new WeakSet<Db>();
 // No client-supplied file paths, database names, SQL, or connection strings.
-export async function recover(db: Db, config: Config, id: number, actor: string) {
+export async function recover(db: Db, config: Config, id: number, actor: string, drill = false) {
   if (config.demo || active.has(db)) throw new ApiError(409, 'Recovery unavailable');
   active.add(db);
   const name = 'recovery_' + randomUUID().replaceAll('-', '');
@@ -73,8 +73,10 @@ export async function recover(db: Db, config: Config, id: number, actor: string)
       const pg = (await import('pg')).default;
       const admin = new pg.Client({ connectionString: config.dbUrl });
       await admin.connect();
+      let pgCreated = false;
       try {
         await admin.query('CREATE DATABASE ' + name + ' TEMPLATE template0 ALLOW_CONNECTIONS false');
+        pgCreated = true;
         await admin.query('REVOKE ALL ON DATABASE ' + name + ' FROM PUBLIC');
         await admin.query('ALTER DATABASE ' + name + ' ALLOW_CONNECTIONS true');
         const url = new URL(config.dbUrl);
@@ -95,7 +97,8 @@ export async function recover(db: Db, config: Config, id: number, actor: string)
           await copy.end();
         }
       } finally {
-        await admin.end();
+        if (drill && pgCreated) await admin.query('DROP DATABASE ' + name).finally(() => admin.end());
+        else await admin.end();
       }
     }
     const current = await inventory((sql) => db.query(sql));
@@ -121,6 +124,6 @@ export async function recover(db: Db, config: Config, id: number, actor: string)
     throw new ApiError(500, 'Recovery failed. Inspect isolated target / 恢复失败，请检查隔离目标 ' + name);
   } finally {
     active.delete(db);
-    if (created) await rm(join(dir, 'source'), { force: true }).catch(() => {});
+    if (created) await rm(drill ? dir : join(dir, 'source'), { force: true, recursive: drill }).catch(() => {});
   }
 }

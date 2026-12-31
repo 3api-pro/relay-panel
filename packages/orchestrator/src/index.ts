@@ -1,5 +1,6 @@
 import { createUpdateChannel, updaterFromChannel } from './system/update-channel.js';
 import type { UpdateMaintenance } from './system/update-routes.js';
+import { drillWorker } from './operations/drill.js';
 import { startBackupWorker, performPanelBackup } from './operations/backup.js';
 import { startObservationWorker } from './services/observations.js';
 import { startBudgetWorker } from './services/budgets.js';
@@ -186,7 +187,7 @@ async function startWorkers(): Promise<void> {
   const paymentReconciliation = !config.demo
     ? startPaymentReconciliation({ config, db }, config.paymentReconcileIntervalMs) : null;
 
-  const backupWorker = !config.demo ? startBackupWorker(db, config) : null;
+  const stopDrill=drillWorker(db,config);const backupWorker = !config.demo ? startBackupWorker(db, config) : null;
   const notificationWorker = !config.demo ? startNotificationWorker(db, config) : null;
   const observationWorker = !config.demo ? startObservationWorker({config,db,adapters,lifecycles,jobs},config.observationIntervalMs) : null;
 
@@ -196,7 +197,7 @@ async function startWorkers(): Promise<void> {
     await budgetWorker?.stop();
     await observationWorker?.stop();
     await notificationWorker?.stop();
-    await backupWorker?.stop();
+    await stopDrill?.();await backupWorker?.stop();
     paymentReconciliation?.stop();
     stopLedgerPull?.();
     customerSnapshot?.stop();

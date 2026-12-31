@@ -25,6 +25,9 @@ await writeFile(join(lock, 'pid'), String(process.pid), { flag: 'wx', mode: 0o60
 
 const npmCli = [config.updateNpmCli, join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js'),
   resolve(dirname(process.execPath), '../lib/node_modules/npm/bin/npm-cli.js')].find(p => p && existsSync(p));
+import {databaseSwitch} from './database-switch.js'
+import {updateActive} from './update-types.js'
+const database=await databaseSwitch(config,directory)
 const version = JSON.parse(await readFile(join(bootstrap, 'package.json'), 'utf8')).version as string;
 let child: ChildProcess | null = null, channel: ReturnType<typeof createUpdateChannel> | null = null;
 let ready = false, stopping = false, exiting = false;
@@ -50,13 +53,20 @@ async function boot(root: string): Promise<void> {
   ready = false;
   const next = fork(join(root, 'packages/orchestrator/dist/index.js'), [], {
     cwd: process.cwd(), execPath: process.execPath, execArgv: [], stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
-    env: { ...process.env, RP_UPDATE_MANAGED: '1', RP_WEB_DIST: join(root, 'packages/web/dist') },
+    env: { ...process.env, ...await database.env(), RP_UPDATE_MANAGED: '1', RP_WEB_DIST: join(root, 'packages/web/dist') },
   });
   child = next;
   channel = createUpdateChannel(next, async (method, args) => {
     if (method === 'ready') { ready = true; return true; }
     if (method === 'status') return manager.status();
+    if(method==='db-status')return database.status()
+    if(method==='db-switch'){
+      if(updateActive(manager.status().phase))throw Error('Busy')
+      const input=args as {actor:string,name:string,fingerprint:string}
+      return database.start(input,{backup:()=>channel!.call<number>('backup',{actor:input.actor},900000),stop,boot:()=>boot(manager.root),activate:()=>channel!.call('activate',undefined,120000),resume:()=>channel!.call('resume'),fatal:()=>void finish(1)})
+    }
     if (method === 'start') {
+      if(database.busy)throw Error('Busy')
       const input = args as { target?: unknown; actor?: unknown;rollback?:boolean };
       if (typeof input?.target !== 'string' || typeof input.actor !== 'string' || input.actor.length > 320) throw new Error('更新请求无效');
       return manager.start(input.target, input.actor,input.rollback===true);
@@ -65,7 +75,7 @@ async function boot(root: string): Promise<void> {
   });
   next.on('error', () => { ready = false; });
   next.on('exit', () => {
-    if (!stopping && !exiting && !['restarting', 'checking'].includes(manager.status().phase)) {
+    if (!database.busy && !stopping && !exiting && !['restarting', 'checking'].includes(manager.status().phase)) {
       // Let the host service manager restart the supervisor, preserving its durable version pointer.
       void finish(1);
     }

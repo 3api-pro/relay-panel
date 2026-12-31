@@ -18,6 +18,19 @@ services:
       RP_SIGNUP_MODE: closed
       RP_BACKUP_DIRECTORY: ./data/panel-backups
       RP_BACKUP_INTERVAL_MS: "86400000"
+      RP_DRILL_INTERVAL_MS: ${RP_DRILL_INTERVAL_MS:-}
+      RP_BACKUP_KEY: ${RP_BACKUP_KEY:-}
+      RP_S3_BUCKET: ${RP_S3_BUCKET:-}
+      AWS_REGION: ${AWS_REGION:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      RP_S3_ENDPOINT: ${RP_S3_ENDPOINT:-}
+      RP_OSS_BUCKET: ${RP_OSS_BUCKET:-}
+      RP_OSS_REGION: ${RP_OSS_REGION:-}
+      OSS_ACCESS_KEY_ID: ${OSS_ACCESS_KEY_ID:-}
+      OSS_ACCESS_KEY_SECRET: ${OSS_ACCESS_KEY_SECRET:-}
+      OSS_SESSION_TOKEN: ${OSS_SESSION_TOKEN:-}
       RP_UPDATE_NPM_CLI: /usr/local/lib/node_modules/npm/bin/npm-cli.js
     volumes:
       - panel_data:/app/packages/orchestrator/data
