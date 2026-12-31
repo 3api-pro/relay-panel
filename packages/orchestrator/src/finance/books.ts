@@ -96,7 +96,7 @@ export async function scan(stats: EngineAdminClient['stats'], engine: string, fr
       const channel = usage ? (r.accountId ?? '') : (r.channelId ?? '');
       const subscription = usage && r.billingType === 'subscription' ? r.subscriptionId || '?' : '';
       const model = r.model ?? '';
-      const tokens = usage ? r.activity : r.tokens;
+      const tokens = r.tokens;
       const key = JSON.stringify([day, r.userId, channel, subscription, model]);
       const part = groups.get(key) ?? {
         day,
@@ -149,7 +149,12 @@ export function quote(items: Posting[], currency: string, day: string) {
 export function weight(p: Part, basis: Posting['basis']) {
   return basis === 'tokens' ? (p.tokens ?? null) : basis === 'usage' ? p.charge : p.count;
 }
-export function closeDay(raw: Daily, items: Posting[], engine: string) {
+export function closeDay(
+  raw: Daily,
+  items: Posting[],
+  engine: string,
+  observe?: (p: Part, cost: number | null) => void,
+) {
   const day = raw.day;
   const lines = new Map<string, Line>(),
     issues = new Set<string>();
@@ -204,6 +209,7 @@ export function closeDay(raw: Daily, items: Posting[], engine: string) {
       cost = pool.invalid || !pool.total || w === null ? null : share(pool.amount, pool.offset, w, pool.total);
       pool.offset += w ?? 0;
     } else if (engine === 'newapi') cost = null;
+    observe?.(p, cost);
     row.cost = plus(row.cost, cost);
   }
   for (const pool of pools.values()) if (!pool.total) issues.add('unusedPurchase');

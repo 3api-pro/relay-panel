@@ -407,6 +407,7 @@ export interface UsageRecord {
   subscriptionId: string | null;
   billingType: 'balance' | 'subscription' | 'unknown';
   activity: number | null;
+  tokens?: number | null;
   actualCost: number | null;
   totalCost: number | null;
   rateMultiplier: number | null;

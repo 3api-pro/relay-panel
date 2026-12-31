@@ -23,6 +23,7 @@ export function normalizeUsageRecord(raw: Record<string, unknown>): UsageRecord 
     id: sourceId, requestId: label(raw.request_id), createdAt: new Date(raw.created_at).toISOString(),
     model: label(raw.model), userId: id(raw.user_id), accountId: id(raw.account_id), subscriptionId: id(raw.subscription_id),
     billingType: raw.billing_type === 0 ? 'balance' : raw.billing_type === 1 ? 'subscription' : 'unknown',
+    tokens: values[0] == null || values[1] == null ? null : values.slice(0,4).reduce<number>((sum,n)=>sum+(n??0),0),
     activity: knownActivity > 0 ? knownActivity : values.slice(0, 4).every(n => n !== null) ? 0 : null,
     actualCost: amount(raw.actual_cost), totalCost, rateMultiplier: amount(raw.rate_multiplier),
     accountStatsCost, accountRateMultiplier,

@@ -215,7 +215,7 @@ export class DemoAdapter implements EngineAdapter {
             const price = (10 + j + age % 4) / 100;
             return { id: day + '-' + c.id + '-' + j, createdAt: day + 'T04:00:00Z', model: c.models[0] ?? null,
               accountId: c.id, userId: (i===0?customers[0]:customers[1+(i*10+j)%Math.max(1,customers.length-1)])?.id ?? null, subscriptionId: null, requestId: null, billingType: 'balance' as const,
-              activity: 1000, actualCost: price, totalCost: price, accountCost: price * rate, rateMultiplier: 1,
+              activity: 1000, tokens:1000, actualCost: price, totalCost: price, accountCost: price * rate, rateMultiplier: 1,
               accountStatsCost: price, accountRateMultiplier: rate, costUnit: 'USD' as const, settlementProof: 'unavailable' as const };
           })));
           return { items: items.slice((page-1)*100,page*100), total: items.length, page, pages: Math.ceil(items.length/100), pageSize: 100 };
