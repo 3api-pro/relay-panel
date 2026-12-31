@@ -13,6 +13,8 @@ const { replicate, retrieve } = await import(
 );
 const key = await readFile('vault.key');
 if (key.length !== 32) throw Error('Missing recovery key');
+const slot = process.env.RP_ENGINE_SLOT;
+if(slot && !/^[1-4]$/.test(slot)) throw Error('Invalid engine slot');
 const manifests = [];
 for (const dir of await readdir(backups, { withFileTypes: true })) {
   if (!dir.isDirectory() || dir.isSymbolicLink()) continue;
@@ -35,7 +37,7 @@ if (
   !m ||
   Date.now() - Date.parse(m.completedAt) > 36 * 3600000 ||
   m.bytes !== (await stat(m.path)).size ||
-  m.bytes > 127 * 1024 * 1024
+  m.bytes > (slot ? 1535 : 127) * 1024 * 1024
 )
   throw Error('Recent scheduled backup required');
 const start = Date.now();
@@ -54,7 +56,7 @@ const ssh = (action, file) => {
   const p = spawnSync(
     process.env.RP_DRILL_PYTHON || 'python3',
     ['-I', 'vault-transfer.py', host, action, m.sha256, ...(file ? [file] : [])],
-    { timeout: 900000, stdio: ['ignore', 'ignore', 'pipe'] },
+    { timeout: slot ? 7200000 : 900000, stdio: ['ignore', 'ignore', 'pipe'] },
   );
   if (p.status !== 0) throw Error('SSH ' + action + ' failed ' + p.status);
 };
@@ -140,9 +142,9 @@ try {
     ms: Date.now() - start,
   };
   await writeFile('verified.tmp', JSON.stringify(result), { mode: 0o600 });
-  await rename('verified.tmp', 'verified.json');
+  await rename('verified.tmp', slot ? 'engine-' + slot + '.json' : 'verified.json');
   console.log(JSON.stringify({ backupId: m.backupId, tables, ms: result.ms }));
 } finally {
   if (running) pg('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop']);
-  await rm(tmp, { recursive: true, force: true });
+  await rm(tmp, { recursive: true, force: true, maxRetries: 15, retryDelay: 300 });
 }
