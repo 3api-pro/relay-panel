@@ -1,3 +1,5 @@
+import {readFile,lstat} from 'node:fs/promises'
+import {join} from 'node:path'
 import {walControl} from './wal.js'
 import {SlidingWindowLimiter} from '../auth/ratelimit.js'
 import {cloud,saveCloud,provider,destination} from './cloud.js'
@@ -107,6 +109,18 @@ export function registerOperationsRoutes(app: FastifyInstance, { db, config,upda
     return result
   })
   let ticket:{id:number,name:string,email:string,expires:number}|undefined
+  app.get('/api/admin/operations/vault',async req=>{
+    requireRoot(req.ctx!)
+    if(config.demo||req.ctx!.memberId)return {configured:false}
+    const path=join(config.backupDirectory,'vault-check.json')
+    try{
+      const info=await lstat(path)
+      if(!info.isFile()||info.size>4096)return {configured:false}
+      const v=z.object({backupId:z.number().int().positive(),tables:z.number().int().positive(),bytes:z.number().positive(),ms:z.number().nonnegative(),completedAt:z.string().datetime(),sourceAt:z.string().datetime(),excludedTables:z.array(z.string())}).parse(JSON.parse(await readFile(path,'utf8')))
+      const age=Date.now()-Date.parse(v.sourceAt)
+      return {configured:true,backupId:v.backupId,tables:v.tables,ms:v.ms,completedAt:v.completedAt,excluded:v.excludedTables.length,current:age>=0&&age<48*3600000&&Date.parse(v.completedAt)>=Date.parse(v.sourceAt)&&Date.parse(v.completedAt)<=Date.now()}
+    }catch{return {configured:false}}
+  })
   app.get('/api/admin/operations/disaster',async req=>{requireRoot(req.ctx!);return {...await evidence(db),database:await updater?.databaseStatus?.()}})
   app.post('/api/admin/operations/cloud',async req=>{
     const ctx=req.ctx!;requireRoot(ctx)

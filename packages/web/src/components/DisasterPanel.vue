@@ -4,6 +4,15 @@ import { useI18n } from 'vue-i18n';
 import { get, post } from '../api/client';
 import { Card, Button } from './ui';
 const { t, locale } = useI18n();
+const vault = ref<{
+  configured: boolean;
+  backupId: number;
+  tables: number;
+  ms: number;
+  completedAt: string;
+  excluded: number;
+  current: boolean;
+}>();
 const data = ref<{
   risk: string;
   ageHours: number | null;
@@ -33,6 +42,9 @@ async function load(run = false) {
     const url = '/api/admin/operations/disaster';
     if (run) await post(url, { confirmation: 'DRILL' });
     data.value = await get(url);
+    vault.value = await get<NonNullable<typeof vault.value>>('/api/admin/operations/vault', {
+      silent: true,
+    }).catch(() => undefined);
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
   } finally {
@@ -74,6 +86,16 @@ async function save() {
   <Card data-testid="disaster">
     <template #title>{{ t('move.center') }}</template>
     <div class="space-y-3 text-sm">
+      <section v-if="vault?.configured" class="mb-3 rounded-xl border border-border bg-panel-2 p-4">
+        <strong :class="vault.current ? 'text-accent' : 'text-amber'"
+          >{{ t('dr.remoteCheck') }} · SSH · #{{ vault.backupId }} {{ vault.current ? '✓' : '⚠' }}</strong
+        >
+        <p>
+          {{ new Date(vault.completedAt).toLocaleString(locale) }} · {{ t('dr.tables') }} {{ vault.tables }} ·
+          {{ vault.ms / 1000 }} s
+        </p>
+        <p v-if="vault.excluded" class="text-amber">{{ t('dr.excluded') }} · {{ vault.excluded }}</p>
+      </section>
       <div v-if="data" class="grid gap-4 md:grid-cols-3">
         <div>
           <p :class="data.risk === 'healthy' ? 'text-accent' : 'text-amber'">
