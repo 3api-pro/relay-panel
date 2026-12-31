@@ -68,6 +68,7 @@ export interface EngineAdminClient {
   };
 
   groups: {
+    migrationList?(): Promise<GroupRecord[]>;
     list(): Promise<GroupRecord[]>;
     create(spec: GroupSpec): Promise<GroupRecord>;
     update(id: string, patch: Partial<GroupSpec>): Promise<GroupRecord>;

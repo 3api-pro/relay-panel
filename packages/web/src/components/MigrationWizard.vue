@@ -123,6 +123,36 @@ async function transferChannel(create = false) {
     channelConfirm.value = '';
   }
 }
+const groupName = ref(''),
+  groupRatio = ref(1),
+  groupPass = ref(''),
+  groupConfirm = ref('');
+watch([source, target], () => {
+  groupName.value = groupPass.value = groupConfirm.value = '';
+  groupRatio.value = 1;
+});
+async function importGroup() {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = '';
+  try {
+    const result = await post<{ verified: boolean }>('/api/admin/migration/group', {
+      source: source.value,
+      target: target.value,
+      name: groupName.value,
+      ratio: groupRatio.value,
+      password: groupPass.value,
+      confirmation: groupConfirm.value,
+    });
+    if (!result.verified) error.value = t('move.review');
+    await refreshHistory();
+  } catch (e) {
+    error.value = String(e);
+  } finally {
+    busy.value = false;
+    groupConfirm.value = groupPass.value = '';
+  }
+}
 const repairing = ref(false);
 const report = ref<{ kind: string; count: number; sha256: string }[]>([]);
 async function verifyReceipt(receipt: string) {
@@ -326,7 +356,7 @@ async function manage(action: 'archive' | 'repair' | 'rollback' | 'history') {
             {{ t('dr.repair') }}
           </button>
           <button
-            v-if="r.state === 'verified'"
+            v-if="r.kind !== 'group' && r.state === 'verified'"
             class="ml-auto text-amber"
             :disabled="busy"
             @click="
@@ -396,6 +426,37 @@ async function manage(action: 'archive' | 'repair' | 'rollback' | 'history') {
         </button>
       </div>
     </section>
+    <details v-if="plan?.writable" class="rounded-xl border border-border p-3">
+      <summary>{{ t('dr.group') }}</summary>
+      <form class="mt-3 flex flex-wrap items-center gap-2" @submit.prevent="importGroup">
+        <label
+          >{{ t('dr.group') }}
+          <input v-model.trim="groupName" required maxlength="64" class="rounded bg-panel-2 p-2"
+        /></label>
+        <label
+          >×
+          <input
+            v-model.number="groupRatio"
+            type="number"
+            min="0.000001"
+            step="any"
+            required
+            class="w-24 rounded bg-panel-2 p-2"
+        /></label>
+        <label>IMPORT {{ target }} <input v-model="groupConfirm" required class="rounded bg-panel-2 p-2" /></label>
+        <input
+          v-model="groupPass"
+          type="password"
+          required
+          autocomplete="current-password"
+          :placeholder="t('move.password')"
+          class="rounded bg-panel-2 p-2"
+        />
+        <Button type="submit" :disabled="busy || groupConfirm !== 'IMPORT ' + target">{{
+          t('common.create')
+        }}</Button>
+      </form>
+    </details>
     <details v-if="source && target && plan" class="space-y-2">
       <summary class="cursor-pointer">{{ t('move.channel') }}</summary>
       <Button :disabled="busy" @click="transferChannel()">{{ t('move.check') }}</Button>

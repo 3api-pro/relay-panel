@@ -18,7 +18,7 @@ it('blocks quota loss, duplicates and privileged accounts', () => {
     'restricted',
   ]);
 });
-it('requires an unchanged preview and reads back the imported account only once', async () => {
+it('requires an unchanged preview and reads back the imported account only once', { timeout: 30000 }, async () => {
   const ts = await makeTestServer();
   try {
     const password = 'local-example-password';
@@ -87,6 +87,12 @@ it('requires an unchanged preview and reads back the imported account only once'
     };
     const write = (route: string, body: Record<string, unknown>) =>
       ts.app.inject({ method: 'POST', cookies, url: base + route, payload: { ...pair, password, ...body } });
+    ts.adapters.newapi.stateFor('newapi').groups.push({ id: 'pro', name: 'pro', ratio: 1.5 });
+    const group = (ratio: number) => write('group', { name: 'pro', ratio, confirmation: 'IMPORT sub2api' });
+    expect((await group(2)).statusCode).toBe(409);
+    expect((await group(1.5)).json().verified).toBe(true);
+    expect((await group(1.5)).json().changed).toBe(false);
+    expect(ts.adapters.sub2api.stateFor('sub2api').groups).toHaveLength(1);
     const save = await write('archive', { data, confirmation: 'ARCHIVE sub2api' });
     expect(save.statusCode, save.body).toBe(200);
     const verify = await ts.app.inject({
@@ -116,7 +122,7 @@ it('requires an unchanged preview and reads back the imported account only once'
       cookies,
       url: base + 'history?source=newapi&target=sub2api',
     });
-    expect(log.json().entries).toHaveLength(2);
+    expect(log.json().entries).toHaveLength(3);
     expect(log.body).not.toContain(user.email);
     const route = {
       name: 'test-route',

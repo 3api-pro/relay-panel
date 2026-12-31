@@ -105,6 +105,91 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
       })),
     };
   });
+  const groupSchema = pair
+    .extend({
+      name: z
+        .string()
+        .regex(/^[A-Za-z0-9_.-]{1,64}$/)
+        .refine((n) => !(n in Object.prototype)),
+      ratio: z.number().positive().max(10000),
+      password: z.string().min(1).max(512),
+      confirmation: z.string(),
+    })
+    .strict();
+  const listGroups = (g: import('@relay-panel/adapter-core').EngineAdminClient['groups']) =>
+    g.migrationList ? g.migrationList() : g.list();
+  app.post(base + '/group', async (req) => {
+    const parsed = groupSchema.safeParse(req.body);
+    if (!parsed.success) throw new ApiError(400, 'Invalid group');
+    const { source, target, name, ratio, password, confirmation } = parsed.data,
+      ctx = req.ctx!;
+    await reauth(ctx, password);
+    if (confirmation !== 'IMPORT ' + target) throw new ApiError(403, 'Denied');
+    const a = await service.migrationClient(ctx, source),
+      b = await service.migrationClient(ctx, target, true);
+    if (a.site.engine === b.site.engine || a.site.baseUrl === b.site.baseUrl || active.has(b.site.id))
+      throw new ApiError(409, 'Invalid target');
+    active.add(b.site.id);
+    try {
+      const same = (item: { name: string }) => item.name.toLowerCase() === name.toLowerCase();
+      const current = (await listGroups(a.client.groups)).filter(same);
+      const group = current[0];
+      if (current.length !== 1 || !group || group.name !== name || group.ratio !== ratio)
+        throw new ApiError(409, 'Source mismatch');
+      const receipt = digest([bind(a.site), bind(b.site), 'group', group.id]);
+      const key = historyKey(b.site.id) + a.site.id + ':' + receipt;
+      const existing = (await listGroups(b.client.groups)).filter(same);
+      const [log] = await db.orm.select().from(appSettings).where(eq(appSettings.key, key));
+      if (existing.length || log) {
+        if (
+          log?.value.state === 'verified' &&
+          existing.length === 1 &&
+          existing[0]?.id === log.value.targetId &&
+          existing[0]?.name === name &&
+          existing[0]?.ratio === ratio
+        )
+          return { receipt, verified: true, changed: false };
+        throw new ApiError(409, 'Group conflict');
+      }
+      const value = {
+        kind: 'group',
+        sourceId: group.id,
+        sourceBinding: bind(a.site),
+        binding: bind(b.site),
+        state: 'pending',
+        name,
+        ratio,
+      };
+      const claim = await db.orm
+        .insert(appSettings)
+        .values({ key, value })
+        .onConflictDoNothing()
+        .returning({ key: appSettings.key });
+      if (!claim.length) throw new ApiError(409, 'Busy');
+      let verified = false;
+      try {
+        const created = await b.client.groups.create({ name, ratio });
+        const rows = (await listGroups(b.client.groups)).filter(same);
+        verified =
+          rows.length === 1 && rows[0]?.name === name && rows[0].id === created.id && rows[0].ratio === ratio;
+        await db.orm
+          .update(appSettings)
+          .set({ value: { ...value, state: verified ? 'verified' : 'review', targetId: created.id } })
+          .where(eq(appSettings.key, key));
+        return { receipt, verified, changed: true };
+      } finally {
+        await writeAudit(db, {
+          actor: ctx.email,
+          siteId: b.site.id,
+          action: 'migration.group',
+          payload: { receipt },
+          ok: verified,
+        });
+      }
+    } finally {
+      active.delete(b.site.id);
+    }
+  });
   app.post(base + '/channel', async (req) => {
     const parsed = pair
       .extend({
@@ -163,8 +248,27 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
           ? { priority: 0, modelMapping: Object.fromEntries(models.map((m) => [m, m])) }
           : {}),
       });
-      const fresh = (await service.listChannels(ctx, target)).find((x) => x.id === written.id);
-      const ok = fresh && fresh.name === name && fresh.baseUrl === baseUrl && fresh.protocol === current.protocol;
+      const read = async () => (await service.listChannels(ctx, target)).find((x) => x.id === written.id);
+      const same = (item: typeof written) =>
+        item.enabled && item.name === name && item.baseUrl === baseUrl && item.protocol === current.protocol;
+      const matches = (item: typeof written) =>
+        b.site.engine === 'newapi'
+          ? digest([...item.models].sort()) === digest([...models].sort())
+          : item.priority === 0;
+      let fresh = await read();
+      if (fresh && same(fresh) && !matches(fresh)) {
+        const again = await read();
+        if (again && same(again) && routeHash(again) === routeHash(fresh)) {
+          await service.updateChannel(
+            ctx,
+            target,
+            written.id,
+            b.site.engine === 'newapi' ? { models } : { priority: 0 },
+          );
+          fresh = await read();
+        }
+      }
+      const ok = fresh && same(fresh) && matches(fresh);
       await db.orm
         .update(appSettings)
         .set({

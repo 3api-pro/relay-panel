@@ -264,6 +264,11 @@ export class NewapiAdminClient implements EngineAdminClient {
   };
 
   groups = {
+    migrationList: async ():Promise<GroupRecord[]>=>{
+      const ratios=await this.groupRatios(true)
+      const names=await this.http.get<string[]>('/api/group/')
+      return [...new Set([...names,...Object.keys(ratios)])].map(name=>({name,id:name,ratio:ratios[name]??1}))
+    },
     // new-api 分组本质是 option GroupRatio 的键；GET /api/group 只给名字数组。
     list: async (): Promise<GroupRecord[]> => {
       const names = await this.http.get<string[]>('/api/group/');
@@ -273,7 +278,8 @@ export class NewapiAdminClient implements EngineAdminClient {
 
     // create/update = 改 option GroupRatio JSON（需 root 权限）
     create: async (spec: GroupSpec): Promise<GroupRecord> => {
-      const ratios = await this.groupRatios();
+      const ratios = await this.groupRatios(true);
+      if(spec.name in ratios)throw Error('Group already exists')
       ratios[spec.name] = spec.ratio;
       await this.http.put('/api/option/', { key: 'GroupRatio', value: JSON.stringify(ratios) });
       return { id: spec.name, name: spec.name, ratio: spec.ratio };
@@ -467,13 +473,16 @@ export class NewapiAdminClient implements EngineAdminClient {
     return out;
   }
 
-  private async groupRatios(): Promise<Record<string, number>> {
+  private async groupRatios(strict=false): Promise<Record<string, number>> {
     const opts = await this.options();
     const raw = opts.GroupRatio;
     if (!raw) return {};
     try {
-      return JSON.parse(raw) as Record<string, number>;
+      const data=JSON.parse(raw)
+      if(strict&&(!data||typeof data!=='object'||Array.isArray(data)||Object.values(data).some(v=>typeof v!=='number'||!Number.isFinite(v))))throw Error()
+      return data as Record<string, number>;
     } catch {
+      if(strict)throw Error('Malformed group ratios')
       return {};
     }
   }
