@@ -57,9 +57,9 @@ async function boot(root: string): Promise<void> {
     if (method === 'ready') { ready = true; return true; }
     if (method === 'status') return manager.status();
     if (method === 'start') {
-      const input = args as { target?: unknown; actor?: unknown };
+      const input = args as { target?: unknown; actor?: unknown;rollback?:boolean };
       if (typeof input?.target !== 'string' || typeof input.actor !== 'string' || input.actor.length > 320) throw new Error('更新请求无效');
-      return manager.start(input.target, input.actor);
+      return manager.start(input.target, input.actor,input.rollback===true);
     }
     throw new Error('更新操作无效');
   });

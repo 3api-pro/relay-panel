@@ -41,9 +41,9 @@ export function createUpdateChannel(peer: NodeJS.EventEmitter & { send?: ((messa
 export function updaterFromChannel(channel: ReturnType<typeof createUpdateChannel> | null): PanelUpdater {
   return {
     async status() { return channel ? channel.call<UpdateStatus>('status') : initialUpdateStatus(false, '当前启动方式尚未启用一键更新，请先使用管理更新的启动程序部署此版本'); },
-    async start(target, actor) {
+    async start(target, actor,rollback=false) {
       if (!channel) throw new ApiError(409, '当前启动方式不支持一键更新');
-      try { return await channel.call<UpdateStatus>('start', { target, actor }); }
+      try { return await channel.call<UpdateStatus>('start', { target, actor, ...(rollback?{rollback}: {}) }); }
       catch (err) { throw new ApiError(409, err instanceof Error ? err.message : '无法启动更新'); }
     },
   };

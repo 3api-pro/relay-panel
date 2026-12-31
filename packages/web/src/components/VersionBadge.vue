@@ -11,7 +11,7 @@ const info = ref<SystemVersionResponse | null>(null);
 const loading = ref(false);
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
-const update = ref<SystemUpdateResponse | null>(null);
+const update = ref<(SystemUpdateResponse & { rollbackVersion?: string }) | null>(null);
 const confirming = ref(false),
   submitting = ref(false),
   reconnecting = ref(false);
@@ -56,15 +56,28 @@ async function loadUpdate(): Promise<void> {
     if (!disposed && (busy.value || open.value)) poll = setTimeout(() => void loadUpdate(), 3000);
   }
 }
-async function startUpdate(): Promise<void> {
-  if (!canUpdate.value || !info.value?.latest) return;
+async function startUpdate(rollback = false): Promise<void> {
+  const target = rollback ? update.value?.rollbackVersion : info.value?.latest;
+  if (!target || busy.value || !update.value?.supported || (!rollback && !canUpdate.value)) return;
+  if (
+    rollback &&
+    !window.confirm(
+      l(
+        '备份后回滚应用，数据库保持不变。确认回滚至 ',
+        'Back up and roll back the application only. Keep current data. Continue to ',
+      ) +
+        target +
+        '?',
+    )
+  )
+    return;
   submitting.value = true;
   confirming.value = false;
   updateError.value = '';
   try {
     update.value = await post<SystemUpdateResponse>(
       '/api/system/update',
-      { target: info.value.latest, confirmed: true },
+      { target, confirmed: true, ...(rollback ? { rollback: true } : {}) },
       { silent: true },
     );
   } catch (error) {
@@ -213,7 +226,7 @@ onBeforeUnmount(() => {
           {{ updateError }}
         </p>
         <div
-          v-if="hasUpdate || update?.phase === 'failed' || needsReload || busy"
+          v-if="hasUpdate || update?.rollbackVersion || update?.phase === 'failed' || needsReload || busy"
           class="mt-3 text-xs"
           aria-live="polite"
         >
@@ -243,6 +256,13 @@ onBeforeUnmount(() => {
           </template>
           <template v-else>
             <p v-if="update?.error" class="mb-2 text-red-400" role="alert">{{ update.error }}</p>
+            <button
+              v-if="!confirming && update?.supported && update.rollbackVersion && !updateError"
+              class="my-2 w-full rounded border border-border p-2"
+              @click="startUpdate(true)"
+            >
+              {{ l('回滚应用至', 'Roll back app to') }} v{{ update.rollbackVersion }}
+            </button>
             <template v-if="confirming">
               <p class="font-medium">v{{ current }} → v{{ info?.latest }}</p>
               <p class="mt-1 leading-relaxed text-muted">{{ t('version.confirmHint') }}</p>
@@ -258,7 +278,7 @@ onBeforeUnmount(() => {
                   type="button"
                   class="flex-1 rounded-lg bg-accent hover:bg-accent-dim px-3 py-2 text-white disabled:opacity-50"
                   :disabled="!canUpdate"
-                  @click="startUpdate"
+                  @click="startUpdate()"
                 >
                   {{ t('version.confirmUpdate') }}
                 </button>

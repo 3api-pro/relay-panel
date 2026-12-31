@@ -1,5 +1,6 @@
 export type UpdatePhase = 'idle' | 'downloading' | 'verifying' | 'installing' | 'backing_up' | 'restarting' | 'checking' | 'succeeded' | 'failed';
 export interface UpdateStatus {
+  rollbackVersion?:string;
   supported: boolean;
   reason: string | null;
   phase: UpdatePhase;
@@ -13,7 +14,7 @@ export interface UpdateStatus {
 }
 export interface PanelUpdater {
   status(): Promise<UpdateStatus>;
-  start(target: string, actor: string): Promise<UpdateStatus>;
+  start(target: string, actor: string,rollback?:boolean): Promise<UpdateStatus>;
 }
 export const updateActive = (phase: UpdatePhase): boolean => !['idle', 'succeeded', 'failed'].includes(phase);
 export function initialUpdateStatus(supported: boolean, reason: string | null = null): UpdateStatus {

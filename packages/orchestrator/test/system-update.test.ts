@@ -110,3 +110,38 @@ describe('update API permissions and maintenance', () => {
     } finally { await ts.close(); }
   });
 });
+it('only rolls back to the previous managed version and backs up again',async()=>{
+ const {subject,runtime}=await manager()
+ await subject.start('2.14.1','owner');await subject.idle()
+ expect(subject.status().rollbackVersion).toBe('2.14.0')
+ await expect(subject.start('2.13.0','owner',true)).rejects.toThrow()
+ await subject.start('2.14.0','owner',true);await subject.idle()
+ expect(subject.version).toBe('2.14.0')
+ expect(subject.status().rollbackVersion).toBeUndefined()
+ expect(runtime.backup).toHaveBeenCalledTimes(2)
+})
+it('isolates layouts by user and workspace and restricts diagnostics',async()=>{
+ const ts=await makeTestServer()
+ try{
+ const url='/api/auth/dashboard/own',payload={order:['alerts','grid','stats','operations'],alerts:true,stats:true,grid:false,operations:false,pin:'a',interval:60}
+ for(const role of ['root','operator'] as const){
+ const {cookie}=await ts.seedLogin({email:role+'@layout.test',password:'example-test-231',role})
+ const cookies={rp_session:cookie}
+ expect((await ts.app.inject({url,cookies})).json()).toEqual({layout:null})
+ expect((await ts.app.inject({method:'PUT',url,cookies,payload})).statusCode).toBe(200)
+ expect((await ts.app.inject({url,cookies})).json()).toEqual({layout:payload})
+ expect((await ts.app.inject({url:'/api/auth/dashboard/2',cookies})).json()).toEqual({layout:null})
+ expect((await ts.app.inject({method:'PUT',url,cookies,payload:{...payload,order:Array(4).fill('grid')}})).statusCode).toBe(400)
+ expect((await ts.app.inject({url:'/api/admin/diagnostics',cookies})).statusCode).toBe(role==='root'?200:403)
+ }
+ }finally{await ts.close()}
+})
+it('bounds failed query history without storing SQL or values',async()=>{
+ const {observe}=await import('../src/system/insights.js')
+ const db={query:async(_text:string)=>{throw Error('private')}}
+ const read=observe(db)
+ for(let i=0;i<104;i++)await db.query("select 'secret-value'").catch(()=>{})
+ expect(read().recent).toHaveLength(100)
+ expect(JSON.stringify(read())).not.toContain('secret-value')
+ expect(read().errors).toBe(104)
+})

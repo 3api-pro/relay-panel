@@ -49,3 +49,14 @@ describe('version badge one-click update', () => {
     app.unmount(); const count = api.get.mock.calls.length; await vi.advanceTimersByTimeAsync(10_000); expect(api.get).toHaveBeenCalledTimes(count);
   });
 });
+it('offers a confirmed app rollback even on the latest version',async()=>{
+ Object.assign(status,{rollbackVersion:'2.13.9',phase:'succeeded',target:'2.14.0'})
+ api.get.mockImplementation(async path=>path==='/api/system/update'?{...status}:{current:'2.14.0',latest:'2.14.0',hasUpdate:false})
+ vi.stubGlobal('confirm',vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true))
+ try{
+ await mount()
+ button('回滚应用至 v2.13.9').click();await flush();expect(api.post).not.toHaveBeenCalled()
+ button('回滚应用至 v2.13.9').click();await flush()
+ expect(api.post).toHaveBeenCalledExactlyOnceWith('/api/system/update',{target:'2.13.9',confirmed:true,rollback:true},{silent:true})
+ }finally{vi.unstubAllGlobals()}
+})

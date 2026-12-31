@@ -51,14 +51,14 @@ export class UpdateManager {
   }
   private async save(): Promise<void> { await atomicJson(join(this.directory, 'state.json'), this.saved); }
   private async phase(phase: UpdatePhase): Promise<void> { this.saved.status.phase = phase; await this.save(); }
-  async start(target: string, actor: string): Promise<UpdateStatus> {
+  async start(target: string, actor: string,rollback=false): Promise<UpdateStatus> {
     if (!this.saved.status.supported) throw new Error(this.saved.status.reason!);
     if (this.task || this.starting) throw new Error('已有更新正在进行');
-    if (!stableVersion(target) || compareSemver(target, this.version) <= 0) throw new Error('请选择比当前版本更新的稳定发行版');
+    if (!stableVersion(target) || (rollback ? target!==this.saved.status.rollbackVersion||compareSemver(target,this.version)>=0 : compareSemver(target, this.version) <= 0)) throw new Error('请选择比当前版本更新的稳定发行版');
     this.starting = true;
     try {
       this.saved.actor = actor;
-      this.saved.status = { ...initialUpdateStatus(true), id: randomUUID(), phase: 'downloading', from: this.version, target, startedAt: new Date().toISOString() };
+      this.saved.status = { ...initialUpdateStatus(true),...(this.saved.status.rollbackVersion?{rollbackVersion:this.saved.status.rollbackVersion}:{}), id: randomUUID(), phase: 'downloading', from: this.version, target, startedAt: new Date().toISOString() };
       await this.save();
       this.task = this.execute(target, actor).catch(() => { this.saved.status.supported = false; this.saved.status.reason = '无法保存更新状态，请检查宿主机磁盘'; }).finally(() => { this.task = null; });
       return this.status();
@@ -76,6 +76,7 @@ export class UpdateManager {
       // stop() must confirm process exit; it may not launch a second process on a live port/database.
       await this.runtime.stop(); stopped = true;
       await this.phase('checking'); await this.runtime.boot(root);
+      if(compareSemver(target,oldVersion)>0)this.saved.status.rollbackVersion=oldVersion;else delete this.saved.status.rollbackVersion;
       this.saved.currentRoot = root; this.saved.currentVersion = target; await this.save(); committed = true;
       await this.runtime.activate();
       this.saved.status.completedAt = new Date().toISOString(); await this.phase('succeeded');
