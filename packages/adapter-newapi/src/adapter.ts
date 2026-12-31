@@ -1,4 +1,4 @@
-import { observations } from './observations.js';
+import { normalizeObservation, observations } from './observations.js';
 import type {
   ChannelRecord,
   ChannelSpec,
@@ -288,6 +288,14 @@ export class NewapiAdminClient implements EngineAdminClient {
   };
 
   users = {
+    listAll: async (): Promise<import('@relay-panel/adapter-core').SiteCustomerRecord[]> => {
+      const users = await this.http.listAll<NaUser>('/api/user/');
+      return users.map(u => ({
+        userId: u.id, role: u.role >= 10 ? 'admin' : 'user', status: u.status === 1 ? 'active' : 'disabled',
+        ...(u.email ? { email: u.email } : {}),
+        ...(u.quota != null ? { balance: u.quota / QUOTA_PER_USD } : {}),
+      }));
+    },
     list: async (query?: { search?: string; page?: number }): Promise<SiteUserRecord[]> => {
       const path = query?.search
         ? `/api/user/search?keyword=${encodeURIComponent(query.search)}`
@@ -342,6 +350,18 @@ export class NewapiAdminClient implements EngineAdminClient {
   };
 
   stats = {
+    customerCharges: async (from: string, to: string, page: number) => {
+      const start = Date.parse(from+'T00:00:00+08:00') / 1000;
+      const end = Date.parse(to+'T23:59:59+08:00') / 1000;
+      const qs = new URLSearchParams({ p:String(page),page_size:'100',type:'2',start_timestamp:String(start),end_timestamp:String(end) });
+      const data = await this.http.get<PageInfo<Record<string,unknown>>>('/api/log/?'+qs);
+      if (data.page !== page || data.page_size !== 100 || data.items.length>100) throw new Error('Unexpected log page');
+      return { total:data.total,items:data.items.map(raw=>{
+        const r=normalizeObservation(raw);
+        if(!r || r.outcome!=='consumption' || Number(raw.created_at)<start || Number(raw.created_at)>end) throw new Error('Unexpected billing row');
+        return {id:r.id,userId:Number.isSafeInteger(raw.user_id) ? String(raw.user_id):null,charge:r.charge,createdAt:r.createdAt};
+      }) };
+    },
     observations: (query: { day: string; page: number }) => observations(this.http, query),
     // /api/data/ 按模型聚合 count/token_used/quota。new-api 不区分 prompt/completion，
     // 故 promptTokens=0，completionTokens=总 token（看板求和口径正确）。

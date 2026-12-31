@@ -108,6 +108,10 @@ export interface EngineAdminClient {
     /** Reads existing logs only; never generates inference or channel-test traffic. */
     observations?(query: { day: string; page: number }): Promise<import('./types.js').PassivePage>;
     /** Bounded, allowlisted request evidence from the engine's public admin API. */
+    /** CRM-only billing rows. Do not add customer identity to shared passive observations. */
+    customerCharges?(from: string, to: string, page: number): Promise<{
+      total: number; items: { id: string; userId: string | null; charge: number | null; createdAt: string }[];
+    }>;
     usageRecords?(query: UsageRecordQuery): Promise<UsageRecordPage>;
     usage(from: Date, to: Date): Promise<UsageSummary>;
     /** 北京日历日闭区间；时间戳型引擎可覆盖默认的日期锚点适配。 */

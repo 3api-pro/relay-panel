@@ -245,7 +245,7 @@ export interface CollectResult {
   okSiteCount: number;
 }
 
-function instOf(site: SiteRow): InstanceInfo {
+export function instOf(site: SiteRow): InstanceInfo {
   return {
     siteSlug: site.slug,
     engine: site.engine as EngineKind,

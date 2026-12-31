@@ -146,6 +146,12 @@ export class DemoAdapter implements EngineAdapter {
         },
       },
       users: {
+        listAll: async () => state.users.map((u,i) => ({
+          ...u, userId:Number(u.id), totalRecharged:i%4===0?350:i%4===1?65:12,
+          createdAt:new Date(Date.now()-(i%9===0?2:90)*86400000).toISOString(),
+          lastActiveAt:new Date(Date.now()-(i%4===0?24:1)*86400000).toISOString(),
+          hasSubscription:i%7===0,
+        })),
         list: async (query?: { search?: string; page?: number }): Promise<SiteUserRecord[]> => {
           const all = state.users.map((u) => ({ ...u }));
           const q = query?.search?.toLowerCase();
@@ -190,17 +196,20 @@ export class DemoAdapter implements EngineAdapter {
           return { items: page === 1 ? items : [], sourceIds: page === 1 ? items.map(r => r.id) : [],
             page, pages: 1, total: items.length, sourceScope: 'consume-and-error-logs' as const };
         },
-        usageRecords: async ({ from, page }) => {
-          const age = Math.floor((Date.now() + 28800000 - Date.parse(from)) / 86400000);
-          const items = state.channels.flatMap((c, i) => Array.from({ length: 10 }, (_, j) => {
+        usageRecords: async ({ from, to, page }) => {
+
+          const customers=state.users.filter((u,i)=>u.role==='user' && u.status==='active' && i%4!==0);
+          const dates=Array.from({length:Math.min(30,1+Math.floor((Date.parse(to)-Date.parse(from))/86400000))},(_,i)=>new Date(Date.parse(from)+i*86400000).toISOString().slice(0,10));
+          const items = dates.flatMap(day=>state.channels.flatMap((c, i) => Array.from({ length: 10 }, (_, j) => {
+            const age = Math.floor((Date.now() + 28800000 - Date.parse(day)) / 86400000);
             const rate = i === 0 ? (age <= 2 ? 1.25 : 1) : 0.85;
             const price = (10 + j + age % 4) / 100;
-            return { id: from + '-' + c.id + '-' + j, createdAt: from + 'T04:00:00Z', model: c.models[0] ?? null,
-              accountId: c.id, userId: null, subscriptionId: null, requestId: null, billingType: 'balance' as const,
+            return { id: day + '-' + c.id + '-' + j, createdAt: day + 'T04:00:00Z', model: c.models[0] ?? null,
+              accountId: c.id, userId: (i===0?customers[0]:customers[1+(i*10+j)%Math.max(1,customers.length-1)])?.id ?? null, subscriptionId: null, requestId: null, billingType: 'balance' as const,
               activity: 1000, actualCost: price, totalCost: price, accountCost: price * rate, rateMultiplier: 1,
               accountStatsCost: price, accountRateMultiplier: rate, costUnit: 'USD' as const, settlementProof: 'unavailable' as const };
-          }));
-          return { items: page === 1 ? items : [], total: items.length, page, pages: 1, pageSize: 100 };
+          })));
+          return { items: items.slice((page-1)*100,page*100), total: items.length, page, pages: Math.ceil(items.length/100), pageSize: 100 };
         },
         usage: async (from: Date, to: Date): Promise<UsageSummary> => demoUsage(slug, from, to),
       },
