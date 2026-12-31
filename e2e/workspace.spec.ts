@@ -76,3 +76,27 @@ test('translated migration preflight and language handoff', async ({ page }) => 
   await plan.locator('input').first().fill('copy');
   await expect(plan.getByRole('alert')).toBeVisible();
 });
+test('cross-engine wizard, read-only guard and disaster recovery settings', async ({ page }) => {
+  const base = 'http://127.0.0.1:17352';
+  await page.goto(base + '/welcome');
+  const install = page.getByTestId('install-local');
+  await install.locator('summary').click();
+  await expect(install).toContainText('npm run docker:up');
+  await page.goto(base + '/login?demo=1&lang=en');
+  await expect(page.getByTestId('customize')).toBeVisible({ timeout: 20000 });
+  await page.goto(base + '/sites');
+  const wizard = page.getByTestId('migration-wizard');
+  await wizard.locator('summary').click();
+  await wizard.locator('select').nth(0).selectOption('globex-api');
+  await wizard.locator('select').nth(1).selectOption('acme-relay');
+  await wizard.locator('button').first().click();
+  await expect(wizard.locator('tbody tr').first()).toBeVisible();
+  await expect(wizard.locator('input[type=password]')).toHaveCount(0);
+  expect((await page.request.post(base + '/api/admin/migration/apply', { data: {} })).status()).toBe(403);
+  await page.goto(base + '/admin/operations');
+  const center = page.getByTestId('disaster');
+  await center.locator('summary').click();
+  await center.locator('select').selectOption('oss');
+  await expect(center).toContainText('OSS_ACCESS_KEY_ID');
+  expect((await page.request.post(base + '/api/admin/operations/cloud', { data: {} })).status()).toBe(403);
+});

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {useI18n} from 'vue-i18n'
 import ProductLab from "../components/ProductLab.vue";
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
@@ -10,6 +11,13 @@ import { get } from '../api/client';
 import { track, type Plan } from '../api/acquisition';
 import type { Me } from '../api/types';
 
+const {t}=useI18n()
+const installCommand='git clone https://github.com/3api-pro/relay-panel.git && cd relay-panel && npm run docker:up'
+const copied=ref(false)
+async function copyInstall(){
+ try{await navigator.clipboard.writeText(installCommand);copied.value=true;track('install_copy')}
+ catch{copied.value=false;document.getElementById('install-command')?.focus()}
+}
 const mode = ref<Me['signupMode']>();
 const text=(zh:string,en:string)=>phrase(currentLocale(),zh,en)
 const zh = computed(() => currentLocale() === 'zh');
@@ -536,7 +544,13 @@ onUnmounted(() => {
                 <span data-i18n="cta.star">Star on GitHub</span>
               </a>
             </div>
-            <div class="trust rise" style="--d:.33s">
+            <details data-testid="install-local" style="margin:16px 0;max-width:100%" @toggle="($event.target as HTMLDetailsElement).open && track('install_open')">
+              <summary style="cursor:pointer">{{t('move.install')}} · Git + Node.js 22 + Docker Compose</summary>
+              <code id="install-command" tabindex="0" style="display:block;overflow-wrap:anywhere;padding:12px 0">{{installCommand}}</code>
+              <button type="button" class="btn btn-ghost btn-sm" @click="copyInstall">{{t(copied?'common.copied':'common.copy')}}</button>
+              <small> http://127.0.0.1:7100 · deploy/.env.quick</small>
+            </details>
+            <div class="trust rise"  style="--d:.33s">
               <span><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="trust.oss">Open source &amp; self-hostable</span></span>
               <span><svg class="icon" viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M21 16v5h-5"/><path d="M3 16v5h5"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg><span data-i18n="trust.engine">Engines run unmodified</span></span>
               <span><svg class="icon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg><span data-i18n="trust.isolate">Per-site data isolation</span></span>

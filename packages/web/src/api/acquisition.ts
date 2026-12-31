@@ -29,7 +29,7 @@ export function afterLogin(role: string, redirect?: unknown, selected?: Plan): s
 }
 
 type EventName = 'welcome' | 'demo_click' | 'invite_click' | 'signup_view' | 'billing_view'
-  | 'choose_free' | 'choose_pro' | 'choose_scale';
+  | 'install_open' | 'install_copy' | 'choose_free' | 'choose_pro' | 'choose_scale';
 
 export function track(event: EventName): void {
   if (navigator.doNotTrack === '1') return;

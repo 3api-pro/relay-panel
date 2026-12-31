@@ -9,6 +9,10 @@ function compose(...args) {
     throw Error('Docker Compose unavailable or deployment failed / 请检查 Docker Compose 与运行日志');
 }
 compose('version');
+if (spawnSync('docker',['info','--format','{{.ServerVersion}}'],{stdio:'ignore'}).status!==0)
+  throw Error('Docker daemon unavailable / 请先启动 Docker 并确认当前用户有权限');
+if (process.env.RP_PORT && (!/^\d+$/.test(process.env.RP_PORT) || +process.env.RP_PORT<1 || +process.env.RP_PORT>65535))
+  throw Error('Invalid RP_PORT / 端口必须在 1–65535 之间');
 if (!existsSync(file)) {
   const email = process.env.RP_ADMIN_EMAIL || 'admin@localhost.test';
   if (!/^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]+$/.test(email)) throw Error('Invalid admin email');
@@ -20,7 +24,7 @@ if (!existsSync(file)) {
       randomBytes(24).toString('hex') +
       '\nRP_SECRET_KEY=' +
       randomBytes(32).toString('hex') +
-      '\n',
+      '\nRP_BACKUP_KEY=' + randomBytes(32).toString('hex') + '\n',
     { flag: 'wx', mode: 0o600 },
   );
 }
