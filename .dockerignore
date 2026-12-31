@@ -7,3 +7,4 @@
 **/*.key
 **/backups
 test-results
+**/*.tsbuildinfo

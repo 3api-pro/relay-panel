@@ -23,7 +23,7 @@ RUN npm config set registry "$NPM_REGISTRY" && npm ci
 
 COPY packages ./packages
 # workspaces 逐包 build（orchestrator=tsc；web=vite，产物 packages/web/dist）
-RUN npm run build
+RUN npm run build && test -s packages/orchestrator/dist/system/supervisor.js && test -s packages/orchestrator/dist/index.js
 # 只留生产依赖，供运行阶段整体拷贝
 RUN npm prune --omit=dev
 

@@ -19,14 +19,17 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - run: |
+          if ! npm run docker:up; then
+            docker compose --env-file deploy/.env.quick -f deploy/compose.quick.yml logs --tail=50 panel | grep -E 'Error|Cannot find| at |code:|EACCES' | sed -E 's/[a-f0-9]{40,}/[redacted]/g'
+            exit 1
+          fi
+          curl -fsS --retry 6 --retry-all-errors http://127.0.0.1:7100/readyz
+          docker compose --env-file deploy/.env.quick -f deploy/compose.quick.yml down
       - run: npm ci
       - run: npm run typecheck && npm run build && npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - run: |
-          npm run docker:up
-          curl -fsS --retry 6 --retry-all-errors http://127.0.0.1:7100/readyz
-          docker compose --env-file deploy/.env.quick -f deploy/compose.quick.yml down
       - if: startsWith(github.ref, 'refs/tags/')
         run: python3 deploy/bundle.py "$GITHUB_REF_NAME"
       - uses: actions/upload-artifact@v4
