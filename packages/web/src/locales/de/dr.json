@@ -34,5 +34,12 @@
   "activation": "Aktivierungsrate",
   "churn": "Keine Anmeldung in 30 vollen Tagen nach Anmeldung im Vorzeitraum",
   "contributors": "GitHub-Mitwirkende",
-  "repeat": "Mehrfachbeiträge"
+  "repeat": "Mehrfachbeiträge",
+  "firstWeek": "Anbindung in Woche eins · volle Wochen",
+  "ok": "Wiederhergestellt",
+  "retry": "Neuer Versuch",
+  "failed": "Fehler",
+  "stale": "Über 36 h alt",
+  "unknown": "Kein Ergebnis",
+  "streak": "Erfolgsserie"
 }

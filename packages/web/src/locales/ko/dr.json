@@ -34,5 +34,12 @@
   "activation": "연결률",
   "churn": "이전 30일 로그인 후 최근 30일 미접속",
   "contributors": "GitHub 기여자",
-  "repeat": "반복 기여"
+  "repeat": "반복 기여",
+  "firstWeek": "첫 7일 연결률 · 7일 경과",
+  "ok": "복원됨",
+  "retry": "재시도 중",
+  "failed": "복원 실패",
+  "stale": "36시간 초과",
+  "unknown": "기록 없음",
+  "streak": "연속 성공"
 }

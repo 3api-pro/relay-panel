@@ -34,5 +34,12 @@
   "activation": "Ativação",
   "churn": "Sem acesso nos últimos 30 dias completos após acesso nos 30 anteriores",
   "contributors": "Colaboradores do GitHub",
-  "repeat": "Recorrentes"
+  "repeat": "Recorrentes",
+  "firstWeek": "Ativação em 7 dias · semanas completas",
+  "ok": "Restaurado",
+  "retry": "Tentando novamente",
+  "failed": "Falha",
+  "stale": "Mais de 36 h",
+  "unknown": "Sem dados",
+  "streak": "Sucessos seguidos"
 }

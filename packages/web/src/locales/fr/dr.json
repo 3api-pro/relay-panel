@@ -34,5 +34,12 @@
   "activation": "Comptes connectés",
   "churn": "Absents sur 30 jours complets après connexion sur les 30 précédents",
   "contributors": "Contributeurs GitHub",
-  "repeat": "Plusieurs contributions"
+  "repeat": "Plusieurs contributions",
+  "firstWeek": "Connexion en 7 jours · semaines complètes",
+  "ok": "Restauré",
+  "retry": "Nouvel essai",
+  "failed": "Échec",
+  "stale": "Plus de 36 h",
+  "unknown": "Sans résultat",
+  "streak": "Succès consécutifs"
 }

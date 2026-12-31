@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { get, post } from '../api/client';
 import { Card, Button } from './ui';
 const { t, locale } = useI18n();
+const restores = ref<{slot:number;state:string;attempt:number;consecutive:number;lastSuccess:string}[]>([]);
 const vault = ref<{
   configured: boolean;
   backupId: number;
@@ -42,6 +43,7 @@ async function load(run = false) {
     const url = '/api/admin/operations/disaster';
     if (run) await post(url, { confirmation: 'DRILL' });
     data.value = await get(url);
+    restores.value = await get<typeof restores.value>('/api/admin/operations/restores',{silent:true}).catch(()=>[]);
     vault.value = await get<NonNullable<typeof vault.value>>('/api/admin/operations/vault', {
       silent: true,
     }).catch(() => undefined);
@@ -86,6 +88,16 @@ async function save() {
   <Card data-testid="disaster">
     <template #title>{{ t('move.center') }}</template>
     <div class="space-y-3 text-sm">
+      <section v-if="restores.length" class="grid gap-2 sm:grid-cols-2" data-testid="restore-history">
+        <article v-for="r in restores" :key="r.slot" class="rounded-xl border border-border p-3">
+          <div class="flex flex-wrap justify-between gap-2">
+            <strong>{{r.slot ? 'Sub2API #'+r.slot : 'Relay Panel'}}</strong>
+            <span :role="['failed','stale'].includes(r.state)?'alert':'status'" :class="r.state==='ok'?'text-accent':'text-amber'">{{t('dr.'+r.state)}}</span>
+          </div>
+          <p class="text-xs text-muted">{{t('dr.streak')}} {{r.consecutive}} · {{r.attempt}}/3</p>
+          <time v-if="r.lastSuccess" class="text-xs" :datetime="r.lastSuccess">{{new Date(r.lastSuccess).toLocaleString(locale)}}</time>
+        </article>
+      </section>
       <section v-if="vault?.configured" class="mb-3 rounded-xl border border-border bg-panel-2 p-4">
         <strong :class="vault.current ? 'text-accent' : 'text-amber'"
           >{{ t('dr.remoteCheck') }} · SSH · #{{ vault.backupId }} {{ vault.current ? '✓' : '⚠' }}</strong

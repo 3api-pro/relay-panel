@@ -34,5 +34,12 @@
   "activation": "Connected operators",
   "churn": "No return in the last 30 full days after login in the previous 30",
   "contributors": "GitHub contributors",
-  "repeat": "Repeat contributors"
+  "repeat": "Repeat contributors",
+  "firstWeek": "Connected in week one · completed weeks",
+  "ok": "Restored",
+  "retry": "Retrying",
+  "failed": "Restore failed",
+  "stale": "Over 36 h old",
+  "unknown": "No receipt",
+  "streak": "Success streak"
 }

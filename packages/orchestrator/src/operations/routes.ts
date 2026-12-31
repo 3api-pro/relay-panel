@@ -48,6 +48,8 @@ export function registerOperationsRoutes(app: FastifyInstance, { db, config,upda
     ), connection as (
       select operator_id,min(created_at) connected from sites group by operator_id
     ) select count(*)::int registered,count(first_login)::int signed,
+      count(*) filter(where o.created_at<=now()-interval '7 days')::int eligible7,
+      count(*) filter(where o.created_at<=now()-interval '7 days' and connected>=o.created_at and connected<o.created_at+interval '7 days')::int activated7,
       count(*) filter(where connected>=first_login)::int connected,
       count(*) filter(where connected>=first_login and last_use>=connected+interval '24 hours')::int reused,
       count(*) filter(where last_use<now()-interval '30 days' and connected>=first_login)::int dormant
@@ -130,6 +132,22 @@ export function registerOperationsRoutes(app: FastifyInstance, { db, config,upda
     return result
   })
   let ticket:{id:number,name:string,email:string,expires:number}|undefined
+  app.get('/api/admin/operations/restores',async req=>{
+    requireRoot(req.ctx!)
+    if(config.demo||req.ctx!.memberId)return []
+    const schema=z.object({slot:z.number().int(),state:z.enum(['ok','retry','failed']),attempt:z.number().int().min(1).max(3),consecutive:z.number().int().nonnegative(),checkedAt:z.string().datetime(),lastSuccess:z.union([z.string().datetime(),z.literal('')])})
+    return Promise.all([0,1,2,3,4].map(async slot=>{
+      const file=join(config.backupDirectory,'restore-'+slot+'.json')
+      try{
+        const info=await lstat(file)
+        if(!info.isFile()||info.size>2048)throw Error()
+        const row=schema.parse(JSON.parse(await readFile(file,'utf8')))
+        const age=Date.now()-Date.parse(row.checkedAt)
+        if(row.slot!==slot||age<0)throw Error()
+        return {...row,state:age>36*3600000?'stale':row.state}
+      }catch{return {slot,state:'unknown',attempt:0,consecutive:0,lastSuccess:''}}
+    }))
+  })
   app.get('/api/admin/operations/vault',async req=>{
     requireRoot(req.ctx!)
     if(config.demo||req.ctx!.memberId)return {configured:false}

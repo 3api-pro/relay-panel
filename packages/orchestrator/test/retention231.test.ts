@@ -34,11 +34,14 @@ it('counts distinct successful logins on completed cohort days, for root only', 
       url: '/api/admin/operations/lifecycle',
       cookies: { rp_session: root.cookie },
     });
+    const restores='/api/admin/operations/restores';
+    expect((await ts.app.inject({url:restores,cookies:{rp_session:tenant.cookie}})).statusCode).toBe(403);
+    expect((await ts.app.inject({url:restores,cookies:{rp_session:root.cookie}})).json()).toHaveLength(5);
     const funnel = await ts.app.inject({
       url: '/api/admin/operations/funnel',
       cookies: { rp_session: root.cookie },
     });
-    expect(funnel.json()).toEqual({ registered: 2, signed: 2, connected: 0, reused: 0, dormant: 0 });
+    expect(funnel.json()).toEqual({ registered: 2, eligible7: 1, activated7: 0, signed: 2, connected: 0, reused: 0, dormant: 0 });
     expect(stats.json()).toEqual({ total: 3, activated: 0, active: 1, days: 1, inactive: 1, previous: 1, lost: 1 });
     expect(result.json()).toEqual([
       { n: 1, eligible: 1, returned: 1 },

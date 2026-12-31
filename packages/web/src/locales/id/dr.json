@@ -34,5 +34,12 @@
   "activation": "Aktivasi",
   "churn": "Tidak kembali dalam 30 hari penuh setelah masuk 30 hari sebelumnya",
   "contributors": "Kontributor GitHub",
-  "repeat": "Kontributor berulang"
+  "repeat": "Kontributor berulang",
+  "firstWeek": "Aktivasi minggu pertama · minggu penuh",
+  "ok": "Dipulihkan",
+  "retry": "Mencoba lagi",
+  "failed": "Gagal",
+  "stale": "Lebih dari 36 jam",
+  "unknown": "Belum ada data",
+  "streak": "Sukses beruntun"
 }

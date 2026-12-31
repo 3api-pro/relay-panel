@@ -6,6 +6,8 @@ import { Card, Button } from "./ui";
 const { t } = useI18n();
 const funnel = ref<{
   registered: number;
+  eligible7: number;
+  activated7: number;
   signed: number;
   connected: number;
   reused: number;
@@ -172,6 +174,10 @@ onUnmounted(() => clearInterval(timer));
       <section class="space-y-3">
         <div v-if="funnel" class="space-y-2 rounded-xl bg-panel-2 p-4">
           <strong>{{ t("dr.funnel") }}</strong>
+          <div class="rp-rate"><span>{{t('dr.firstWeek')}}</span>
+            <strong>{{rate(funnel.activated7,funnel.eligible7)}}</strong>
+            <small>{{funnel.activated7}} / {{funnel.eligible7}}</small>
+          </div>
           <div
             v-for="(n, i) in [
               funnel.registered,

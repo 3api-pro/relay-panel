@@ -34,5 +34,12 @@
   "activation": "Activación",
   "churn": "Sin acceso en 30 días completos tras entrar en los 30 anteriores",
   "contributors": "Colaboradores de GitHub",
-  "repeat": "Recurrentes"
+  "repeat": "Recurrentes",
+  "firstWeek": "Conexión inicial · semanas completas",
+  "ok": "Restaurado",
+  "retry": "Reintentando",
+  "failed": "Falló",
+  "stale": "Más de 36 h",
+  "unknown": "Sin datos",
+  "streak": "Éxitos consecutivos"
 }

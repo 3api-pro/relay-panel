@@ -34,5 +34,12 @@
   "activation": "接入激活率",
   "churn": "前 30 天登录、近 30 个完整日未登录",
   "contributors": "GitHub 贡献者",
-  "repeat": "多次提交"
+  "repeat": "多次提交",
+  "firstWeek": "注册后 7 天内接站率（已满 7 天）",
+  "ok": "恢复成功",
+  "retry": "重试中",
+  "failed": "恢复失败",
+  "stale": "超过 36 小时未更新",
+  "unknown": "暂无回执",
+  "streak": "连续成功"
 }
