@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BookPanel from "./BookPanel.vue";
+import SupplyPanel from "./SupplyPanel.vue";
 import CustomerEconomics from "./CustomerEconomics.vue";
 import { computed, inject, onMounted, reactive, ref, type ComputedRef } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -251,6 +252,7 @@ onMounted(() => {
     </div>
 
     <CustomerEconomics v-if="session.isRoot.value" />
+    <SupplyPanel v-if="session.isRoot.value" />
     <BookPanel v-if="session.isRoot.value" />
     <!-- 冷启动横幅 -->
     <div

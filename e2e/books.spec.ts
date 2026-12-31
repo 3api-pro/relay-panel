@@ -19,3 +19,21 @@ test('demo monthly books and mobile layout', async ({ page }) => {
   expect((await page.request.post(url + '/collect', { data: {} })).status()).toBe(403);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+test('multi-site procurement and model report', async ({ page }) => {
+  const base = 'http://127.0.0.1:17352';
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base + '/login?demo=1&lang=zh');
+  await expect(page.getByText('Acme Relay').first()).toBeVisible({ timeout: 15000 });
+  await page.goto(base + '/customers');
+  await expect(page.getByTestId('portfolio')).toBeVisible();
+  const url = base + '/api/customers/supply';
+  const r = await (await page.request.get(url)).json();
+  expect(r.failed).toEqual([]);
+  expect(r.sites.length).toBe(5);
+  expect(r.rank.length).toBeGreaterThan(0);
+  expect(r.forecast[1].cost).toBeCloseTo(r.totals.cost);
+  expect(r.accounts[0].suggested).toBeGreaterThan(0);
+  expect((await page.request.post(url, { data: {} })).status()).toBe(403);
+  for (const el of await page.getByTestId('supply').locator('summary').all()) await el.click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
