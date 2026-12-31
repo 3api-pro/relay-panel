@@ -5,6 +5,7 @@ import { get, post } from '../api/client';
 import { Card, Button } from './ui';
 const { t } = useI18n();
 const funnel = ref<{ registered: number; signed: number; connected: number; reused: number; dormant: number }>();
+const traffic = ref<Record<string, number>>({});
 const stats = ref<{ total: number; activated: number; active: number; days: number; inactive: number }>();
 const base = '/api/admin/operations/';
 type Link = {
@@ -51,6 +52,9 @@ async function refresh(change = false) {
 }
 onMounted(() => {
   void refresh();
+  void get<Record<string, number>>(base + 'acquisition')
+    .then((v) => (traffic.value = v))
+    .catch(() => {});
   void get<typeof funnel.value>(base + 'funnel')
     .then((row) => (funnel.value = row))
     .catch(() => {
@@ -122,6 +126,27 @@ onUnmounted(() => clearInterval(timer));
             /><b>{{ n }}</b>
           </div>
           <p class="text-amber">{{ t('dr.dormant') }} · {{ funnel.dormant }}</p>
+        </div>
+        <div v-if="Object.keys(traffic).length" class="rounded-xl border border-border p-4">
+          <strong>{{ t('dr.events') }}</strong>
+          <div class="mt-2 grid grid-cols-2 gap-2 text-xs">
+            <span
+              v-for="k in [
+                'welcome',
+                'demo_click',
+                'install_open',
+                'install_copy',
+                'release_click',
+                'community_click',
+                'signup_success',
+                'site_connected',
+              ]"
+              :key="k"
+              class="flex flex-wrap justify-between gap-1 rounded bg-panel-2 p-2"
+              ><code>{{ k }}</code
+              ><b>{{ traffic[k] || 0 }}</b></span
+            >
+          </div>
         </div>
         <strong>{{ t('dr.returning') }}</strong>
         <dl v-if="stats" data-testid="lifecycle" class="grid grid-cols-2 gap-2">

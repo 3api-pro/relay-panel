@@ -1,3 +1,4 @@
+import { requireRoot } from './auth/rbac.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -68,7 +69,37 @@ export function registerMetricsRoutes(app: FastifyInstance, deps: MetricsRoutesD
     'guide_existing','guide_local','guide_step','community_click','release_click','choose_free', 'choose_pro', 'choose_scale', 'install_open', 'install_copy']);
   const input = z.object({ event }).strict();
   const counts = new Map<string, number>();
-  const increment = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+  const pending = new Map<string,number>()
+  const increment = (key: string) => {
+    counts.set(key,(counts.get(key)??0)+1)
+    if(!config.demo){
+      const bucket='growth:'+new Date().toISOString().slice(0,10)+':'+key
+      pending.set(bucket,(pending.get(bucket)??0)+1)
+    }
+  }
+  let inflight:Promise<void>|undefined
+  function flush(){
+    if(inflight)return inflight
+    const batch=Object.fromEntries(pending)
+    pending.clear()
+    if(!Object.keys(batch).length)return Promise.resolve()
+    inflight=db.query(`insert into app_settings(key,value)
+      select key,jsonb_build_object('n',value::bigint) from jsonb_each_text($1::jsonb)
+      on conflict(key) do update set value=jsonb_build_object('n',(app_settings.value->>'n')::bigint+(excluded.value->>'n')::bigint),updated_at=now()`,[JSON.stringify(batch)])
+      .then(()=>{}).catch(()=>{for(const [k,n] of Object.entries(batch))pending.set(k,n+(pending.get(k)??0))}).finally(()=>{inflight=undefined})
+    return inflight
+  }
+  const timer=setInterval(flush,60000)
+  timer.unref()
+  app.addHook('onClose',async()=>{clearInterval(timer);await inflight;await flush()})
+  app.get('/api/admin/operations/acquisition',async req=>{
+    requireRoot(req.ctx!)
+    if(config.demo||req.ctx!.memberId)return {}
+    await inflight;await flush()
+    const rows=await db.query<{event:string;n:number}>(`select split_part(key,':',3) event,sum((value->>'n')::bigint)::float8 n
+      from app_settings where key like 'growth:%' and split_part(key,':',2)>=to_char(current_date-29,'YYYY-MM-DD') group by 1`)
+    return Object.fromEntries(rows.map(r=>[r.event,r.n]))
+  })
   const limits = new SlidingWindowLimiter();
   app.post('/api/public/events', { bodyLimit: 128 }, async (req, reply) => {
     const parsed = input.safeParse(req.body);

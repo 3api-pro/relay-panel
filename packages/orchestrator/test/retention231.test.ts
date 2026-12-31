@@ -11,6 +11,11 @@ it('counts distinct successful logins on completed cohort days, for root only', 
     const root = await ts.seedLogin({ email: 'root@example.org', password });
     const tenant = await ts.seedLogin({ email: 'new@example.org', password, role: 'operator' });
     expect((await ts.app.inject({ url, cookies: { rp_session: tenant.cookie } })).statusCode).toBe(403);
+    await ts.app.inject({ method: 'POST', url: '/api/public/events', payload: { event: 'install_copy' } });
+    const traffic = () =>
+      ts.app.inject({ url: '/api/admin/operations/acquisition', cookies: { rp_session: root.cookie } });
+    expect((await traffic()).json().install_copy).toBe(1);
+    expect((await traffic()).json().install_copy).toBe(1);
     const actor = 'old@example.org';
     await ts.db.orm.insert(operators).values({ email: actor, role: 'operator', createdAt: sql`current_date-8` });
     await ts.db.orm.insert(auditEvents).values([

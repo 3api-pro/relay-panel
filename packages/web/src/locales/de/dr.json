@@ -25,5 +25,10 @@
   "stage2": "Website verbunden",
   "stage3": "Aktiv nach 24 h",
   "dormant": "Verbunden, 30 Tage inaktiv",
-  "welcome": "Willkommen zurück. Websites und Nutzung prüfen"
+  "welcome": "Willkommen zurück. Websites und Nutzung prüfen",
+  "plan": "Tarif",
+  "draft": "Inaktiver USD-Tarif, nur Name, Preis und Tage",
+  "remoteCheck": "Externe Wiederherstellung",
+  "events": "Ereignisse in 30 Tagen",
+  "excluded": "Ausgeschlossene Tabellen"
 }

@@ -25,5 +25,10 @@
   "stage2": "Connected after login",
   "stage3": "Activity after 24 h",
   "dormant": "Connected, no audited activity for 30 days",
-  "welcome": "Welcome back. Review site connectivity and usage"
+  "welcome": "Welcome back. Review site connectivity and usage",
+  "plan": "Plan",
+  "draft": "Import a day-based USD plan off sale. Only name, price and days transfer",
+  "remoteCheck": "Offsite restore check",
+  "events": "Entry events in 30 days (not unique visitors)",
+  "excluded": "Excluded tables"
 }

@@ -44,8 +44,11 @@ async function run(action: () => Promise<unknown>): Promise<void> { busy.value =
 async function invite(): Promise<void> { await run(async () => { const result = await post<{ token: string }>('/api/team/invites', { email: email.value, role: role.value, scope:inviteScope.value }); inviteScope.value=blank(); inviteLink.value = `${location.origin}/team#invite=${result.token}`; }); }
 </script>
 <template><div class="rp-page space-y-5">
-  <h1 class="text-lg font-semibold">{{ t('team.title') }}</h1><p class="text-sm text-muted">{{ t('team.scope') }}</p><p v-if="error" role="alert" class="text-sm text-red">{{ error }}</p>
-  <Card><template #title>{{ t('team.workspaces') }}</template><p class="mb-3 text-sm text-muted">{{ t('team.tabScope') }}</p><div class="flex flex-wrap gap-3"><Button v-for="w in workspaces" :key="w.ownerId" variant="outline" @click="select(w.ownerId)">{{ w.name }} · {{ t(`team.${w.role}`) }}</Button></div></Card>
+  <section class="rp-summary" data-testid="workspace-header">
+    <div><h1 class="text-xl font-semibold">{{ t('team.title') }}</h1><p class="mt-2 max-w-xl text-sm text-muted">{{t('team.scope')}}</p></div>
+    <div class="flex gap-5"><div v-for="m in [{key:'members',n:members.length},{key:'approvals',n:gov.tickets.filter(x=>x.status==='pending').length}]" :key="m.key"><span class="text-xs text-muted">{{t('team.'+m.key)}}</span><strong class="block text-2xl tabular-nums">{{m.n}}</strong></div></div>
+  </section><p v-if="error" role="alert" class="text-sm text-red">{{ error }}</p>
+  <Card><template #title>{{ t('team.workspaces') }}</template><p class="mb-3 text-sm text-muted">{{ t('team.tabScope') }}</p><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"><Button v-for="w in workspaces" :key="w.ownerId" :class="session.state.workspaceName===w.name?'border-accent text-accent':''" variant="outline" @click="select(w.ownerId)">{{ w.name }} · {{ t(`team.${w.role}`) }}</Button></div></Card>
   <Card data-testid="team-approvals"><template #title>{{ t('team.approvals') }}</template>
     <p class="mb-2 text-sm text-muted">{{ t('team.review') }}</p>
     <Button variant="outline" @click="historyPage()">{{ t('team.refresh') }}</Button>

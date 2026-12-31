@@ -25,5 +25,10 @@
   "stage2": "Sito collegato",
   "stage3": "Attività dopo 24 ore",
   "dormant": "Con sito, inattivi da 30 giorni",
-  "welcome": "Verifica siti e consumi"
+  "welcome": "Verifica siti e consumi",
+  "plan": "Piano",
+  "draft": "Bozza USD fuori vendita, solo nome, prezzo e giorni",
+  "remoteCheck": "Verifica ripristino remoto",
+  "events": "Eventi in 30 giorni",
+  "excluded": "Tabelle escluse"
 }

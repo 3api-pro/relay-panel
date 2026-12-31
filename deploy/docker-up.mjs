@@ -95,3 +95,7 @@ console.log(
     ' · 初始账号与加密密钥请妥善保管 / Keep credentials and encryption key safe: ' +
     file,
 );
+
+console.log('3API Relay Panel · '+ 'http://127.0.0.1:'+(process.env.RP_PORT||7100)+'/login')
+console.log('接入首个站点 / Connect your first site · http://127.0.0.1:'+(process.env.RP_PORT||7100)+'/sites?adopt=1')
+console.log('安装反馈 / Installation feedback · https://github.com/3api-pro/relay-panel/issues/new?template=install.yml')

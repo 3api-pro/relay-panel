@@ -25,5 +25,10 @@
   "stage2": "Site connecté",
   "stage3": "Activité après 24 h",
   "dormant": "Site connecté, inactif depuis 30 jours",
-  "welcome": "Vérifiez vos sites et votre consommation"
+  "welcome": "Vérifiez vos sites et votre consommation",
+  "plan": "Forfait",
+  "draft": "Brouillon hors vente en USD, nom, prix et durée en jours uniquement",
+  "remoteCheck": "Vérification de reprise distante",
+  "events": "Événements sur 30 jours",
+  "excluded": "Tables exclues"
 }

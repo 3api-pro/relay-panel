@@ -25,5 +25,10 @@
   "stage2": "Situs terhubung",
   "stage3": "Aktif setelah 24 jam",
   "dormant": "Terhubung, tidak aktif 30 hari",
-  "welcome": "Periksa koneksi situs dan penggunaan"
+  "welcome": "Periksa koneksi situs dan penggunaan",
+  "plan": "Paket",
+  "draft": "Draf USD tidak dijual, hanya nama, harga, dan hari",
+  "remoteCheck": "Verifikasi pemulihan jarak jauh",
+  "events": "Jumlah peristiwa 30 hari",
+  "excluded": "Tabel dikecualikan"
 }

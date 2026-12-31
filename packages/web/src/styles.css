@@ -380,3 +380,15 @@ body::after {
 @media (prefers-reduced-motion:reduce){
  .rp-page *,#primary-navigation *{transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+.rp-summary {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:1.25rem;
+ padding:clamp(1rem,2.2vw,1.75rem);border:1px solid var(--color-border);border-radius:1.1rem;
+ background:linear-gradient(112deg,color-mix(in srgb,var(--color-accent) 9%,var(--color-panel)),var(--color-panel) 72%);
+}
+.rp-summary>div:last-child{max-width:26rem}
+.rp-signal{display:grid;place-items:center;width:1.85rem;height:1.85rem;border-radius:.6rem;background:var(--color-panel-2);font-weight:600}
+.rp-signal[data-health=up]{background:color-mix(in srgb,#10b981 18%,var(--color-panel));color:var(--color-text)}
+.rp-signal[data-health=down]{background:color-mix(in srgb,#f97316 25%,var(--color-panel));color:var(--color-text)}
+.rp-signal:hover{outline:2px solid var(--color-accent)}
+@media(max-width:760px){.rp-summary{grid-template-columns:minmax(0,1fr)}.rp-signal{width:2.25rem;height:2.25rem}}
