@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Diagnostics from "../components/Diagnostics.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get, post } from '../api/client';
@@ -112,6 +113,7 @@ onBeforeUnmount(() => { alive = false; ++generation; ++detailGeneration; });
 <template>
   <div class="rp-page space-y-5">
     <div class="flex justify-between gap-3"><h1 class="text-lg font-semibold">{{ t('operations.title') }}</h1><Button variant="ghost" @click="load">{{ t('operations.refresh') }}</Button></div>
+    <Diagnostics/>
     <p v-if="error" role="alert" class="break-words text-sm text-red">{{ error }}</p>
     <template v-if="state">
       <div class="grid gap-4 md:grid-cols-2">

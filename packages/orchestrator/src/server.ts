@@ -1,3 +1,4 @@
+import {registerInsights} from './system/insights.js';
 import { registerGovernance } from './team/governance.js';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -249,6 +250,7 @@ export async function buildServer(deps: ServerDeps, opts: BuildServerOptions = {
   app.get('/healthz', async () => ({ ok: true, service: 'relay-panel-orchestrator' }));
 
   // ---- 路由模块集中注册（签名统一 registerXxxRoutes(app, deps)） ----
+  registerInsights(app,db,config);
   registerAuthRoutes(app, deps);
   registerSecurityRoutes(app, deps);
   registerAftercareRoutes(app, deps);

@@ -7,7 +7,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Activity, ArrowRight, CircleDollarSign, HeartPulse, Server } from 'lucide-vue-next';
-import { get } from '../api/client';
+import { workspaceHeaders } from '../api/workspace';
+import { get, put } from '../api/client';
 import type { AlertsResponse, AlertView, SitesResponse, SiteView } from '../api/types';
 import { summarizeUsage } from './overview-usage';
 import Button from '../components/ui/Button.vue';
@@ -21,19 +22,79 @@ const router = useRouter();
 const { t, locale } = useI18n();
 const l = (zh: string, en: string) => (locale.value === 'zh' ? zh : en);
 const layoutKey = 'rp:dashboard:1:' + JSON.stringify([session.state.user?.email, session.state.workspaceName]);
-const defaults = { stats: true, operations: true, alerts: true, grid: true, pin: '', interval: 30 };
+const widgets = ['stats', 'operations', 'alerts', 'grid'];
+const defaults = {
+  order: [...widgets],
+  stats: true,
+  operations: true,
+  alerts: true,
+  grid: true,
+  pin: '',
+  interval: 30,
+};
 const layout = ref({ ...defaults });
 try {
   const saved = JSON.parse(localStorage.getItem(layoutKey) ?? '{}');
   for (const k of ['stats', 'operations', 'alerts', 'grid'] as const)
     if (typeof saved[k] === 'boolean') layout.value[k] = saved[k];
+  if (Array.isArray(saved.order) && saved.order.length === 4 && widgets.every((k) => saved.order.includes(k)))
+    layout.value.order = saved.order;
   if (typeof saved.pin === 'string') layout.value.pin = saved.pin;
   if ([0, 30, 60, 300].includes(saved.interval)) layout.value.interval = saved.interval;
 } catch {}
+
+const endpoint = '/api/auth/dashboard/' + (workspaceHeaders()['x-workspace-id'] ?? 'own');
+const sync = ref('loading'),
+  drag = ref(-1);
+let edited = false;
+watch(
+  layout,
+  () => {
+    edited = true;
+  },
+  { deep: true, flush: 'sync' },
+);
+onMounted(async () => {
+  try {
+    const result = await get<{ layout?: typeof defaults; local?: boolean }>(endpoint, { silent: true });
+    if (!result || result.local) {
+      sync.value = 'local';
+      return;
+    }
+    if (!edited && result.layout?.order) layout.value = result.layout;
+    sync.value = 'ready';
+  } catch {
+    sync.value = 'local';
+  }
+});
+async function save() {
+  sync.value = 'saving';
+  try {
+    const snapshot=JSON.stringify(layout.value);
+    await put(endpoint, JSON.parse(snapshot));
+    sync.value = snapshot===JSON.stringify(layout.value)?'saved':'ready';
+  } catch {
+    sync.value = 'error';
+  }
+}
+function move(from: number, to: number) {
+  const arr = [...layout.value.order];
+  if (from < 0 || to < 0 || to >= arr.length) return;
+  arr.splice(to, 0, arr.splice(from, 1)[0]!);
+  layout.value.order = arr;
+  drag.value = -1;
+}
+const names = computed<Record<string, string>>(() => ({
+  stats: l('指标', 'Metrics'),
+  operations: l('经营', 'Business'),
+  alerts: l('告警', 'Alerts'),
+  grid: l('站点', 'Sites'),
+}));
 watch(
   layout,
   (v) => {
     try {
+      if (sync.value === 'saved') sync.value = 'ready';
       localStorage.setItem(layoutKey, JSON.stringify(v));
     } catch {}
   },
@@ -219,171 +280,208 @@ function jobKindText(kind: string): string {
             <option v-for="n in [30, 60, 300]" :key="n" :value="n">{{ n }} s</option>
           </select></label
         >
-        <button class="text-accent" @click="layout = { ...defaults }">{{ l('恢复默认', 'Reset') }}</button>
+        <button class="text-accent" @click="layout = { ...defaults, order: [...widgets] }">
+          {{ l('恢复默认', 'Reset') }}
+        </button>
+      </div>
+      <div v-if="customizing" class="mt-3 flex flex-wrap gap-2">
+        <div
+          v-for="(key, i) in layout.order"
+          :key="key"
+          draggable="true"
+          @dragstart="drag = i"
+          @dragend="drag = -1"
+          @dragover.prevent
+          @drop.prevent="move(drag, i)"
+          class="cursor-grab rounded border border-border p-2"
+        >
+          ⠿ {{ names[key] }} <button class="px-2" :disabled="!i" @click="move(i, i - 1)">↑</button
+          ><button class="px-2" :disabled="i === 3" @click="move(i, i + 1)">↓</button>
+        </div>
+        <span v-if="sync === 'local'">{{ l('仅保存到此浏览器', 'This browser only') }}</span>
+        <button v-else class="text-accent" :disabled="['loading', 'saving'].includes(sync)" @click="save">
+          {{
+            sync === 'saved'
+              ? l('已同步', 'Synced')
+              : sync === 'error'
+                ? l('重试同步', 'Retry sync')
+                : l('保存到账号', 'Save to account')
+          }}
+        </button>
       </div>
     </details>
     <OnboardingCard :count="visibleSites.length" />
-    <!-- 统计卡 -->
-    <div v-if="layout.stats" data-testid="metrics" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard
-        :label="t('overview.statSites')"
-        :value="loading ? '' : lastUpdate ? visibleSites.length : '—'"
-        :loading="loading"
-        :icon="Server"
-        :hint="t('overview.statSitesHint')"
-      />
-      <StatCard
-        :label="t('overview.statHealthy')"
-        :value="loading ? '' : healthStat.value"
-        :loading="loading"
-        :tone="healthStat.tone"
-        :icon="HeartPulse"
-        :hint="healthStat.hint"
-      />
-      <StatCard
-        :label="t('overview.stat24hReq')"
-        :value="loading ? '' : usageStat.reporting ? fmtInt(usageStat.requests) : '—'"
-        :loading="loading"
-        :icon="Activity"
-        :hint="coverage(usageStat.reporting)"
-      />
-      <StatCard
-        :label="t('overview.stat24hCost')"
-        :value="loading ? '' : (totals[0] ?? '—')"
-        :loading="loading"
-        :icon="CircleDollarSign"
-        :hint="coverage(usageStat.priced)"
-        class="break-words"
+    <div class="flex flex-col gap-5">
+      <div
+        v-if="layout.stats"
+        :style="{ order: layout.order.indexOf('stats') }"
+        data-testid="metrics"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        <p v-for="amount in totals.slice(1)" :key="amount" class="tnum mt-1 text-lg font-semibold">
-          {{ amount }}
-        </p>
-      </StatCard>
-    </div>
-
-    <OperationsPanel
-      v-if="layout.operations && visibleSites.length"
-      :sites="visibleSites"
-      :alerts="alertsUnavailable ? [] : alerts"
-      :revision="revision"
-    />
-
-    <!-- open 告警条 -->
-    <section v-if="layout.alerts && alerts.length > 0" class="rp-panel overflow-hidden">
-      <header class="flex items-center justify-between border-b border-[var(--glass-border)] px-4 py-2.5">
-        <p class="rp-microlabel">{{ t('overview.openAlerts', { n: alerts.length }) }}</p>
-        <RouterLink
-          to="/alerts"
-          class="flex items-center gap-1 text-xs text-accent transition-opacity hover:opacity-80"
+        <StatCard
+          :label="t('overview.statSites')"
+          :value="loading ? '' : lastUpdate ? visibleSites.length : '—'"
+          :loading="loading"
+          :icon="Server"
+          :hint="t('overview.statSitesHint')"
+        />
+        <StatCard
+          :label="t('overview.statHealthy')"
+          :value="loading ? '' : healthStat.value"
+          :loading="loading"
+          :tone="healthStat.tone"
+          :icon="HeartPulse"
+          :hint="healthStat.hint"
+        />
+        <StatCard
+          :label="t('overview.stat24hReq')"
+          :value="loading ? '' : usageStat.reporting ? fmtInt(usageStat.requests) : '—'"
+          :loading="loading"
+          :icon="Activity"
+          :hint="coverage(usageStat.reporting)"
+        />
+        <StatCard
+          :label="t('overview.stat24hCost')"
+          :value="loading ? '' : (totals[0] ?? '—')"
+          :loading="loading"
+          :icon="CircleDollarSign"
+          :hint="coverage(usageStat.priced)"
+          class="break-words"
         >
-          {{ t('overview.allAlerts') }} <ArrowRight :size="12" />
-        </RouterLink>
-      </header>
-      <ul>
-        <li
-          v-for="a in alerts.slice(0, 5)"
-          :key="a.id"
-          class="flex items-center gap-3 border-b border-[var(--glass-border)]/60 px-4 py-2.5 last:border-0"
-        >
-          <Badge :tone="severityTone(a.severity)" size="sm">{{ severityText(a.severity) }}</Badge>
-          <p class="min-w-0 flex-1 truncate text-[13px]">
-            {{ a.title }}
-            <span v-if="a.detail" class="text-muted"> · {{ a.detail }}</span>
+          <p v-for="amount in totals.slice(1)" :key="amount" class="tnum mt-1 text-lg font-semibold">
+            {{ amount }}
           </p>
-          <span v-if="a.siteSlug" class="shrink-0 font-mono text-xs text-muted">{{ a.siteSlug }}</span>
-          <span class="tnum shrink-0 text-xs text-muted/70">{{ relTime(a.lastSeenAt) }}</span>
-        </li>
-      </ul>
-    </section>
-
-    <!-- 站点卡网格 -->
-    <section v-if="layout.grid">
-      <div class="mb-3 flex items-center justify-between">
-        <p class="rp-microlabel">{{ t('overview.sitesSection') }}</p>
-        <RouterLink
-          to="/sites"
-          class="flex items-center gap-1 text-xs text-accent transition-opacity hover:opacity-80"
-        >
-          {{ t('overview.siteManage') }} <ArrowRight :size="12" />
-        </RouterLink>
+        </StatCard>
       </div>
 
-      <div v-if="loading" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <div v-for="i in 3" :key="i" class="rp-panel p-4">
-          <Skeleton :lines="3" />
-        </div>
+      <div v-if="layout.operations && visibleSites.length" :style="{ order: layout.order.indexOf('operations') }">
+        <OperationsPanel
+          v-if="layout.operations && visibleSites.length"
+          :sites="visibleSites"
+          :alerts="alertsUnavailable ? [] : alerts"
+          :revision="revision"
+        />
       </div>
-
-      <div v-else-if="loadError && !lastUpdate" class="rp-panel p-8">
-        <EmptyState :title="t('overview.loadFailed')" />
-      </div>
-
-      <div v-else-if="visibleSites.length === 0" class="rp-panel p-8">
-        <EmptyState :title="t('overview.noSites')" :description="t('overview.noSitesDesc')" />
-      </div>
-
-      <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <article
-          v-for="s in ordered"
-          :key="s.slug"
-          class="rp-panel rp-panel-hover cursor-pointer p-4"
-          @click="openSite(s)"
-        >
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <StatusDot :status="siteStatus(s)" />
-                <h3 class="truncate text-[14px] font-semibold">{{ s.label }}</h3>
-              </div>
-              <p class="mt-0.5 truncate font-mono text-xs text-muted">{{ s.slug }}</p>
-            </div>
-            <div class="flex shrink-0 flex-col items-end gap-1">
-              <Badge tone="muted" size="sm" mono>{{ s.engine }} · {{ s.version }}</Badge>
-              <Badge v-if="s.managed === 'external'" tone="amber" size="sm">{{
-                t('overview.externalManaged')
-              }}</Badge>
-            </div>
-          </div>
-
-          <div class="mt-3 grid grid-cols-3 gap-2 border-t border-[var(--glass-border)]/70 pt-3">
-            <div>
-              <p class="text-[10.5px] text-muted/80">{{ t('overview.latency') }}</p>
-              <p class="tnum text-[13px] font-medium">
-                {{ s.latencyMs !== undefined ? `${s.latencyMs}ms` : '—' }}
-              </p>
-            </div>
-            <div>
-              <p class="text-[10.5px] text-muted/80">{{ t('overview.req24h') }}</p>
-              <p class="tnum text-[13px] font-medium">
-                {{ s.usage24h?.requests !== undefined ? fmtInt(s.usage24h.requests) : '—' }}
-              </p>
-            </div>
-            <div>
-              <p class="text-[10.5px] text-muted/80">{{ t('overview.cost24h') }}</p>
-              <p class="tnum text-[13px] font-medium">
-                {{ s.usage24h?.cost !== undefined ? fmtCost(s.usage24h.cost, s.usage24h.costUnit ?? '') : '—' }}
-              </p>
-            </div>
-          </div>
-
-          <div
-            v-if="s.activeJob || s.error"
-            class="mt-2.5 flex items-center gap-2 border-t border-[var(--glass-border)]/70 pt-2.5"
-          >
-            <Badge v-if="s.activeJob" tone="accent" size="sm">
-              {{
-                s.activeJob.status === 'running'
-                  ? t('overview.jobRunning', { kind: jobKindText(s.activeJob.kind) })
-                  : t('overview.jobQueued', { kind: jobKindText(s.activeJob.kind) })
-              }}
-            </Badge>
-            <p v-if="s.error" class="min-w-0 flex-1 truncate text-xs text-red/90">{{ s.error }}</p>
-          </div>
-        </article>
-      </div>
-      <Button v-if="limit < visibleSites.length" class="mt-3" size="sm" @click="limit += 24"
-        >{{ l('加载更多', 'Load more') }} · {{ limit }} / {{ visibleSites.length }}</Button
+      <section
+        :style="{ order: layout.order.indexOf('alerts') }"
+        v-if="layout.alerts && alerts.length > 0"
+        class="rp-panel overflow-hidden"
       >
-    </section>
+        <header class="flex items-center justify-between border-b border-[var(--glass-border)] px-4 py-2.5">
+          <p class="rp-microlabel">{{ t('overview.openAlerts', { n: alerts.length }) }}</p>
+          <RouterLink
+            to="/alerts"
+            class="flex items-center gap-1 text-xs text-accent transition-opacity hover:opacity-80"
+          >
+            {{ t('overview.allAlerts') }} <ArrowRight :size="12" />
+          </RouterLink>
+        </header>
+        <ul>
+          <li
+            v-for="a in alerts.slice(0, 5)"
+            :key="a.id"
+            class="flex items-center gap-3 border-b border-[var(--glass-border)]/60 px-4 py-2.5 last:border-0"
+          >
+            <Badge :tone="severityTone(a.severity)" size="sm">{{ severityText(a.severity) }}</Badge>
+            <p class="min-w-0 flex-1 truncate text-[13px]">
+              {{ a.title }}
+              <span v-if="a.detail" class="text-muted"> · {{ a.detail }}</span>
+            </p>
+            <span v-if="a.siteSlug" class="shrink-0 font-mono text-xs text-muted">{{ a.siteSlug }}</span>
+            <span class="tnum shrink-0 text-xs text-muted/70">{{ relTime(a.lastSeenAt) }}</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 站点卡网格 -->
+      <section :style="{ order: layout.order.indexOf('grid') }" v-if="layout.grid">
+        <div class="mb-3 flex items-center justify-between">
+          <p class="rp-microlabel">{{ t('overview.sitesSection') }}</p>
+          <RouterLink
+            to="/sites"
+            class="flex items-center gap-1 text-xs text-accent transition-opacity hover:opacity-80"
+          >
+            {{ t('overview.siteManage') }} <ArrowRight :size="12" />
+          </RouterLink>
+        </div>
+
+        <div v-if="loading" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div v-for="i in 3" :key="i" class="rp-panel p-4">
+            <Skeleton :lines="3" />
+          </div>
+        </div>
+
+        <div v-else-if="loadError && !lastUpdate" class="rp-panel p-8">
+          <EmptyState :title="t('overview.loadFailed')" />
+        </div>
+
+        <div v-else-if="visibleSites.length === 0" class="rp-panel p-8">
+          <EmptyState :title="t('overview.noSites')" :description="t('overview.noSitesDesc')" />
+        </div>
+
+        <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <article
+            v-for="s in ordered"
+            :key="s.slug"
+            class="rp-panel rp-panel-hover cursor-pointer p-4"
+            @click="openSite(s)"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <StatusDot :status="siteStatus(s)" />
+                  <h3 class="truncate text-[14px] font-semibold">{{ s.label }}</h3>
+                </div>
+                <p class="mt-0.5 truncate font-mono text-xs text-muted">{{ s.slug }}</p>
+              </div>
+              <div class="flex shrink-0 flex-col items-end gap-1">
+                <Badge tone="muted" size="sm" mono>{{ s.engine }} · {{ s.version }}</Badge>
+                <Badge v-if="s.managed === 'external'" tone="amber" size="sm">{{
+                  t('overview.externalManaged')
+                }}</Badge>
+              </div>
+            </div>
+
+            <div class="mt-3 grid grid-cols-3 gap-2 border-t border-[var(--glass-border)]/70 pt-3">
+              <div>
+                <p class="text-[10.5px] text-muted/80">{{ t('overview.latency') }}</p>
+                <p class="tnum text-[13px] font-medium">
+                  {{ s.latencyMs !== undefined ? `${s.latencyMs}ms` : '—' }}
+                </p>
+              </div>
+              <div>
+                <p class="text-[10.5px] text-muted/80">{{ t('overview.req24h') }}</p>
+                <p class="tnum text-[13px] font-medium">
+                  {{ s.usage24h?.requests !== undefined ? fmtInt(s.usage24h.requests) : '—' }}
+                </p>
+              </div>
+              <div>
+                <p class="text-[10.5px] text-muted/80">{{ t('overview.cost24h') }}</p>
+                <p class="tnum text-[13px] font-medium">
+                  {{ s.usage24h?.cost !== undefined ? fmtCost(s.usage24h.cost, s.usage24h.costUnit ?? '') : '—' }}
+                </p>
+              </div>
+            </div>
+
+            <div
+              v-if="s.activeJob || s.error"
+              class="mt-2.5 flex items-center gap-2 border-t border-[var(--glass-border)]/70 pt-2.5"
+            >
+              <Badge v-if="s.activeJob" tone="accent" size="sm">
+                {{
+                  s.activeJob.status === 'running'
+                    ? t('overview.jobRunning', { kind: jobKindText(s.activeJob.kind) })
+                    : t('overview.jobQueued', { kind: jobKindText(s.activeJob.kind) })
+                }}
+              </Badge>
+              <p v-if="s.error" class="min-w-0 flex-1 truncate text-xs text-red/90">{{ s.error }}</p>
+            </div>
+          </article>
+        </div>
+        <Button v-if="limit < visibleSites.length" class="mt-3" size="sm" @click="limit += 24"
+          >{{ l('加载更多', 'Load more') }} · {{ limit }} / {{ visibleSites.length }}</Button
+        >
+      </section>
+    </div>
   </div>
 </template>

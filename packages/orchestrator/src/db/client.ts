@@ -1,3 +1,4 @@
+import { observe } from '../system/insights.js';
 import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -14,6 +15,7 @@ export type OrchestratorSchema = typeof schema;
 export type Orm = PgDatabase<PgQueryResultHKT, OrchestratorSchema>;
 
 export interface Db {
+  insights?: ReturnType<typeof observe>;
   orm: Orm;
   kind: 'pg' | 'pglite';
   /** 执行原始 SQL（支持一段里多条语句；迁移用） */
@@ -35,9 +37,10 @@ export async function makeDb(url: string): Promise<Db> {
     const pg = (await import('pg')).default;
     const pool = new pg.Pool({ connectionString: url, options: '-c timezone=UTC' });
     const { drizzle } = await import('drizzle-orm/node-postgres');
+    const insights=observe(pool);
     const orm = drizzle(pool, { schema });
     return {
-      orm: orm as unknown as Orm,
+      insights, orm: orm as unknown as Orm,
       kind: 'pg',
       async exec(sql) {
         await pool.query(sql);
@@ -58,9 +61,10 @@ export async function makeDb(url: string): Promise<Db> {
     const lite = target === 'memory' ? new PGlite() : new PGlite(target);
     await lite.exec("SET TIME ZONE 'UTC'");
     const { drizzle } = await import('drizzle-orm/pglite');
+    const insights=observe(lite);
     const orm = drizzle(lite, { schema });
     return {
-      orm: orm as unknown as Orm,
+      insights, orm: orm as unknown as Orm,
       kind: 'pglite',
       async snapshot() { return new Uint8Array(await (await lite.dumpDataDir('gzip')).arrayBuffer()); },
       async exec(sql) {

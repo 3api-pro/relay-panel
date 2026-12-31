@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {session} from "../api/session";
+import FleetTransfer from "../components/FleetTransfer.vue";
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { ComputedRef } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
@@ -318,6 +320,7 @@ async function submitAdopt(): Promise<void> {
 <template>
   <div class="rp-page space-y-5">
     <!-- 顶部标题栏 -->
+<FleetTransfer v-if="canWrite && session.state.workspaceRole==='owner'" @refresh="refresh(true)"/>
     <div class="flex items-end justify-between gap-3">
       <div>
         <h1 class="text-[15px] font-semibold">{{ t('sites.title') }}</h1>
