@@ -1,3 +1,4 @@
+import {SlidingWindowLimiter} from '../auth/ratelimit.js'
 import {cloud,saveCloud,provider,destination} from './cloud.js'
 import {objectStore,offsiteKey} from './offsite.js'
 import {recover} from './recovery.js';
@@ -21,14 +22,19 @@ import {identity} from '../system/database-switch.js'
 import {verifyPassword} from '../auth/passwords.js'
 import type {PanelUpdater} from '../system/update-types.js'
 export function registerOperationsRoutes(app: FastifyInstance, { db, config,updater }: { db: Db; config: Config;updater?:PanelUpdater|undefined }): void {
+  const attempts=new SlidingWindowLimiter()
   let ticket:{id:number,name:string,email:string,expires:number}|undefined
   app.get('/api/admin/operations/disaster',async req=>{requireRoot(req.ctx!);return {...await evidence(db),database:await updater?.databaseStatus?.()}})
   app.post('/api/admin/operations/cloud',async req=>{
     const ctx=req.ctx!;requireRoot(ctx)
     if(config.demo)throw new ApiError(403,'Read only')
+    const actor=String(ctx.operatorId)
+    if(attempts.tooMany(actor,60000,5))throw new ApiError(429,'Please retry later')
+    attempts.record(actor)
     const {target,password}=parse(z.object({target:destination,password:z.string().min(1).max(512)}).strict(),req.body)
     const [op]=await db.orm.select().from(operators).where(eq(operators.email,ctx.email))
     if(!op||!await verifyPassword(password,op.passwordHash))throw new ApiError(403,'Denied')
+    attempts.clear(actor)
     try{offsiteKey()}catch{throw new ApiError(409,'RP_BACKUP_KEY required')}
     await saveCloud(db,target)
     await writeAudit(db,{actor:ctx.email,action:'operations.cloud',payload:{provider:target.provider},ok:true})

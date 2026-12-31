@@ -2,7 +2,10 @@ import { cloud } from './cloud.js';
 import type { Db } from '../db/client.js';
 import type { Config } from '../config.js';
 import { appSettings, backupRuns } from '../db/schema.js';
-import { eq } from 'drizzle-orm';
+import { performPanelBackup } from './backup.js';
+import { randomUUID } from 'node:crypto';
+import { writeAudit } from '../audit.js';
+import { eq, and, sql } from 'drizzle-orm';
 import { recover } from './recovery.js';
 import { latestSuccessfulBackup } from './backupCatalog.js';
 import { backupFiles } from './backupFiles.js';
@@ -10,7 +13,10 @@ import { objectStore, offsiteKey, replicate } from './offsite.js';
 import { ApiError } from '../auth/rbac.js';
 const key = 'operations.drill';
 const tasks = new WeakMap<Db, Promise<unknown>>();
-const interval = () => Number(process.env.RP_DRILL_INTERVAL_MS) || 0;
+const interval = () => {
+  const n = Number(process.env.RP_DRILL_INTERVAL_MS);
+  return Number.isSafeInteger(n) && n >= 60000 ? n : 0;
+};
 export async function evidence(db: Db) {
   const [last] = await db.orm.select().from(appSettings).where(eq(appSettings.key, key));
   const latest = await latestSuccessfulBackup(db);
@@ -32,6 +38,7 @@ export async function evidence(db: Db) {
           (c) =>
             c.provider === p &&
             c.verified &&
+            c.restored &&
             c.bucket === view.find((t) => t.provider === p)?.bucket &&
             c.region === view.find((t) => t.provider === p)?.region,
         ),
@@ -50,8 +57,12 @@ export async function evidence(db: Db) {
 export async function drill(db: Db, config: Config, actor: string) {
   if (config.demo || tasks.has(db)) throw new ApiError(409, 'Unavailable');
   const job = (async () => {
-    const at = Date.now(),
+    const at = Date.now();
+    let latest = await latestSuccessfulBackup(db);
+    if (actor === 'scheduler' && (!latest || latest.ageMs > 86400000)) {
+      await performPanelBackup(db, config, actor);
       latest = await latestSuccessfulBackup(db);
+    }
     if (!latest) throw new ApiError(409, 'Backup required');
     const id = latest.backup.id;
     const [row] = await db.orm.select().from(backupRuns).where(eq(backupRuns.id, id));
@@ -69,17 +80,17 @@ export async function drill(db: Db, config: Config, actor: string) {
       const { env, view } = await cloud(db);
       for (const { provider, bucket, region } of view) {
         try {
-          copies.push({
-            bucket,
-            region,
-            ...(await replicate(
-              await objectStore(provider, env),
-              offsiteKey(),
-              (await backupFiles(config, row)).archive,
-              row.databaseKind,
-              row.sha256,
-            )),
-          });
+          const store = await objectStore(provider, env);
+          const uploaded = await replicate(
+            store,
+            offsiteKey(),
+            (await backupFiles(config, row)).archive,
+            row.databaseKind,
+            row.sha256,
+          );
+          const restoredCopy = await recover(db, config, id, actor, true, store);
+          if (restoredCopy.tables !== tables) throw Error('Remote inventory mismatch');
+          copies.push({ bucket, region, ...uploaded, restored: true, tables: restoredCopy.tables });
         } catch {
           copies.push({ provider, verified: false });
         }
@@ -90,6 +101,18 @@ export async function drill(db: Db, config: Config, actor: string) {
       .insert(appSettings)
       .values({ key, value })
       .onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date().toISOString() } });
+    await writeAudit(db, {
+      actor,
+      action: 'operations.drill',
+      ok: restored && copies.every((c) => c.verified),
+      payload: {
+        id,
+        ms: value.ms,
+        tables,
+        changed,
+        providers: copies.map((c) => ({ provider: c.provider, ok: c.verified })),
+      },
+    });
     return value;
   })();
   tasks.set(db, job);
@@ -101,12 +124,45 @@ export async function drill(db: Db, config: Config, actor: string) {
 }
 export function drillWorker(db: Db, config: Config) {
   if (config.demo || !(interval() >= 60000)) return;
-  const timer = setInterval(
-    () => void drill(db, config, 'scheduler').catch(() => console.warn('Drill unavailable')),
-    Math.min(2147483647, interval()),
-  );
+  const run = async () => {
+    const lease = 'operations.drill.lease',
+      owner = randomUUID();
+    const now = sql`(extract(epoch from clock_timestamp())*1000)::bigint`;
+    const value = { owner, until: Date.now() + 3600000 };
+    const claim = await db.orm
+      .insert(appSettings)
+      .values({ key: lease, value })
+      .onConflictDoUpdate({
+        target: appSettings.key,
+        set: { value },
+        setWhere: sql`(${appSettings.value}->>'until')::bigint < ${now}`,
+      })
+      .returning({ key: appSettings.key });
+    if (!claim.length) return;
+    try {
+      const { last } = await evidence(db);
+      if (!last || Date.now() - Number(last.at) >= interval()) await drill(db, config, 'scheduler');
+    } finally {
+      await db.orm
+        .delete(appSettings)
+        .where(and(eq(appSettings.key, lease), sql`${appSettings.value}->>'owner'=${owner}`));
+    }
+  };
+  let current: Promise<void> | undefined;
+  const tick = () => {
+    if (!current)
+      current = run()
+        .catch(() => console.warn('Drill unavailable'))
+        .finally(() => {
+          current = undefined;
+        });
+  };
+  const initial = setTimeout(tick, 30000);
+  const timer = setInterval(tick, Math.min(60000, interval()));
   return async () => {
+    clearTimeout(initial);
     clearInterval(timer);
+    await current;
     await tasks.get(db)?.catch(() => {});
   };
 }

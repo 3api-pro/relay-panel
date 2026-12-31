@@ -20,7 +20,7 @@ const data = ref<{
     tables: number;
     changed: number;
     restored: boolean;
-    copies: { provider: string; name?: string; verified: boolean }[];
+    copies: { provider: string; name?: string; verified: boolean; restored?: boolean; tables?: number }[];
   };
 }>();
 const busy = ref(false),
@@ -99,7 +99,8 @@ async function save() {
           <strong>{{ t('dr.offsite') }} · AES-256-GCM</strong>
           <p>{{ data.targets.join(' + ').toUpperCase() || t('operations.missing') }}</p>
           <div v-for="c in data.last?.copies" :key="c.provider" class="break-all">
-            {{ c.provider }} {{ c.verified ? '✓' : '✗' }} {{ c.name }}
+            {{ c.provider }} {{ c.verified && c.restored ? '✓' : '✗' }} {{ c.tables ?? '—' }}
+            {{ t('dr.tables') }} · {{ c.name }}
           </div>
         </div>
       </div>
