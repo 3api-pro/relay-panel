@@ -30,6 +30,17 @@ jobs:
       - run: TEST_VOLUMES=1 python3 -B deploy/test_migrate.py
       - run: python3 -B deploy/test_transfer.py
       - run: npm ci
+      - name: Verify one million PostgreSQL records and conflict isolation
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          id=$(docker run --rm -d -p 127.0.0.1:15439:5432 -e POSTGRES_PASSWORD postgres:16-alpine)
+          trap 'docker stop "$id" >/dev/null' EXIT
+          for n in {1..60}; do
+            if docker exec "$id" pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 1
+          done
+          RP_LOAD_TEST_DB="postgresql://postgres:$POSTGRES_PASSWORD@127.0.0.1:15439/postgres" npm run test:million
       - run: npm run typecheck && npm run build && npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -39,9 +50,9 @@ jobs:
         run: |
           version=$(node -p 'require("./package.json").version')
           python3 deploy/bundle.py "v$version"
-          gh release download v2.27.0 -p relay-panel-v2.27.0-bundle.zip -D "$RUNNER_TEMP"
-          echo "88272c6d555c72022859806650bc4188d2a1d0f2a50e8a877550b59b97d09c7a  $RUNNER_TEMP/relay-panel-v2.27.0-bundle.zip" | sha256sum -c -
-          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.27.0-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
+          gh release download v2.28.0 -p relay-panel-v2.28.0-bundle.zip -D "$RUNNER_TEMP"
+          echo "8cebd296ce13564d1b340dba8b3df976b75fca688e665fd891d5aedcfaa6443d  $RUNNER_TEMP/relay-panel-v2.28.0-bundle.zip" | sha256sum -c -
+          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.28.0-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
           cd dist && sha256sum -c SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
