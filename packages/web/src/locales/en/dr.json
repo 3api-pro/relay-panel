@@ -17,5 +17,13 @@
   "metric0": "Site connected / operators",
   "metric1": "Logins · unique in 30 days",
   "metric2": "Days per returning operator",
-  "metric3": "No login for 30 days"
+  "metric3": "No login for 30 days",
+  "group": "Group and multiplier",
+  "funnel": "90-day signup funnel",
+  "stage0": "Registered",
+  "stage1": "Signed in",
+  "stage2": "Connected after login",
+  "stage3": "Activity after 24 h",
+  "dormant": "Connected, no audited activity for 30 days",
+  "welcome": "Welcome back. Review site connectivity and usage"
 }

@@ -5,7 +5,7 @@ import {objectStore,offsiteKey} from './offsite.js'
 import {recover} from './recovery.js';
 import { z } from 'zod';
 import { latestSuccessfulBackup, listBackups, listBackupChecks, verifyBackup } from './backupCatalog.js';
-import { and, desc, eq, isNull, like, lt, gt, ne, or, sql } from 'drizzle-orm';
+import { inArray, and, desc, eq, isNull, like, lt, gt, ne, or, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db/client.js';
 import type { Config } from '../config.js';
@@ -24,6 +24,34 @@ import {verifyPassword} from '../auth/passwords.js'
 import type {PanelUpdater} from '../system/update-types.js'
 export function registerOperationsRoutes(app: FastifyInstance, { db, config,updater }: { db: Db; config: Config;updater?:PanelUpdater|undefined }): void {
   const attempts=new SlidingWindowLimiter()
+  app.get('/api/account/returning',async req=>{
+    const ctx=req.ctx!
+    if(config.demo||ctx.memberId||ctx.role!=='operator')return {returning:false}
+    const [v]=await db.query<{returning:boolean}>(`with visits as (
+      select distinct created_at::date d from audit_events where actor=$1 and ok
+      and action in ('auth.login','auth.mfa.login') order by d desc limit 2
+    ) select count(*)=2 and max(d)=current_date and max(d)-min(d)>=30 as returning from visits`,[ctx.email])
+    return {returning:!!v?.returning}
+  })
+  app.get('/api/admin/operations/funnel',async req=>{
+    const ctx=req.ctx!; requireRoot(ctx)
+    if(ctx.memberId)throw new ApiError(403,'Denied')
+    if(config.demo)return null
+    const [row]=await db.query(`with cohort as (
+      select id,email,created_at from operators where role='operator' and created_at>=current_date-89
+    ), activity as (
+      select o.id,min(a.created_at) filter(where a.action in ('auth.login','auth.mfa.login')) first_login,
+      max(a.created_at) last_use from cohort o join audit_events a on a.actor=o.email and a.ok and a.created_at>=o.created_at
+      group by o.id
+    ), connection as (
+      select operator_id,min(created_at) connected from sites group by operator_id
+    ) select count(*)::int registered,count(first_login)::int signed,
+      count(*) filter(where connected>=first_login)::int connected,
+      count(*) filter(where connected>=first_login and last_use>=connected+interval '24 hours')::int reused,
+      count(*) filter(where last_use<now()-interval '30 days' and connected>=first_login)::int dormant
+      from cohort o left join activity a using(id) left join connection c on c.operator_id=o.id`)
+    return row
+  })
   let lifecycle: {expires:number;rows:Promise<unknown>}|undefined
   app.get('/api/admin/operations/lifecycle',async req=>{
     const ctx=req.ctx!
@@ -117,10 +145,10 @@ export function registerOperationsRoutes(app: FastifyInstance, { db, config,upda
   });
   app.get('/api/onboarding', async req => {
     const ctx = req.ctx!;
-    const [account] = await db.orm.select().from(operators).where(eq(operators.id, ctx.operatorId));
+    const [account] = await db.orm.select({emailVerifiedAt:operators.emailVerifiedAt,mfa:sql<boolean>`${operators.mfaSecret} is not null`}).from(operators).where(eq(operators.id, ctx.operatorId));
     const [owned] = await db.orm.select({ total: sql<number>`count(*)::int`, readonly: sql<number>`count(*) filter(where ${sites.readonly})::int` }).from(sites)
-      .where(and(eq(sites.operatorId, tenantId(ctx)), ne(sites.status, 'destroyed')));
-    return { mode: config.deploymentMode, emailVerified: !!account?.emailVerifiedAt, mfaEnabled: !!account?.mfaSecret,
+      .where(and(eq(sites.operatorId, tenantId(ctx)), ne(sites.status, 'destroyed'),ctx.scope?inArray(sites.id,ctx.scope.sites):undefined));
+    return { mode: config.deploymentMode, emailVerified: !!account?.emailVerifiedAt, mfaEnabled: !!account?.mfa,
       connectedSites: owned?.total ?? 0, readonlySites: owned?.readonly ?? 0, hardwareProvided: false };
   });
   app.get('/api/admin/operations', async req => {

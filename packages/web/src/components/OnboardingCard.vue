@@ -11,6 +11,7 @@ const { locale, t } = useI18n(),
 const props = defineProps<{ count: number; healthy: boolean }>();
 const state = ref<{ connectedSites: number; emailVerified: boolean; mfaEnabled: boolean; mode: string }>();
 const count = computed(() => Math.max(props.count, state.value?.connectedSites ?? 0));
+const returning = ref(false);
 const local = ref(false);
 
 const completed = computed(() => steps.value.filter((s) => s.done).length);
@@ -57,6 +58,10 @@ const steps = computed(() => [
   },
 ]);
 onMounted(async () => {
+  if (session.state.user?.role === 'operator')
+    void get<{ returning: boolean }>('/api/account/returning', { silent: true })
+      .then((v) => (returning.value = v.returning))
+      .catch(() => {});
   try {
     local.value = localStorage.getItem(pref()) === 'local';
   } catch {}
@@ -68,6 +73,13 @@ onMounted(async () => {
 });
 </script>
 <template>
+  <div v-if="returning && state" class="rp-panel flex flex-wrap items-center gap-3 p-4">
+    <strong>{{ t('dr.welcome') }}</strong>
+    <RouterLink class="text-accent" :to="count ? '/sites' : '/sites?adopt=1'" @click="visit"
+      >{{ t('nav.mySites') }} →</RouterLink
+    >
+    <button class="ml-auto" @click="returning = false">{{ t('common.close') }}</button>
+  </div>
   <details v-if="session.canWrite.value && state" class="rp-panel p-4" :open="!count" data-testid="guide">
     <summary class="cursor-pointer text-sm font-semibold">
       {{ l('首次安装与接入', 'Getting started') }} · {{ count }} {{ l('个已接入站点', 'sites connected') }}

@@ -51,11 +51,18 @@ const icons: Record<string, Component> = {
 const navGroups = computed(() => navigationFor(session.state.user?.role ?? 'operator').map(g => ({ ...g, items: g.items.filter(i => session.state.workspaceRole === 'owner' || !i.to.startsWith('/billing')) })));
 const navItems = computed(() => navGroups.value.flatMap(g => g.items));
 const filterText=ref('')
+const folded=ref<string[]>([])
+try{const stored=JSON.parse(localStorage.getItem('rp.nav.fold')||'[]');if(Array.isArray(stored))folded.value=stored.filter(x=>typeof x==='string')}catch{}
+function fold(key:string){
+ folded.value=folded.value.includes(key)?folded.value.filter(x=>x!==key):[...folded.value,key]
+ try{localStorage.setItem('rp.nav.fold',JSON.stringify(folded.value))}catch{}
+}
+const expanded=(key:string)=>!!filterText.value.trim()||!folded.value.includes(key)
 const mainGroups = computed(() => {
  const q=filterText.value.trim().toLocaleLowerCase()
  return navGroups.value.filter(g=>g.key!=='groupAccount').map(g=>({...g,items:g.items.filter(i=>!q||[t('nav.'+i.key),t('nav.'+g.key),i.to].join(' ').toLocaleLowerCase().includes(q))})).filter(g=>g.items.length)
 })
-watch(()=>route.path,()=>{filterText.value=''})
+watch(()=>route.path,()=>{filterText.value='';folded.value=folded.value.filter(k=>k!==activeGroup.value?.key)})
 const accountItems = computed(() => navGroups.value.find(g => g.key === 'groupAccount')?.items ?? []);
 const activeGroup = computed(() => navGroups.value.find(g => g.items.some(isActive)));
 const mobileOpen = ref(false);
@@ -165,9 +172,9 @@ async function onLogout(): Promise<void> {
       <p v-if="!mainGroups.length" role="status" class="p-2 text-xs text-muted">{{t('common.empty')}}</p></div>
       <nav class="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3" :aria-label="t('nav.navigation')">
         <section v-for="group in mainGroups" :key="group.key" :aria-labelledby="`nav-${group.key}`">
-          <h2 :id="`nav-${group.key}`" class="mb-1.5 px-2.5 text-[10px] font-semibold tracking-wide text-muted/70">{{ t(`nav.${group.key}`) }}</h2>
+          <h2 :id="`nav-${group.key}`"><button class="mb-1 flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted hover:bg-panel-2" :aria-expanded="expanded(group.key)" :disabled="!!filterText.trim()" @click="fold(group.key)">{{t('nav.'+group.key)}}<span aria-hidden="true">{{group.items.length}} {{expanded(group.key)?'−':'+'}}</span></button></h2>
           <RouterLink
-            v-for="item in group.items" :key="item.to" :to="item.to"
+            v-for="item in group.items" v-show="expanded(group.key)" :key="item.to" :to="item.to"
             class="rp-nav-link group relative mb-0.5 flex min-h-9 items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-[13px] transition-colors"
             :class="isActive(item) ? 'rp-nav-active font-medium text-text' : 'text-muted hover:bg-panel-2/60 hover:text-text'"
             :aria-current="isActive(item) ? 'page' : undefined"

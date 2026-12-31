@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { get, post } from '../api/client';
 import { Card, Button } from './ui';
 const { t } = useI18n();
+const funnel = ref<{ registered: number; signed: number; connected: number; reused: number; dormant: number }>();
 const stats = ref<{ total: number; activated: number; active: number; days: number; inactive: number }>();
 const base = '/api/admin/operations/';
 type Link = {
@@ -50,6 +51,11 @@ async function refresh(change = false) {
 }
 onMounted(() => {
   void refresh();
+  void get<typeof funnel.value>(base + 'funnel')
+    .then((row) => (funnel.value = row))
+    .catch(() => {
+      funnel.value = undefined;
+    });
   void get<typeof stats.value>(base + 'lifecycle')
     .then((data) => (stats.value = data))
     .catch(() => {
@@ -102,6 +108,21 @@ onUnmounted(() => clearInterval(timer));
         <p v-else-if="link" class="text-muted">{{ t('dr.setup') }}</p>
       </section>
       <section class="space-y-3">
+        <div v-if="funnel" class="space-y-2 rounded-xl bg-panel-2 p-4">
+          <strong>{{ t('dr.funnel') }}</strong>
+          <div
+            v-for="(n, i) in [funnel.registered, funnel.signed, funnel.connected, funnel.reused]"
+            :key="i"
+            class="grid grid-cols-[minmax(0,1fr)_1fr_auto] items-center gap-2"
+          >
+            <span>{{ t('dr.stage' + i) }}</span><progress
+              class="w-full"
+              :max="funnel.registered || 1"
+              :value="n"
+            /><b>{{ n }}</b>
+          </div>
+          <p class="text-amber">{{ t('dr.dormant') }} · {{ funnel.dormant }}</p>
+        </div>
         <strong>{{ t('dr.returning') }}</strong>
         <dl v-if="stats" data-testid="lifecycle" class="grid grid-cols-2 gap-2">
           <div

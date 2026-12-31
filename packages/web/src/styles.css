@@ -371,3 +371,12 @@ body::after {
 @media(pointer:coarse){
  .rp-page :where(button,summary,select){min-height:44px}
 }
+
+.rp-page :where(h1,h2,h3){text-wrap:balance;letter-spacing:-.015em}
+.rp-page :where(.rp-panel)>:where(header,summary){line-height:1.5}
+.rp-page :where(thead th){background:var(--color-panel-2);font-size:.75rem;font-weight:600}
+.rp-page :where(tbody tr):focus-within{background:var(--color-panel-2)}
+.rp-page :where(progress){accent-color:var(--color-accent)}
+@media (prefers-reduced-motion:reduce){
+ .rp-page *,#primary-navigation *{transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}

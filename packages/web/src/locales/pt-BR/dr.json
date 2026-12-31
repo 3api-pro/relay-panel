@@ -17,5 +17,13 @@
   "metric0": "Com site / operadores",
   "metric1": "Contas ativas em 30 dias",
   "metric2": "Dias por conta ativa",
-  "metric3": "Sem acesso há 30 dias"
+  "metric3": "Sem acesso há 30 dias",
+  "group": "Grupo e multiplicador",
+  "funnel": "Cadastros em 90 dias",
+  "stage0": "Cadastro",
+  "stage1": "Login",
+  "stage2": "Site conectado",
+  "stage3": "Atividade após 24 h",
+  "dormant": "Com site, 30 dias sem atividade",
+  "welcome": "Confira seus sites e o consumo"
 }

@@ -17,5 +17,13 @@
   "metric0": "Site connecté / opérateurs",
   "metric1": "Comptes actifs sur 30 jours",
   "metric2": "Jours par compte actif",
-  "metric3": "Sans connexion depuis 30 jours"
+  "metric3": "Sans connexion depuis 30 jours",
+  "group": "Groupe et coefficient",
+  "funnel": "Inscriptions sur 90 jours",
+  "stage0": "Inscription",
+  "stage1": "Connexion",
+  "stage2": "Site connecté",
+  "stage3": "Activité après 24 h",
+  "dormant": "Site connecté, inactif depuis 30 jours",
+  "welcome": "Vérifiez vos sites et votre consommation"
 }

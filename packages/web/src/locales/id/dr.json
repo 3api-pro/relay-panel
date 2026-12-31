@@ -17,5 +17,13 @@
   "metric0": "Dengan situs / operator",
   "metric1": "Akun aktif dalam 30 hari",
   "metric2": "Hari per akun aktif",
-  "metric3": "Tidak masuk selama 30 hari"
+  "metric3": "Tidak masuk selama 30 hari",
+  "group": "Grup dan pengali",
+  "funnel": "Pendaftaran 90 hari",
+  "stage0": "Daftar",
+  "stage1": "Masuk",
+  "stage2": "Situs terhubung",
+  "stage3": "Aktif setelah 24 jam",
+  "dormant": "Terhubung, tidak aktif 30 hari",
+  "welcome": "Periksa koneksi situs dan penggunaan"
 }

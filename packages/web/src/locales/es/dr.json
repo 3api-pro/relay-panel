@@ -17,5 +17,13 @@
   "metric0": "Con sitio / operadores",
   "metric1": "Cuentas activas en 30 días",
   "metric2": "Días por cuenta activa",
-  "metric3": "Sin acceso en 30 días"
+  "metric3": "Sin acceso en 30 días",
+  "group": "Grupo y multiplicador",
+  "funnel": "Registros en 90 días",
+  "stage0": "Registro",
+  "stage1": "Acceso",
+  "stage2": "Sitio conectado",
+  "stage3": "Actividad tras 24 h",
+  "dormant": "Con sitio, 30 días sin actividad",
+  "welcome": "Revisa tus sitios y el consumo"
 }

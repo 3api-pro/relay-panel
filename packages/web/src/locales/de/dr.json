@@ -17,5 +17,13 @@
   "metric0": "Mit Website / Betreiber",
   "metric1": "Aktive Konten in 30 Tagen",
   "metric2": "Anmeldetage je aktivem Konto",
-  "metric3": "30 Tage ohne Anmeldung"
+  "metric3": "30 Tage ohne Anmeldung",
+  "group": "Gruppe und Faktor",
+  "funnel": "Registrierungen in 90 Tagen",
+  "stage0": "Registriert",
+  "stage1": "Angemeldet",
+  "stage2": "Website verbunden",
+  "stage3": "Aktiv nach 24 h",
+  "dormant": "Verbunden, 30 Tage inaktiv",
+  "welcome": "Willkommen zurück. Websites und Nutzung prüfen"
 }
