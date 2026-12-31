@@ -89,6 +89,13 @@ it('requires an unchanged preview and reads back the imported account only once'
       ts.app.inject({ method: 'POST', cookies, url: base + route, payload: { ...pair, password, ...body } });
     const save = await write('archive', { data, confirmation: 'ARCHIVE sub2api' });
     expect(save.statusCode, save.body).toBe(200);
+    const verify = await ts.app.inject({
+      cookies,
+      url: base + 'archive?verify=1&source=newapi&target=sub2api&receipt=' + save.json().receipt,
+    });
+    expect(verify.statusCode, verify.body).toBe(200);
+    expect(verify.json().report).toHaveLength(9);
+    expect(verify.json().receipts).toBe(1);
     const read = () =>
       ts.app.inject({
         method: 'GET',

@@ -231,6 +231,7 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
       master = config.secretKey;
     const value = {
       binding: bind(b.site),
+      sourceBinding: bind(a.site),
       kind: 'archive',
       state: 'verified',
       counts: checked.counts,
@@ -265,7 +266,9 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
   app.get(base + '/archive', async (req, reply) => {
     const ctx = req.ctx!;
     requireRoot(ctx);
-    const p = pair.extend({ receipt: z.string().regex(/^[a-f0-9]{64}$/) }).safeParse(req.query);
+    const p = pair
+      .extend({ receipt: z.string().regex(/^[a-f0-9]{64}$/), verify: z.literal('1').optional() })
+      .safeParse(req.query);
     if (!p.success || !config.secretKey || ctx.memberId) throw new ApiError(403, 'Denied');
     const { source, target, receipt } = p.data;
     const a = await service.migrationIdentity(ctx, source),
@@ -282,7 +285,43 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
       .where(eq(appSettings.key, 'linked:' + receipt));
     if (!read) throw new ApiError(404, 'Unavailable');
     const plain = decryptSecret(String(read.value.cipher), config.secretKey);
-    if (digest(plain) !== log.value.hash) throw new ApiError(409, 'Mismatch');
+    if (digest(plain) !== log.value.hash || digest([bind(a), bind(b), digest(plain)]) !== receipt)
+      throw new ApiError(409, 'Mismatch');
+    if (p.data.verify) {
+      const { mapped, ...data } = JSON.parse(plain);
+      const logs = await db.orm
+        .select({ value: appSettings.value })
+        .from(appSettings)
+        .where(
+          and(
+            like(appSettings.key, historyKey(b.id) + a.id + ':%'),
+            sql`${appSettings.value}->>'state'='verified' and ${appSettings.value}->>'kind' in ('user','channel')`,
+          ),
+        );
+      const links = new Map<string, { targetId: string; identity: string }>();
+      for (const { value: v } of logs) {
+        if (v.binding === bind(b) && v.sourceBinding === bind(a))
+          links.set(a.engine + ':' + v.kind + 's:' + v.sourceId, {
+            targetId: String(v.targetId),
+            identity: String(v.identity),
+          });
+      }
+      const { counts, content } = validateArchive({ ...data, review: {} }, a.engine, b.engine, links);
+      if (
+        digest(content.mapped) !== digest(mapped) ||
+        Object.entries(counts).some(([k, n]) => (log.value.counts as Record<string, number>)[k] !== n)
+      )
+        throw new ApiError(409, 'Inconsistent archive');
+      const report = Object.entries(counts).map(([kind, count]) => ({ kind, count, sha256: digest(data[kind]) }));
+      await writeAudit(db, {
+        actor: ctx.email,
+        siteId: b.id,
+        action: 'migration.verify',
+        payload: { receipt, counts },
+        ok: true,
+      });
+      return reply.header('cache-control', 'no-store').send({ report, receipts: Object.keys(mapped).length });
+    }
     await writeAudit(db, {
       actor: ctx.email,
       siteId: b.id,

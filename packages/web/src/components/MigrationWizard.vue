@@ -124,6 +124,23 @@ async function transferChannel(create = false) {
   }
 }
 const repairing = ref(false);
+const report = ref<{ kind: string; count: number; sha256: string }[]>([]);
+async function verifyReceipt(receipt: string) {
+  busy.value = true;
+  error.value = '';
+  report.value = [];
+  const params = query().toString();
+  try {
+    const data = await get<{ report: typeof report.value }>(
+      '/api/admin/migration/archive?verify=1&' + params + '&receipt=' + receipt,
+    );
+    if (params === query().toString()) report.value = data.report;
+  } catch (e) {
+    error.value = String(e);
+  } finally {
+    busy.value = false;
+  }
+}
 type Receipt = {
   repairable?: boolean;
   receipt: string;
@@ -143,6 +160,7 @@ function query() {
   return new URLSearchParams({ source: source.value, target: target.value });
 }
 watch([source, target], () => {
+  report.value = [];
   entries.value = [];
   selected.value = '';
   archive.value = undefined;
@@ -280,6 +298,14 @@ async function manage(action: 'archive' | 'repair' | 'rollback' | 'history') {
           <code>{{ r.kind }} · {{ r.receipt.slice(0, 8) }}</code>
           <span v-if="r.sourceId">#{{ r.sourceId }} → #{{ r.targetId || '—' }}</span>
           <span>{{ t('move.' + (r.state === 'pending' || r.state === 'reverting' ? 'review' : r.state)) }}</span>
+          <button
+            v-if="r.kind === 'archive' && r.state === 'verified'"
+            :disabled="busy"
+            class="text-accent"
+            @click="verifyReceipt(r.receipt)"
+          >
+            SHA-256 ✓
+          </button>
           <a
             v-if="r.kind === 'archive' && r.state === 'verified'"
             :href="'/api/admin/migration/archive?' + query() + '&receipt=' + r.receipt"
@@ -312,6 +338,11 @@ async function manage(action: 'archive' | 'repair' | 'rollback' | 'history') {
           >
             {{ t('move.rollback') }}
           </button>
+        </div>
+      </div>
+      <div v-if="report.length" role="status" class="rounded-lg bg-panel-2 p-3 text-xs">
+        <div v-for="line in report" :key="line.kind" class="break-all">
+          <b>{{ line.kind }} × {{ line.count }}</b> · <code>{{ line.sha256 }}</code>
         </div>
       </div>
       <div v-if="selected" class="space-y-2 rounded border border-border p-3">
