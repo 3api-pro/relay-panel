@@ -545,7 +545,7 @@ onUnmounted(() => {
               </a>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:12px;margin-block:12px;font-size:13px">
-              <a href="https://github.com/3api-pro/relay-panel/actions/workflows/release.yml" target="_blank" rel="noopener noreferrer">GitHub Actions ↗</a>
+              <a href="https://github.com/3api-pro/relay-panel/actions/workflows/release.yml" target="_blank" rel="noopener noreferrer"><span style="border:1px solid currentColor;border-radius:6px;padding:4px 8px">3API · GitHub Actions ↗</span></a>
               <a href="https://github.com/3api-pro/relay-panel/compare" target="_blank" rel="noopener noreferrer" @click="track('community_click')">Pull Request ↗</a>
             </div>
             <details data-testid="install-local" style="margin:16px 0;max-width:100%" @toggle="($event.target as HTMLDetailsElement).open && track('install_open')">

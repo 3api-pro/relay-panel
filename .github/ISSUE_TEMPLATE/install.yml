@@ -36,3 +36,14 @@ body:
       label: Local Compose readiness / 本机 Compose 就绪情况（可选）
       description: "From npm run docker:stats, share only ready / attempts. 仅填写成功次数与尝试次数，勿粘贴安装输出。"
       placeholder: "2 / 3"
+  - type: dropdown
+    id: step
+    attributes:
+      label: Failed setup step / 安装失败阶段
+      options:
+        - docker
+        - daemon
+        - configuration
+        - build
+        - http
+        - Other / 其他
