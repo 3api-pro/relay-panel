@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PatrolPanel from './PatrolPanel.vue';
 import { computed, inject, onBeforeUnmount, onMounted, ref, type ComputedRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { BellRing, Check, CircleCheck, Mail, RefreshCw, ShieldCheck, TriangleAlert, Webhook } from 'lucide-vue-next';
@@ -98,6 +99,7 @@ function severityText(sev: string): string {
 
 const KIND_KEYS = ['site_down', 'channel_disabled', 'low_balance', 'job_failed', 'margin_low', 'cost_spike', 'spend_spike', 'quota_breach', 'customer_churn', 'channel_low_balance'];
 function kindText(kind: string): string {
+  if (kind === 'channel_probe_failed') return t('patrol.channelError');
   return KIND_KEYS.includes(kind) ? t(`alerts.kind.${kind}`) : kind;
 }
 
@@ -206,6 +208,8 @@ async function saveSettings(): Promise<void> {
         </Button>
       </div>
     </div>
+
+    <PatrolPanel v-if="session.isRoot.value" @changed="refresh()" />
 
     <!-- 列表 -->
     <section class="rp-panel overflow-hidden">
