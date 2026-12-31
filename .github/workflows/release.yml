@@ -28,6 +28,7 @@ jobs:
           curl -fsS --retry 6 --retry-all-errors http://127.0.0.1:7100/readyz
           docker compose --env-file deploy/.env.quick -f deploy/compose.quick.yml down
       - run: TEST_VOLUMES=1 python3 -B deploy/test_migrate.py
+      - run: python3 -B deploy/test_transfer.py
       - run: npm ci
       - run: npm run typecheck && npm run build && npm test
       - run: npx playwright install --with-deps chromium
@@ -38,9 +39,9 @@ jobs:
         run: |
           version=$(node -p 'require("./package.json").version')
           python3 deploy/bundle.py "v$version"
-          gh release download v2.26.0 -p relay-panel-v2.26.0-bundle.zip -D "$RUNNER_TEMP"
-          echo "dd6b486f03f719ade0e6326ef74a5022912b4684d22d3dffb378b129f038f7f1  $RUNNER_TEMP/relay-panel-v2.26.0-bundle.zip" | sha256sum -c -
-          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.26.0-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
+          gh release download v2.27.0 -p relay-panel-v2.27.0-bundle.zip -D "$RUNNER_TEMP"
+          echo "88272c6d555c72022859806650bc4188d2a1d0f2a50e8a877550b59b97d09c7a  $RUNNER_TEMP/relay-panel-v2.27.0-bundle.zip" | sha256sum -c -
+          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.27.0-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
           cd dist && sha256sum -c SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
