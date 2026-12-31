@@ -242,6 +242,7 @@ describe('scheduler 幂等（startFinanceReports.tick）', () => {
     vi.restoreAllMocks();
   });
 
+  let nextHostPort = 18801;
   async function seedSite(slug: string): Promise<FakeAdapter> {
     const opId = await seedOperator(db, { role: 'root' });
     await db.orm.insert(sites).values({
@@ -250,7 +251,7 @@ describe('scheduler 幂等（startFinanceReports.tick）', () => {
       label: slug,
       engine: 'sub2api',
       version: 'v1.0.0',
-      hostPort: 18800 + Math.floor(Math.random() * 100),
+      hostPort: nextHostPort++,
       baseUrl: 'http://127.0.0.1:18801',
       status: 'active',
     });
