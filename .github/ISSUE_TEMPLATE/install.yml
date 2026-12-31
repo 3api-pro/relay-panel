@@ -1,0 +1,32 @@
+name: Installation feedback / 安装反馈
+description: Help improve first use / 帮助改进首次使用体验
+body:
+  - type: dropdown
+    id: method
+    attributes:
+      label: Installation path / 安装方式
+      options:
+        - Docker Compose
+        - Node.js
+        - Release bundle
+    validations:
+      required: true
+  - type: dropdown
+    id: checkpoint
+    attributes:
+      label: Last completed step / 最后完成的步骤
+      options:
+        - Download / 下载
+        - Start / 启动
+        - Login / 登录
+        - Connect engine / 接入引擎
+        - First report / 首份报表
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What worked or blocked you? / 顺利完成了什么，哪里遇到困难？
+      description: Do not include URLs, credentials, personal information or logs. 请勿提供地址、密钥、个人信息或原始日志。
+    validations:
+      required: true

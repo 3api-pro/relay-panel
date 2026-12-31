@@ -12,7 +12,7 @@ import { track, type Plan } from '../api/acquisition';
 import type { Me } from '../api/types';
 
 const {t}=useI18n()
-const installCommand='git clone https://github.com/3api-pro/relay-panel.git && cd relay-panel && npm run docker:up'
+const installCommand='git clone --depth 1 https://github.com/3api-pro/relay-panel.git && cd relay-panel && npm run docker:up'
 const copied=ref(false)
 async function copyInstall(){
  try{await navigator.clipboard.writeText(installCommand);copied.value=true;track('install_copy')}
@@ -549,6 +549,7 @@ onUnmounted(() => {
               <code id="install-command" tabindex="0" style="display:block;overflow-wrap:anywhere;padding:12px 0">{{installCommand}}</code>
               <button type="button" class="btn btn-ghost btn-sm" @click="copyInstall">{{t(copied?'common.copied':'common.copy')}}</button>
               <small> http://127.0.0.1:7100 · deploy/.env.quick</small>
+              <div style="margin-top:8px"><a href="https://github.com/3api-pro/relay-panel/releases/latest" target="_blank" rel="noopener noreferrer" @click="track('release_click')">GitHub Release ↗</a> · <a href="https://github.com/3api-pro/relay-panel/issues/new/choose" target="_blank" rel="noopener noreferrer" @click="track('community_click')">{{t('move.community')}} ↗</a></div>
             </details>
             <div class="trust rise"  style="--d:.33s">
               <span><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="trust.oss">Open source &amp; self-hostable</span></span>

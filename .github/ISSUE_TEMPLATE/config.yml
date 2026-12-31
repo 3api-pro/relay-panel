@@ -6,3 +6,6 @@ contact_links:
   - name: Self-host guide / 自部署指南
     url: https://github.com/3api-pro/relay-panel/blob/main/docs/SELF-HOST.md
     about: One-command docker compose deployment — 一键 docker compose 部署
+  - name: Verified releases / 已验证的发行包
+    url: https://github.com/3api-pro/relay-panel/releases/latest
+    about: Download the verified bundle and SHA256SUMS.txt / 下载安装包和校验文件

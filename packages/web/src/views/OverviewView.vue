@@ -311,7 +311,7 @@ function jobKindText(kind: string): string {
         </button>
       </div>
     </details>
-    <OnboardingCard :count="visibleSites.length" />
+    <OnboardingCard :healthy="visibleSites.every(s=>s.ok===true)" :count="visibleSites.length" />
     <div class="flex flex-col gap-5">
       <div
         v-if="layout.stats"

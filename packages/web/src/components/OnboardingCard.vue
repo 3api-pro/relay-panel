@@ -1,16 +1,31 @@
 <script setup lang="ts">
-import {phrase} from "../phrases";
+import { track } from '../api/acquisition';
+import { phrase } from '../phrases';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { get } from '../api/client';
 import { session } from '../api/session';
 import { CheckCircle2, ArrowUpRight } from 'lucide-vue-next';
-const { locale } = useI18n(),
-  l = (a: string, b: string) => (phrase(locale.value,a,b));
-const props = defineProps<{ count: number }>();
+const { locale, t } = useI18n(),
+  l = (a: string, b: string) => phrase(locale.value, a, b);
+const props = defineProps<{ count: number; healthy: boolean }>();
 const state = ref<{ connectedSites: number; emailVerified: boolean; mfaEnabled: boolean; mode: string }>();
 const count = computed(() => Math.max(props.count, state.value?.connectedSites ?? 0));
 const local = ref(false);
+
+const completed = computed(() => steps.value.filter((s) => s.done).length);
+const next = computed(() => steps.value.find((s) => !s.done));
+const pref = () => 'rp.guide.preference';
+function choose(value: boolean) {
+  local.value = value;
+  try {
+    localStorage.setItem(pref(), value ? 'local' : 'existing');
+  } catch {}
+  track(value ? 'guide_local' : 'guide_existing');
+}
+function visit() {
+  track('guide_step');
+}
 const steps = computed(() => [
   {
     done: !!state.value?.mfaEnabled,
@@ -33,7 +48,7 @@ const steps = computed(() => [
         ),
   },
   {
-    done: false,
+    done: !!count.value && props.healthy,
     to: count.value ? '/sites' : '/notifications',
     name: count.value ? l('核验站点状态', 'Verify site health') : l('设置告警接收方式', 'Set up alerts'),
     detail: count.value
@@ -42,6 +57,9 @@ const steps = computed(() => [
   },
 ]);
 onMounted(async () => {
+  try {
+    local.value = localStorage.getItem(pref()) === 'local';
+  } catch {}
   try {
     state.value = await get('/api/onboarding', { silent: true });
   } catch {
@@ -54,6 +72,18 @@ onMounted(async () => {
     <summary class="cursor-pointer text-sm font-semibold">
       {{ l('首次安装与接入', 'Getting started') }} · {{ count }} {{ l('个已接入站点', 'sites connected') }}
     </summary>
+    <div class="my-3 flex flex-wrap items-center gap-3 text-sm">
+      <progress
+        class="h-2 min-w-24 flex-1 accent-current"
+        :value="completed"
+        max="3"
+        :aria-label="t('move.next')"
+      ></progress>
+      <span>{{ completed }} / 3</span>
+      <RouterLink v-if="next" class="rounded-lg bg-accent px-3 py-2 text-white" :to="next.to" @click="visit()"
+        >{{ t('move.next') }} · {{ next.name }} →</RouterLink
+      >
+    </div>
     <p class="my-3 text-xs text-muted">
       {{ l('开源版可在解压后的项目目录运行', 'From an unpacked release run') }}
       <code class="rounded bg-panel-2 px-1.5 py-1 text-accent">npm run setup</code> · Node.js 22.12+ ·
@@ -66,7 +96,7 @@ onMounted(async () => {
         :aria-pressed="local === !!i"
         :class="local === !!i ? 'bg-accent/15 text-accent' : 'text-muted'"
         class="rounded-lg px-3 py-2"
-        @click="local = !!i"
+        @click="choose(!!i)"
       >
         {{ text }}
       </button>
@@ -76,6 +106,7 @@ onMounted(async () => {
         v-for="(step, i) in steps"
         :key="i"
         :to="step.to"
+        @click="visit()"
         class="rounded-xl border border-border p-4 text-sm hover:border-accent"
       >
         <span class="flex items-center gap-2 font-medium"
@@ -86,5 +117,13 @@ onMounted(async () => {
         <p class="mt-2 text-xs leading-5 text-muted">{{ step.detail }}</p></RouterLink
       >
     </div>
+    <a
+      class="mt-3 inline-block text-xs text-accent"
+      href="https://github.com/3api-pro/relay-panel/issues/new/choose"
+      target="_blank"
+      rel="noopener noreferrer"
+      @click="track('community_click')"
+      >{{ t('move.community') }} ↗</a
+    >
   </details>
 </template>
