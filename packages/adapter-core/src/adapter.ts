@@ -110,7 +110,7 @@ export interface EngineAdminClient {
     /** Bounded, allowlisted request evidence from the engine's public admin API. */
     /** CRM-only billing rows. Do not add customer identity to shared passive observations. */
     customerCharges?(from: string, to: string, page: number): Promise<{
-      total: number; items: { id: string; userId: string | null; charge: number | null; createdAt: string }[];
+      total: number; items: { id: string; userId: string | null; channelId?: string|null; charge: number | null; createdAt: string }[];
     }>;
     usageRecords?(query: UsageRecordQuery): Promise<UsageRecordPage>;
     usage(from: Date, to: Date): Promise<UsageSummary>;

@@ -1,3 +1,5 @@
+import { scan, dates, combine, closeDay, type Posting, type Book } from '../finance/books.js';
+import { books, journal } from '../finance/book-store.js';
 import type { EngineAdminClient, EngineKind, SiteCustomerRecord } from '@relay-panel/adapter-core';
 import { eq } from 'drizzle-orm';
 import { ApiError } from '../auth/rbac.js';
@@ -17,14 +19,11 @@ import {
 
 type Entry = { count: number; charge: number | null; cost: number | null; subscription: boolean; latest: number };
 type Ledger = {
-  limited?: boolean;
   entries: Map<string, Entry>;
   complete: boolean;
   unassigned: number;
   scanned: number;
 };
-const money = (v: number | null) => (v !== null && Number.isFinite(v) && v >= 0 ? v : null);
-const plus = (a: number | null, b: number | null) => (a === null || b === null ? null : a + b);
 export const round = (x: number) => Math.round(x * 1e8) / 1e8;
 
 // Only pair charges and costs for an identical site/user and a complete date window.
@@ -33,76 +32,37 @@ export async function ledger(
   engine: string,
   from: string,
   to: string,
+  saved: Book[] = [],
+  items: Posting[] = [],
 ): Promise<Ledger> {
-  const result: Ledger = { entries: new Map(), complete: false, unassigned: 0, scanned: 0 };
-  const seen = new Set<string>();
-  let total: number | undefined;
   try {
-    for (let page = 1; page <= 100; page++) {
-      const data =
-        engine === 'sub2api' && stats.usageRecords
-          ? await stats.usageRecords({ from, to, page })
-          : stats.customerCharges
-            ? await stats.customerCharges(from, to, page)
-            : null;
-      if (
-        !data ||
-        !Number.isSafeInteger(data.total) ||
-        data.total < 0 ||
-        (total !== undefined && total !== data.total)
-      )
-        return result;
-      // Both billing adapters cap pages at 100 rows. Do not issue 99 more requests for an unusable partial report.
-      if (data.total > 10000) return { ...result, limited: true };
-      total = data.total;
-      for (const r of data.items) {
-        const time = Date.parse(r.createdAt);
-        if (
-          !r.id ||
-          seen.has(r.id) ||
-          !Number.isFinite(time) ||
-          time < Date.parse(from + 'T00:00:00+08:00') ||
-          time >= Date.parse(to + 'T00:00:00+08:00') + 86400000
-        )
-          return result;
-        seen.add(r.id);
-        result.scanned++;
-        if (!r.userId) {
-          result.unassigned++;
-          continue;
-        }
-        const record = result.entries.get(r.userId) ?? {
-          count: 0,
-          charge: 0,
-          cost: 0,
-          subscription: false,
-          latest: 0,
-        };
-        record.count++;
-        record.latest = Math.max(record.latest, time);
-        if ('billingType' in r) {
-          record.subscription ||= r.billingType === 'subscription';
-          record.charge = plus(
-            record.charge,
-            r.billingType === 'balance' && r.costUnit === 'USD' ? money(r.actualCost) : null,
+    const missing = dates(from, to).filter((d) => !saved.some((b) => b.day === d));
+    const all = [...saved];
+    if (missing.length) {
+      const periods = saved.length ? missing.map((day) => [day, day] as const) : [[from, to] as const];
+      for (const [start, end] of periods) {
+        const raw = await scan(stats, engine, start, end);
+        for (const day of dates(start, end)) {
+          const parts = raw.parts.filter((p) => p.day === day);
+          all.push(
+            closeDay(
+              { day, parts, time: Date.now(), scanned: parts.reduce((s, p) => s + p.count, 0) },
+              items,
+              engine,
+            ),
           );
-          record.cost = plus(record.cost, r.costUnit === 'USD' ? money(r.accountCost) : null);
-        } else {
-          record.charge = plus(record.charge, money(r.charge));
-          record.cost = null;
         }
-        result.entries.set(r.userId, record);
       }
-      if (seen.size === total) {
-        result.complete = result.unassigned === 0;
-        break;
-      }
-      if (!data.items.length || seen.size > total) break;
     }
+    return {
+      complete: true,
+      unassigned: 0,
+      scanned: all.reduce((n, b) => n + b.scanned, 0),
+      entries: combine(all.flatMap((b) => b.lines)),
+    };
   } catch {
-    /* Keep CRM available, but suppress every incomplete margin. */
+    return { complete: false, unassigned: 0, scanned: 0, entries: new Map() };
   }
-  return result;
 }
 
 export function economics(entry: Entry | undefined, complete: boolean, target: number) {
@@ -135,7 +95,14 @@ export async function report(deps: CrmDeps, slug: string, days: 7 | 30, target: 
       customers.some((c) => !Number.isSafeInteger(c.userId) || c.userId <= 0)
     )
       throw new Error();
-    billing = await ledger(client.stats, site.engine, from, to);
+    billing = await ledger(
+      client.stats,
+      site.engine,
+      from,
+      to,
+      await books(deps.db, site.id, dates(from, to)),
+      await journal(deps.db, site.id),
+    );
   } catch {
     throw new ApiError(502, '无法读取本站客户');
   }
@@ -210,7 +177,7 @@ export async function report(deps: CrmDeps, slug: string, days: 7 | 30, target: 
     target,
     rows,
     totals,
-    limited: billing.limited ?? false,
+
     complete: billing.complete,
     scanned: billing.scanned,
     unassigned: billing.unassigned,

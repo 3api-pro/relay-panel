@@ -177,6 +177,15 @@ export class DemoAdapter implements EngineAdapter {
         },
       },
       stats: {
+        customerCharges: async (from,to,page)=>{
+          const users=state.users.filter(u=>u.role==='user');
+          const days=Math.min(31,1+(Date.parse(to)-Date.parse(from))/86400000);
+          const items=Array.from({length:days},(_,i)=>{
+            const day=new Date(Date.parse(from)+i*86400000).toISOString().slice(0,10);
+            return state.channels.map((c,j)=>({id:day+'-'+c.id,channelId:c.id,userId:users[j%users.length]?.id??null,charge:1+j/10,createdAt:day+'T05:00:00Z'}));
+          }).flat();
+          return {total:items.length,items:items.slice((page-1)*100,page*100)};
+        },
         channelBalances: async () => state.channels.map((c, i) => ({
           id: c.id, name: c.name, enabled: c.enabled, accountType: this.engine === 'newapi' ? 'newapi:1' : 'apikey',
           models: c.models, routingScopes: ['demo'], rateMultiplier: i === 0 ? 1.25 : 0.85,

@@ -1,3 +1,4 @@
+import { registerBooks } from '../finance/book-routes.js';
 import { registerReports } from "./reports.js";
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -110,6 +111,7 @@ const configBody = z.object({
 
 export function registerCustomersRoutes(app: FastifyInstance, deps: CustomersRoutesDeps): void {
   registerReports(app,deps);
+  registerBooks(app,deps);
   // ---- 客户资产/活跃/流失总览 ----
   app.get('/api/customers', async (req): Promise<CustomersResponse> => {
     const ctx = requireCtx(req);

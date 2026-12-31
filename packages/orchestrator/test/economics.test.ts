@@ -134,15 +134,15 @@ it('isolates customers, excludes admins, calculates repricing and deduplicates d
   }
 });
 
-it('never attempts to finish an over-limit report with partial data', async () => {
-  let calls = 0;
+it('collects more than ten thousand billing rows without truncation', async () => {
   const stats = {
-    usageRecords: async () => {
-      calls++;
-      return { total: 10001, items: [row('2026-10-01', 'one')] };
-    },
+    usageRecords: async ({ page }: { page: number }) => ({
+      page,
+      total: 10001,
+      items: Array.from({ length: page === 101 ? 1 : 100 }, (_, i) => row('2026-10-01', page + '-' + i)),
+    }),
   } as unknown as EngineAdminClient['stats'];
   const result = await ledger(stats, 'sub2api', '2026-10-01', '2026-10-01');
-  expect(result).toMatchObject({ limited: true, complete: false, scanned: 0 });
-  expect(calls).toBe(1);
+  expect(result).toMatchObject({ complete: true, scanned: 10001 });
+  expect(result.entries.get('1')?.cost).toBe(40004);
 });
