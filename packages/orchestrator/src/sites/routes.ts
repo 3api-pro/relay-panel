@@ -1,3 +1,4 @@
+import {registerMigration} from './migration.js'
 import { registerRouting } from "../routing/routes.js";
 import { registerPatrol } from '../alerts/patrol.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -126,6 +127,7 @@ type SlugIdParams = { Params: { slug: string; id: string } };
 export function registerSitesRoutes(app: FastifyInstance, deps: SitesServiceDeps): void {
   const service = new SitesService(deps);
   registerPatrol(app, deps, service);
+  registerMigration(app,deps,service);
   registerRouting(app, deps, service);
 
   // ---- 读 ----

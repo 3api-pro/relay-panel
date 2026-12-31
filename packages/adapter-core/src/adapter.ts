@@ -74,6 +74,7 @@ export interface EngineAdminClient {
   };
 
   users: {
+    importUser?(input:{email:string;username:string;password:string;balance:number}):Promise<void>;
     list(query?: { search?: string; page?: number }): Promise<SiteUserRecord[]>;
     setStatus(id: string, status: 'active' | 'disabled'): Promise<void>;
     /**

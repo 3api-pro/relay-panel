@@ -23,10 +23,10 @@ def convert(data,source,scale=500000):
     forward=source=='newapi'
     require(source in ('newapi','sub2api') and integer(scale)>0,'Invalid conversion')
     target='sub2api' if forward else 'newapi'
-    out={'target':target,'quota_per_usd':scale,'users':[],'usage':[],'recharges':[],'groups':[],
+    out={'target':target,'quota_per_usd':scale,'users':[],'usage':[],'recharges':[],'groups':[],'channels':[],'tokens':[],'plans':[],'subscriptions':[],'bills':[],
          'review':{},'requires':['reset_credentials','map_groups','review_billing']}
     for k,v in data.items():
-        if k not in ('users','usage','recharges','groups'):
+        if k not in ('users','usage','recharges','groups','channels','tokens','plans','subscriptions','bills'):
             out['review'][k]=len(v) if isinstance(v,list) else 1
     ids=set()
     emails=set()
@@ -66,6 +66,49 @@ def convert(data,source,scale=500000):
         out['users'].append(record)
     for g in data.get('groups',[]):
         out['groups'].append({'source_ref':ref(g,'groups'),'name':g['name']})
+    def link(row,field,kind):
+        key=f'{source}:{kind}:{integer(row[field])}'
+        require(key in ids,'Unmapped '+kind)
+        return key
+
+    def attach(row,item):
+        for field,kind in [('channel_id' if forward else 'account_id','channels'),
+                           ('token_id' if forward else 'api_key_id','tokens'),
+                           ('plan_id','plans'),('subscription_id','subscriptions'),('group_id','groups')]:
+            if row.get(field):
+                reference=link(row,field,kind)
+                require(reference not in owners or owners[reference]==item.get('user_ref'),'Customer mismatch')
+                item[kind+'_ref']=reference
+        return item
+
+    owners={}
+    platforms={1:'openai',14:'anthropic',24:'gemini'}
+    for row in data.get('channels',[]):
+        protocol=platforms.get(integer(row['type'])) if forward else row['platform']
+        require(protocol in platforms.values(),'Channel protocol requires review')
+        record={'source_ref':ref(row,'channels'),'name':row['name'],'enabled':False,'credential':'replace'}
+        if forward:record.update(platform=protocol,type='apikey')
+        else:record.update(type={v:k for k,v in platforms.items()}[protocol])
+        out['channels'].append(record)
+    for row in data.get('plans',[]):
+        item={'source_ref':ref(row,'plans'),'name':row['name'],'price':str(number(row['price'])),
+              'currency':row['currency'],'days':integer(row['days'])}
+        out['plans'].append(attach(row,item))
+    for kind in ('subscriptions','tokens','bills'):
+        for row in data.get(kind,[]):
+            if kind=='tokens' and 'id' not in row:
+                out['review']['tokens']=out['review'].get('tokens',0)+1
+                continue
+            key=ref(row,kind)
+            item={'source_ref':key,'user_ref':link(row,'user_id','users')}
+            owners[key]=item['user_ref']
+            if kind=='tokens':
+                item.update(name=row['name'],enabled=False,credential='reissue')
+            elif kind=='subscriptions':
+                item.update(plan_ref=link(row,'plan_id','plans'),start=row['start'],end=row['end'],status=row['status'])
+            else:
+                item.update(currency=row['currency'],amount=str(number(row['amount'])),created_at=row['created_at'],status=row['status'])
+            out[kind].append(attach(row,item))
     for kind in ('usage','recharges'):
         for row in data.get(kind,[]):
             user=source+':users:'+str(integer(row['user_id']))
@@ -79,7 +122,7 @@ def convert(data,source,scale=500000):
                     item[dst]=row[src] if a=='model_name' else integer(row[src])
             else:
                 item['status']=row['status']
-            out[kind].append(item)
+            out[kind].append(attach(row,item))
     return out
 
 
@@ -94,4 +137,4 @@ if __name__=='__main__':
     result=convert(json.loads(a.input.read_text(),parse_float=str),a.source,a.quota_per_usd)
     with a.output.open('x') as stream:
         json.dump(result,stream,ensure_ascii=False)
-    print(result['target'],{k:len(result[k]) for k in ('users','usage','recharges','groups')},'Manual review required')
+    print(result['target'],{k:len(result[k]) for k in ('users','usage','recharges','groups','tokens','plans','subscriptions','bills','channels')},'Manual review required')

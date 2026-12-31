@@ -288,9 +288,14 @@ export class NewapiAdminClient implements EngineAdminClient {
   };
 
   users = {
+    importUser:async(input:{email:string;username:string;password:string;balance:number})=>{
+      if(input.balance!==0)throw Error('Quota review required')
+      await this.http.post('/api/user/',{username:input.username,password:input.password,role:1,display_name:input.username})
+    },
     listAll: async (): Promise<import('@relay-panel/adapter-core').SiteCustomerRecord[]> => {
       const users = await this.http.listAll<NaUser>('/api/user/');
       return users.map(u => ({
+        ...(u.username?{username:u.username}:{}),
         userId: u.id, role: u.role >= 10 ? 'admin' : 'user', status: u.status === 1 ? 'active' : 'disabled',
         ...(u.email ? { email: u.email } : {}),
         ...(u.quota != null ? { balance: u.quota / QUOTA_PER_USD } : {}),

@@ -51,6 +51,20 @@ exec sh -c "$*"
                     transfer(root,'fixture','demo',digest(report))
                     self.assertEqual(digest(root/'.relay-transfers'/'demo'/name),digest(report))
 
+    def test_links(self):
+        src=dict(users=[dict(id=i,role=1,status=1,email=str(i)+'@example.org',quota=0) for i in (1,2)],
+                 channels=[dict(id=1,type=1,name='route',key='private')],
+                 tokens=[dict(id=3,user_id=1,name='primary',key='private')],
+                 plans=[dict(id=4,name='basic',currency='USD',price='10.00',days=30)],
+                 subscriptions=[dict(id=5,user_id=1,plan_id=4,start=1,end=2,status='expired')],
+                 bills=[dict(id=6,token_id=3,user_id=1,subscription_id=5,channel_id=1,currency='USD',amount='0.125',created_at=1,status='paid')])
+        out=convert(src,'newapi')
+        self.assertEqual(out['bills'][0]['tokens_ref'],out['tokens'][0]['source_ref'])
+        self.assertEqual(out['bills'][0]['subscriptions_ref'],out['subscriptions'][0]['source_ref'])
+        self.assertNotIn('private',str(out))
+        src['bills'][0]['user_id']=2
+        with self.assertRaises(ValueError):convert(src,'newapi')
+
     def test_publish(self):
         with tempfile.TemporaryDirectory() as home:
             job=Path(home)/'.relay-transfers'/'test'

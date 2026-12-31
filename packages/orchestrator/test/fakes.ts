@@ -262,6 +262,10 @@ export class FakeAdapter implements EngineAdapter {
         },
       },
       users: {
+        importUser:async ({email,username,balance})=>{
+          track('users.importUser')
+          state.users.push({id:String(state.users.length+1),email,username,balance,status:'active',role:'user'})
+        },
         list: async (query?: { search?: string; page?: number }): Promise<SiteUserRecord[]> => {
           track('users.list');
           const q = query?.search?.toLowerCase();

@@ -443,6 +443,9 @@ export class Sub2apiAdminClient implements EngineAdminClient {
   };
 
   users = {
+    importUser:async(input:{email:string;username:string;password:string;balance:number})=>{
+      await this.http.post('/api/v1/admin/users',{email:input.email,username:input.username,password:input.password,balance:input.balance,concurrency:1})
+    },
     list: async (query?: { search?: string; page?: number }): Promise<SiteUserRecord[]> => {
       const params = new URLSearchParams();
       if (query?.search) params.set('search', query.search);

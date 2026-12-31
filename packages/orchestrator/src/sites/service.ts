@@ -629,6 +629,13 @@ export class SitesService {
     return this.adapterRead(() => client.groups.list());
   }
 
+  async migrationClient(ctx:SessionCtx,slug:string,write=false){
+    requireRoot(ctx)
+    const site=await this.requireSite(ctx,slug)
+    if(write&&(this.deps.config.demo||site.readonly))throw new ApiError(403,'Read only')
+    return {site,client:await this.client(site)}
+  }
+
   async listUsers(ctx: SessionCtx, slug: string, search?: string): Promise<SiteUserRecord[]> {
     const site = await this.requireSite(ctx, slug);
     const client = await this.client(site);
