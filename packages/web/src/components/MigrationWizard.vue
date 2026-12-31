@@ -184,17 +184,18 @@ async function importGroup() {
   }
 }
 const repairing = ref(false);
+const totals=ref<{currency:string;status:string;count:number;amount:string}[]>([]);
 const report = ref<{ kind: string; count: number; sha256: string }[]>([]);
 async function verifyReceipt(receipt: string) {
   busy.value = true;
   error.value = '';
-  report.value = [];
+  report.value = []; totals.value=[];
   const params = query().toString();
   try {
-    const data = await get<{ report: typeof report.value }>(
+    const data = await get<{ report: typeof report.value; totals:typeof totals.value }>(
       '/api/admin/migration/archive?verify=1&' + params + '&receipt=' + receipt,
     );
-    if (params === query().toString()) report.value = data.report;
+    if (params === query().toString()) { report.value = data.report; totals.value=data.totals; }
   } catch (e) {
     error.value = String(e);
   } finally {
@@ -220,7 +221,7 @@ function query() {
   return new URLSearchParams({ source: source.value, target: target.value });
 }
 watch([source, target], () => {
-  report.value = [];
+  report.value = []; totals.value=[];
   entries.value = [];
   selected.value = '';
   archive.value = undefined;
@@ -401,6 +402,9 @@ async function manage(action: 'archive' | 'repair' | 'rollback' | 'history') {
         </div>
       </div>
       <div v-if="report.length" role="status" class="rounded-lg bg-panel-2 p-3 text-xs">
+        <div v-for="(group,i) in totals" :key="i" class="flex flex-wrap justify-between gap-2 py-2 font-semibold tabular-nums">
+          <span>{{group.status}} × {{group.count}}</span><span>{{group.currency}} {{group.amount}}</span>
+        </div>
         <div v-for="line in report" :key="line.kind" class="break-all">
           <b>{{ line.kind }} × {{ line.count }}</b> · <code>{{ line.sha256 }}</code>
         </div>

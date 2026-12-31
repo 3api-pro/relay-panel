@@ -109,6 +109,7 @@ it('requires an unchanged preview and reads back the imported account only once'
     });
     expect(verify.statusCode, verify.body).toBe(200);
     expect(verify.json().report).toHaveLength(9);
+    expect(verify.json().totals).toEqual([{currency:'USD',status:'—',count:1,amount:'2.000000000000'}]);
     expect(verify.json().receipts).toBe(1);
     const read = () =>
       ts.app.inject({

@@ -1,5 +1,5 @@
 import { SlidingWindowLimiter } from '../auth/ratelimit.js';
-import { validateArchive } from './linkedArchive.js';
+import { validateArchive, reconcileBills } from './linkedArchive.js';
 import { encryptSecret, decryptSecret } from '../secrets.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -522,7 +522,7 @@ export function registerMigration(app: FastifyInstance, { db, config }: SitesSer
         payload: { receipt, counts },
         ok: true,
       });
-      return reply.header('cache-control', 'no-store').send({ report, receipts: Object.keys(mapped).length });
+      return reply.header('cache-control', 'no-store').send({ report, totals:reconcileBills(data.bills), receipts: Object.keys(mapped).length });
     }
     await writeAudit(db, {
       actor: ctx.email,
