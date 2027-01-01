@@ -20,18 +20,43 @@ async function fingerprint(db, t) {
   return result.rows[0];
 }
 async function fence(db) {
+  await db.query('select pg_stat_clear_snapshot()');
   const {
     rows: [r],
-  } = await db.query(`select not datallowconn as fenced,
+  } =
+    await db.query(`select not datallowconn and not exists(select 1 from pg_prepared_xacts where database=current_database()) as fenced,
     (select count(*) from pg_stat_activity where datname=current_database() and backend_type='client backend' and pid<>pg_backend_pid()) as other
     from pg_database where datname=current_database()`);
   assert.ok(r.fenced && r.other === '0', 'Source must be offline');
 }
-export async function synchronize(src, dst, { apply = false } = {}) {
+// Reconcile integer-keyed history in bounded ranges, including edits below the high-water mark.
+async function changedRanges(src, dst, table) {
+  const blocks = async (db) =>
+    (
+      await db.query(`select id / 10000 as bucket,
+    encode(sha256(convert_to(string_agg(encode(sha256(convert_to(to_jsonb(x)::text,'UTF8')),'hex'),'' order by id),'UTF8')),'hex') as digest
+    from ${table} x group by 1`)
+    ).rows;
+  const [a, b] = await Promise.all([blocks(src), blocks(dst)]);
+  const target = new Map(b.map((r) => [r.bucket, r.digest]));
+  const ranges = [];
+  for (const r of a) {
+    if (target.get(r.bucket) !== r.digest) ranges.push(r.bucket);
+    target.delete(r.bucket);
+  }
+  assert.equal(target.size, 0, 'Unexpected target-only ranges');
+  return ranges;
+}
+export async function synchronize(src, dst, { apply = false, quiesce } = {}) {
   const changes = [];
-  await src.query('begin isolation level repeatable read read only');
+  assert.ok(!quiesce || (apply && typeof quiesce === 'function'));
+  // Read committed sees writes completed during preflight. Hold both snapshot tables
+  // locked until commit so verified rows cannot change during the handoff.
+  await src.query(
+    quiesce ? 'begin isolation level read committed' : 'begin isolation level repeatable read read only',
+  );
   try {
-    if (apply) await fence(src);
+    if (apply && !quiesce) await fence(src);
     await dst.query('begin isolation level serializable');
     for (const c of [src, dst])
       await c.query(
@@ -46,48 +71,80 @@ export async function synchronize(src, dst, { apply = false } = {}) {
           schema.map((t) => 'public.' + quoted(t.name)).join(',') +
           ' in share row exclusive mode nowait',
       );
+    const pinned = new Map();
+    if (quiesce) {
+      const t = schema.find((x) => x.name === 'customer_snapshots');
+      if (t) {
+        await src.query('lock table public.customer_snapshots in share mode nowait');
+        const [left, right] = await Promise.all([fingerprint(src, t), fingerprint(dst, t)]);
+        assert.deepEqual(left, right, 'Preload customer snapshots before cutover');
+        pinned.set(t.name, left);
+      }
+      await quiesce();
+      await fence(src);
+      assert.deepEqual(await tables(src), schema);
+    }
     const manifest = [];
     for (const t of schema) {
-      const [a, b] = await Promise.all([fingerprint(src, t), fingerprint(dst, t)]);
+      const [a, b] = pinned.has(t.name)
+        ? [pinned.get(t.name), pinned.get(t.name)]
+        : await Promise.all([fingerprint(src, t), fingerprint(dst, t)]);
       manifest.push([t.name, a.n, a.digest]);
       if (a.digest === b.digest && a.n === b.n) continue;
       changes.push({ table: t.name, from: b.n, to: a.n });
       if (!apply) continue;
-      assert.ok(Math.max(+a.n, +b.n) <= 50000, 'Large table drift requires separate online copy');
+      const large = Math.max(+a.n, +b.n) > 50000;
       const table = 'public.' + quoted(t.name),
         tmp = quoted('delta_' + t.name),
         cols = t.cols.map(quoted).join(',');
       const fields = t.cols.filter((k) => !t.pk.includes(k)).map((k) => quoted(k) + '=excluded.' + quoted(k));
       const keys = t.pk.map((k) => quoted(k)).join(',');
-      const { rows } = await src.query('select row_to_json(x)::text as record from ' + table + ' x');
-      await dst.query('create temp table ' + tmp + ' (like ' + table + ') on commit drop');
-      for (let offset = 0; offset < rows.length; offset += 500) {
-        const batch =
-          '[' +
-          rows
-            .slice(offset, offset + 500)
-            .map((r) => r.record)
-            .join(',') +
-          ']';
-        await dst.query(
-          'insert into ' + tmp + ' select * from json_populate_recordset(null::' + table + ',$1::json)',
-          [batch],
-        );
-      }
-      await dst.query(
-        `insert into ${table} as old (${cols}) select ${cols} from ${tmp} where true on conflict (${keys}) do ${fields.length ? 'update set ' + fields.join(',') + ' where to_jsonb(old) is distinct from to_jsonb(excluded)' : 'nothing'}`,
-      );
-      const extra = await dst.query(
-        `select count(*) n from ${table} a where not exists(select 1 from ${tmp} b where ${t.pk.map((k) => 'a.' + quoted(k) + '=b.' + quoted(k)).join(' and ')})`,
-      );
-      if (extra.rows[0].n !== '0') {
+      if (large)
         assert.ok(
-          ['sessions', 'auth_attempts', 'auth_tokens'].includes(t.name),
-          'Unexpected target-only records in ' + t.name,
+          t.pk.length === 1 && t.pk[0] === 'id' && t.types[t.cols.indexOf('id')] === 'integer',
+          'Unsupported large primary key',
         );
+      const ranges = large ? await changedRanges(src, dst, table) : [null];
+      for (const bucket of ranges) {
+        const filter = bucket === null ? '' : ' where id / 10000 = $1';
+        const params = bucket === null ? [] : [bucket];
+        const { rows } = await src.query(
+          'select row_to_json(x)::text as record from ' + table + ' x' + filter,
+          params,
+        );
+        await dst.query('create temp table ' + tmp + ' (like ' + table + ') on commit drop');
+        for (let offset = 0; offset < rows.length; offset += 500) {
+          const batch =
+            '[' +
+            rows
+              .slice(offset, offset + 500)
+              .map((r) => r.record)
+              .join(',') +
+            ']';
+          await dst.query(
+            'insert into ' + tmp + ' select * from json_populate_recordset(null::' + table + ',$1::json)',
+            [batch],
+          );
+        }
         await dst.query(
-          `delete from ${table} a where not exists(select 1 from ${tmp} b where ${t.pk.map((k) => 'a.' + quoted(k) + '=b.' + quoted(k)).join(' and ')})`,
+          `insert into ${table} as old (${cols}) select ${cols} from ${tmp} where true on conflict (${keys}) do ${fields.length ? 'update set ' + fields.join(',') + ' where to_jsonb(old) is distinct from to_jsonb(excluded)' : 'nothing'}`,
         );
+        if (large) {
+          await dst.query('drop table ' + tmp);
+          continue; // Final whole-table digest rejects any target-only keys.
+        }
+        const extra = await dst.query(
+          `select count(*) n from ${table} a where not exists(select 1 from ${tmp} b where ${t.pk.map((k) => 'a.' + quoted(k) + '=b.' + quoted(k)).join(' and ')})`,
+        );
+        if (extra.rows[0].n !== '0') {
+          assert.ok(
+            ['sessions', 'auth_attempts', 'auth_tokens'].includes(t.name),
+            'Unexpected target-only records in ' + t.name,
+          );
+          await dst.query(
+            `delete from ${table} a where not exists(select 1 from ${tmp} b where ${t.pk.map((k) => 'a.' + quoted(k) + '=b.' + quoted(k)).join(' and ')})`,
+          );
+        }
       }
       assert.deepEqual(await fingerprint(dst, t), a);
     }
