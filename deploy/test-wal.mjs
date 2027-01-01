@@ -50,6 +50,12 @@ try {
     assert.equal((await back('status')).ready, true);
     await back('pause');
     await wait(async () => !(await back('status')).active);
+    await a.query('alter subscription relay_wal_returnpath set (origin=any)');
+    await assert.rejects(back('resume'), /Unsafe replication/);
+    await a.query('alter subscription relay_wal_returnpath set (origin=none)');
+    await b.query('alter publication relay_wal_returnpath drop table bills');
+    assert.equal((await back('status')).covered, false);
+    await assert.rejects(back('resume'), /Unsafe replication/);
     await back('detach');
     await a.query('delete from bills where id>=100');
     await run('resume');

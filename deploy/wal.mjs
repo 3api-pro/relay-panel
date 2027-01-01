@@ -29,15 +29,29 @@ export async function wal(a, b, job, action, tables = [], service = '') {
     subscription?.subslotname === name &&
     subscription.subpublications.length === 1 &&
     subscription.subpublications[0] === name;
-  if (action === 'status') {
+  if (action === 'status' || action === 'resume') {
+    const published = (await a.query(
+      "select schemaname,tablename,rowfilter from pg_publication_tables where pubname=$1", [name],
+    )).rows;
     const data = subscription
       ? (
           await b.query(
-            'select srrelid::regclass::text as relation,srsubstate as state from pg_subscription_rel where srsubid=$1',
+            'select srrelid::regclass::text as relation,srsubstate as state,n.nspname,c.relname from pg_subscription_rel join pg_class c on c.oid=srrelid join pg_namespace n on n.oid=c.relnamespace where srsubid=$1',
             [subscription.oid],
           )
         ).rows
       : [];
+    const covered = published.length > 0 && published.length === data.length &&
+      published.every((p) => p.rowfilter === null &&
+        data.some((d) => d.nspname === p.schemaname && d.relname === p.tablename));
+    const safe = covered && subscription?.suborigin === 'none' &&
+      ['reserved', 'extended'].includes(slot?.wal_status);
+    if (action === 'resume') {
+      requireOk(linked, 'Link mismatch');
+      requireOk(safe, 'Unsafe replication origin, coverage or slot');
+      await b.query('alter subscription ' + name + ' enable');
+      return { job, action };
+    }
     const heartbeat =
       subscription &&
       (await one(
@@ -57,28 +71,27 @@ export async function wal(a, b, job, action, tables = [], service = '') {
       active: !!slot?.active,
       lagBytes: slot?.lag ?? null,
       wal: slot?.wal_status ?? null,
-      tables: data,
+      covered,
+      tables: data.map(({ relation, state }) => ({ relation, state })),
       ready:
         !!linked &&
         !!subscription.subenabled &&
         !delayed &&
-        subscription.suborigin === 'none' &&
-        ['reserved', 'extended'].includes(slot.wal_status) &&
+        safe &&
         slot.active &&
         data.length > 0 &&
         data.every((x) => x.state === 'r'),
     };
   }
-  if (['pause', 'resume', 'detach'].includes(action)) {
+  if (['pause', 'detach'].includes(action)) {
     requireOk(linked, 'Link mismatch');
-    if (action === 'resume') requireOk(['reserved', 'extended'].includes(slot.wal_status), 'Rebuild required');
     if (action === 'detach') {
       requireOk(!subscription.subenabled && !slot.active, 'Pause first');
       await b.query('alter subscription ' + name + ' set (slot_name=none)');
       await b.query('drop subscription ' + name);
       await a.query('select pg_drop_replication_slot($1)', [name]);
       await a.query('drop publication ' + name);
-    } else await b.query('alter subscription ' + name + (action === 'pause' ? ' disable' : ' enable'));
+    } else await b.query('alter subscription ' + name + ' disable');
     return { job, action };
   }
   // Prepare the return direction without opening a second writer or copying the baseline.
