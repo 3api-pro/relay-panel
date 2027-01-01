@@ -162,7 +162,11 @@ export async function synchronize(src, dst, { apply = false, quiesce } = {}) {
         const {
           rows: [v],
         } = await src.query('select last_value::text n,is_called from ' + name);
-        await dst.query('select setval($1::regclass,$2::bigint,$3)', [name, v.n, v.is_called]);
+        // A retired writer may have reserved IDs that never became rows. Never reuse them.
+        const { rows: [old] } = await dst.query('select last_value::text n,is_called from ' + name);
+        if (BigInt(old.n) < BigInt(v.n) || (old.n === v.n && !old.is_called && v.is_called)) {
+          await dst.query('select setval($1::regclass,$2::bigint,$3)', [name, v.n, v.is_called]);
+        }
       }
       await fence(src);
     }

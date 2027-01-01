@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import { handoff } from './handoff.mjs';
 import { randomBytes } from 'node:crypto';
 import { synchronize } from './panel-sync.mjs';
 const u = new URL(process.env.RP_LOAD_TEST_DB);
@@ -56,6 +57,30 @@ try {
   );
   assert.equal((await b.query('insert into ledger(amount) values(3) returning id')).rows[0].id, 3);
   await assert.rejects(synchronize(a, b, { apply: true }), /target-only/);
+  const system = (await admin.query('select system_identifier::text id from pg_control_system()')).rows[0].id;
+  const peers = clients.map((db, i) => ({ db, name: created[i], system, control: admin }));
+  const [east, west] = peers;
+  await assert.rejects(handoff(east, west), /fenced/);
+  await b.query('delete from ledger where id=3');
+  await admin.query('alter database ' + west.name + ' allow_connections false');
+  await assert.rejects(handoff({ ...east, system: '0' }, west));
+  await handoff(east, west);
+  const testWriter = async (peer) => {
+    const client = new pg.Client({ connectionString: new URL('/' + peer.name, u).href });
+    try {
+      await client.connect();
+      return (await client.query('insert into ledger(amount) values(7) returning id')).rows[0].id;
+    } finally {
+      await client.end();
+    }
+  };
+  await assert.rejects(testWriter(east), (e) => e.code === '55000');
+  assert.equal(await testWriter(west), 4);
+  await admin.query('alter database ' + west.name + ' allow_connections false');
+  await handoff(west, east);
+  await assert.rejects(testWriter(west), (e) => e.code === '55000');
+  assert.equal(await testWriter(east), 5);
+  console.log('Planned takeover, stale writer rejection and failback OK');
   console.log('Fence, precise transfer, replay and divergence checks OK');
 } finally {
   for (const c of clients) await c.end();
