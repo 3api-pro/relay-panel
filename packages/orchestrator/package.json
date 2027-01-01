@@ -1,6 +1,6 @@
 {
   "name": "@relay-panel/orchestrator",
-  "version": "2.37.3",
+  "version": "2.37.4",
   "type": "module",
   "license": "MIT",
   "main": "dist/index.js",
