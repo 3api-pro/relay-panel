@@ -363,3 +363,19 @@ describe('ledger 路由', () => {
     expect(missing.statusCode).toBe(404);
   });
 });
+
+it('八路并发重放 2048 次计费写入，256 个账期各记一次', async () => {
+  const start = Date.UTC(2032, 0, 1);
+  const rows = Array.from({length: 256}, (_, i) => row(1, 1, {
+    periodStart: new Date(start + i * 3600000).toISOString(),
+    periodEnd: new Date(start + (i + 1) * 3600000).toISOString(),
+    requests: 1, promptTokens: 200, completionTokens: 50, billedCost: 0.003125, upstreamCost: 0.0025,
+  }));
+  await Promise.all(Array.from({length: 8}, () => upsertRows(ts.db, g4, rows, 'gateway')));
+  const data = (await ts.db.orm.select().from(usageLedger).where(eq(usageLedger.grantId, g4)))
+    .filter(r => r.periodStart.startsWith('2032') && r.source === 'gateway');
+  expect(data).toHaveLength(256);
+  expect(data.reduce((n,r) => n + r.requests, 0)).toBe(256);
+  expect(data.reduce((n,r) => n + Math.round(r.billedCost * 1e6), 0)).toBe(800000);
+  expect(data.reduce((n,r) => n + Math.round(r.upstreamCost * 1e6), 0)).toBe(640000);
+});
