@@ -33,6 +33,28 @@ try {
     await run('start');
     await wait(async () => (await run('status')).ready);
     console.log(await run('status'));
+    const back = (action) => wal(b, a, 'returnpath', action, ['bills'], 'reverse');
+    assert.equal((await back('stage-return')).enabled, false);
+    assert.equal((await back('status')).ready, false);
+    await assert.rejects(back('resume'), /Link mismatch/);
+    await b.query("select pg_create_logical_replication_slot('relay_wal_returnpath','pgoutput')");
+    await a.query("alter subscription relay_wal_returnpath enable");
+    await a.query("alter subscription relay_wal_returnpath refresh publication with (copy_data=false)");
+    await wait(async () => (await back('status')).ready);
+    await a.query('insert into bills values(100,10)');
+    await wait(async () => (await b.query('select 1 from bills where id=100')).rowCount);
+    await run('pause');
+    await wait(async () => !(await run('status')).active);
+    await b.query('insert into bills values(101,11)');
+    await wait(async () => (await a.query('select 1 from bills where id=101')).rowCount);
+    assert.equal((await back('status')).ready, true);
+    await back('pause');
+    await wait(async () => !(await back('status')).active);
+    await back('detach');
+    await a.query('delete from bills where id>=100');
+    await run('resume');
+    await wait(async () => !(await b.query('select 1 from bills where id>=100')).rowCount);
+    console.log('Return path, origin filtering and replay checks PASS');
     await run('pause');
     await wait(async () => !(await run('status')).active);
     await a.query(

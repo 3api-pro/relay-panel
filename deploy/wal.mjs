@@ -15,7 +15,7 @@ export async function wal(a, b, job, action, tables = [], service = '') {
   const publication = await one(a, 'select pubname from pg_publication where pubname=$1', [name]);
   const subscription = await one(
     b,
-    `select oid,subenabled,subslotname,subpublications from pg_subscription where subname=$1 and subdbid=(select oid from pg_database where datname=current_database())`,
+    `select oid,subenabled,suborigin,subslotname,subpublications from pg_subscription where subname=$1 and subdbid=(select oid from pg_database where datname=current_database())`,
     [name],
   );
   const slot = await one(
@@ -61,6 +61,9 @@ export async function wal(a, b, job, action, tables = [], service = '') {
       ready:
         !!linked &&
         !!subscription.subenabled &&
+        !delayed &&
+        subscription.suborigin === 'none' &&
+        ['reserved', 'extended'].includes(slot.wal_status) &&
         slot.active &&
         data.length > 0 &&
         data.every((x) => x.state === 'r'),
@@ -78,8 +81,11 @@ export async function wal(a, b, job, action, tables = [], service = '') {
     } else await b.query('alter subscription ' + name + (action === 'pause' ? ' disable' : ' enable'));
     return { job, action };
   }
+  // Prepare the return direction without opening a second writer or copying the baseline.
+  // Activation requires a fresh slot and independent proof of fencing and data parity.
+  const reverse = action === 'stage-return';
   requireOk(
-    ['check', 'start'].includes(action) &&
+    (reverse || ['check', 'start'].includes(action)) &&
       !publication &&
       !subscription &&
       !slot &&
@@ -109,7 +115,11 @@ export async function wal(a, b, job, action, tables = [], service = '') {
         JSON.stringify(left) === JSON.stringify(right),
       'Schema mismatch or missing primary key',
     );
-    requireOk(!(await one(b, 'select 1 from ' + name + ' limit 1')), 'Target must be empty');
+    if (reverse) {
+      const inbound = await one(a, `select s.suborigin,r.srsubstate from pg_subscription_rel r
+        join pg_subscription s on s.oid=r.srsubid where r.srrelid=$1::regclass`, [name]);
+      requireOk(inbound?.suborigin === 'none' && inbound.srsubstate === 'r', 'Unsafe forward origin or baseline');
+    } else requireOk(!(await one(b, 'select 1 from ' + name + ' limit 1')), 'Target must be empty');
     requireOk(
       !(await one(b, 'select 1 from pg_subscription_rel where srrelid=$1::regclass', [name])),
       'Already subscribed',
@@ -124,6 +134,12 @@ export async function wal(a, b, job, action, tables = [], service = '') {
       'create publication ' + name + ' for table ' + names.join(',') + " with (publish='insert, update, delete')",
     );
     published = true;
+    if (reverse) {
+      await b.query(
+        `create subscription ${name} connection 'service=${service} application_name=${name}' publication ${name} with (connect=false,copy_data=false,disable_on_error=true,origin=none)`,
+      );
+      return { job, action, enabled: false };
+    }
     await a.query("select pg_create_logical_replication_slot($1,'pgoutput')", [name]);
     created = true;
     await b.query(
@@ -144,7 +160,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { RP_SYNC_SOURCE: src, RP_SYNC_TARGET: dst, RP_WAL_SERVICE: service } = process.env;
   if (!src || !dst || !action)
     throw Error(
-      'RP_SYNC_SOURCE, RP_SYNC_TARGET and subscriber RP_WAL_SERVICE required. JOB check|start|status|pause|resume|detach [TABLE ...]',
+      'RP_SYNC_SOURCE, RP_SYNC_TARGET and subscriber RP_WAL_SERVICE required. JOB check|start|stage-return|status|pause|resume|detach [TABLE ...]',
     );
   const clients = [src, dst].map(
     (connectionString) =>
