@@ -1,6 +1,6 @@
 {
   "name": "@relay-panel/adapter-newapi",
-  "version": "2.37.11",
+  "version": "2.37.12",
   "type": "module",
   "license": "MIT",
   "main": "dist/index.js",

@@ -1,6 +1,6 @@
 {
   "name": "@relay-panel/web",
-  "version": "2.37.11",
+  "version": "2.37.12",
   "private": true,
   "type": "module",
   "scripts": {
