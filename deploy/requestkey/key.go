@@ -12,11 +12,23 @@ import (
 // Call once at ingress, before cloning requests for internal attempts.
 // Never reuse trace IDs or payload hashes as an instruction to charge once.
 func requestIdentity(site string, r *http.Request) (id, issued string, err error) {
+	// Only explicit operation keys survive a disconnect before response headers.
+	// Trace and connection identifiers can change or span several operations.
 	values := r.Header.Values("Idempotency-Key")
+	legacy := r.Header.Values("X-Idempotency-Key")
+	if len(legacy) > 1 || (len(legacy) == 1 && len(values) > 0 && legacy[0] != values[0]) {
+		return "", "", errors.New("ambiguous idempotency key")
+	}
+	if len(values) == 0 {
+		values = legacy
+	}
 	if len(values) > 1 {
 		return "", "", errors.New("multiple idempotency keys")
 	}
-	key := r.Header.Get("Idempotency-Key")
+	var key string
+	if len(values) == 1 {
+		key = values[0]
+	}
 	if len(values) == 1 && (len(key) == 0 || len(key) > 256 || strings.ContainsAny(key, ",\r\n\x00")) {
 		return "", "", errors.New("invalid idempotency key")
 	}
