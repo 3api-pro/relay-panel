@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
+import { compareUsage } from './billing-parity.mjs';
 import { refreshShadow } from './upstream-shadow.mjs';
 
 // Each leg must cover the same databases and tables. Never treat a stale or
@@ -77,7 +78,7 @@ async function transfer(config, db) {
         .datconnlimit,
       0,
     );
-    return await refreshShadow(
+    const result = await refreshShadow(
       local,
       remote,
       { system: source.system, name: db.name },
@@ -85,6 +86,17 @@ async function transfer(config, db) {
       db.skip,
       db.tables,
     );
+    if (db.verifyUsage === true) {
+      const evidence = await compareUsage(
+        local,
+        remote,
+        { system: source.system, name: db.name },
+        { system: target.system, name: db.name },
+      );
+      assert(evidence.caughtUp && evidence.identitiesComplete, 'Incomplete billing window');
+      result.usage = { records: evidence.records, through: evidence.through, paid: evidence.paid };
+    }
+    return result;
   } finally {
     stop();
     await Promise.allSettled([remote.end(), local.end()]);
