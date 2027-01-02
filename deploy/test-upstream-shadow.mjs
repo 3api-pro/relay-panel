@@ -27,7 +27,7 @@ try {
       create table pairs(k text,n int,primary key(k,n));`);
   }
   const [a, b] = peers;
-  const run = () => refreshShadow(a, b, ...names.map((name) => ({ system, name })));
+  const run = (expected) => refreshShadow(a, b, ...names.map((name) => ({ system, name })), [], expected);
   await assert.rejects(run(), /isolated/);
   await admin.query('alter database ' + names[1] + ' connection limit 0');
   await a.query('insert into bills values(1,123456789012345678.123456789,$1,$2),(9999,2,null,null)', [
@@ -35,6 +35,8 @@ try {
     Buffer.from([0, 255]),
   ]);
   await a.query("insert into pairs values('p',2),('p',1)");
+  await assert.rejects(run(2));
+  assert.equal((await b.query('select * from bills')).rowCount, 0);
   await a.query("select setval('watermark',9007199254740993)");
   assert.equal((await run()).changed, 4);
   assert.equal((await b.query("select nextval('watermark') as n")).rows[0].n, '9007199254740994');

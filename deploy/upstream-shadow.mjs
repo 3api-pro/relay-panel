@@ -83,7 +83,7 @@ async function reconcile(src, dst, t) {
   return changed.length;
 }
 
-export async function refreshShadow(src, dst, source, target, skip = []) {
+export async function refreshShadow(src, dst, source, target, skip = [], expectedTables) {
   assert.notDeepEqual(source, target);
   await src.query('begin isolation level repeatable read read only');
   try {
@@ -101,6 +101,10 @@ export async function refreshShadow(src, dst, source, target, skip = []) {
     assert.deepEqual(await catalog(dst), tables);
     const selected = tables.filter((t) => !skip.includes(t.ns + '.' + t.name));
     assert(selected.length);
+    if (expectedTables !== undefined) {
+      assert.equal(selected.length, expectedTables);
+      assert.equal(tables.length - selected.length, skip.length);
+    }
     await dst.query(
       'lock table ' +
         selected.map((t) => quote(t.ns) + '.' + quote(t.name)).join(',') +
