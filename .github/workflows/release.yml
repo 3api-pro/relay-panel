@@ -30,6 +30,7 @@ jobs:
       - run: TEST_VOLUMES=1 python3 -B deploy/test_migrate.py
       - run: python3 -B deploy/test_transfer.py
       - run: python3 -B -m unittest discover -s deploy -p test_vault.py
+      - run: go test deploy/requestkey/key.go deploy/requestkey/key_test.go
       - run: npm ci
       - run: npm audit --audit-level=high
       - name: Verify one million records, 10000 tenants and failover
@@ -68,9 +69,9 @@ jobs:
         run: |
           version=$(node -p 'require("./package.json").version')
           python3 deploy/bundle.py "v$version"
-          gh release download v2.37.11 -p relay-panel-v2.37.11-bundle.zip -D "$RUNNER_TEMP"
-          echo "8dab133f2e8d39dc4aa89d947e1d41312291dd20285d588d9de882d5277bd2dd  $RUNNER_TEMP/relay-panel-v2.37.11-bundle.zip" | sha256sum -c -
-          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.37.11-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
+          gh release download v2.37.12 -p relay-panel-v2.37.12-bundle.zip -D "$RUNNER_TEMP"
+          echo "59ae60cf8d6ec8451621244eec78568713dee32152dc106bf05ac17a2e3ebfbf  $RUNNER_TEMP/relay-panel-v2.37.12-bundle.zip" | sha256sum -c -
+          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.37.12-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
           cd dist && sha256sum -c SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:

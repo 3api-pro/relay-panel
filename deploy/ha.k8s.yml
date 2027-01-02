@@ -29,7 +29,7 @@ spec:
               topologyKey: kubernetes.io/hostname
       containers:
         - name: panel
-          image: relay-panel:2.37.12
+          image: relay-panel:2.37.13
           command: ["node", "dist/index.js"]
           envFrom:
             - secretRef: {name: relay-panel-runtime}
