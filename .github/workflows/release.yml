@@ -52,6 +52,7 @@ jobs:
           node deploy/test-region-refresh.mjs
           node deploy/test-billing-parity.mjs
           node deploy/test-wal-pair.mjs
+          node deploy/test-restore-parity.mjs
           node deploy/test-reconcile.mjs
           npm run test:million
           npm run typecheck
@@ -65,9 +66,9 @@ jobs:
         run: |
           version=$(node -p 'require("./package.json").version')
           python3 deploy/bundle.py "v$version"
-          gh release download v2.37.7 -p relay-panel-v2.37.7-bundle.zip -D "$RUNNER_TEMP"
-          echo "0ac753ed4db73d691985021f52b18c3872d5ada2df7c7efd2b5d247777dc7d05  $RUNNER_TEMP/relay-panel-v2.37.7-bundle.zip" | sha256sum -c -
-          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.37.7-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
+          gh release download v2.37.8 -p relay-panel-v2.37.8-bundle.zip -D "$RUNNER_TEMP"
+          echo "f555daa0c1baab333239002438255287d49120b1fcb2def2ed046eacf8f05942  $RUNNER_TEMP/relay-panel-v2.37.8-bundle.zip" | sha256sum -c -
+          python3 deploy/verify-rollout.py "$RUNNER_TEMP/relay-panel-v2.37.8-bundle.zip" "dist/relay-panel-v$version-bundle.zip"
           cd dist && sha256sum -c SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
