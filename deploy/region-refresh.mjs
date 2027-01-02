@@ -11,8 +11,15 @@ import { refreshShadow } from './upstream-shadow.mjs';
 // partially written receipt as permission to advance the remote restore.
 export function verifyReceipt(proof, databases, now) {
   assert.equal(proof.ok, true);
-  assert(Number.isSafeInteger(proof.time) && now >= proof.time && now - proof.time < 5400000);
-  assert(databases.length && new Set(databases.map((d) => d.name)).size === databases.length);
+  assert(
+    Number.isSafeInteger(proof.time) &&
+      now >= proof.time &&
+      now - proof.time < 5400000,
+  );
+  assert(
+    databases.length &&
+      new Set(databases.map((d) => d.name)).size === databases.length,
+  );
   assert.equal(proof.checks.length, databases.length);
   for (const db of databases) {
     const r = proof.checks.find((c) => c.name === db.name);
@@ -43,7 +50,7 @@ async function transfer(config, db) {
       '-o',
       'UserKnownHostsFile=' + knownHosts,
       '-o',
-      'ConnectTimeout=10',
+      'ConnectTimeout=22',
       '-o',
       'ServerAliveInterval=20',
       '-o',
@@ -56,7 +63,7 @@ async function transfer(config, db) {
   child.on('error', (e) => stream.destroy(e));
   stream.connect = () => setImmediate(() => stream.emit('connect'));
   stream.setNoDelay = () => {};
-  const base = { database: db.name, connectionTimeoutMillis: 15000 };
+  const base = { database: db.name, connectionTimeoutMillis: 35000 };
   const local = new pg.Client({
     ...base,
     host: '127.0.0.1',
@@ -73,9 +80,13 @@ async function transfer(config, db) {
   try {
     await remote.connect();
     await local.connect();
+    await remote.query("set idle_in_transaction_session_timeout='240s'");
     assert.equal(
-      (await local.query('select datconnlimit from pg_database where datname=current_database()')).rows[0]
-        .datconnlimit,
+      (
+        await local.query(
+          'select datconnlimit from pg_database where datname=current_database()',
+        )
+      ).rows[0].datconnlimit,
       0,
     );
     const result = await refreshShadow(
@@ -93,13 +104,51 @@ async function transfer(config, db) {
         { system: source.system, name: db.name },
         { system: target.system, name: db.name },
       );
-      assert(evidence.caughtUp && evidence.identitiesComplete, 'Incomplete billing window');
-      result.usage = { records: evidence.records, through: evidence.through, paid: evidence.paid };
+      assert(
+        evidence.caughtUp && evidence.identitiesComplete,
+        'Incomplete billing window',
+      );
+      result.usage = {
+        records: evidence.records,
+        through: evidence.through,
+        paid: evidence.paid,
+      };
     }
     return result;
   } finally {
     stop();
     await Promise.allSettled([remote.end(), local.end()]);
+  }
+}
+
+// A disconnected commit may already be durable. Always recompare the full site
+// against the original immutable source, never replay individual writes.
+export async function retrySite(
+  attemptSite,
+  validate,
+  delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+) {
+  for (let attempt = 1; ; attempt++) {
+    validate();
+    try {
+      return await attemptSite();
+    } catch (e) {
+      const network =
+        [
+          'ECONNRESET',
+          'ETIMEDOUT',
+          'EPIPE',
+          '08001',
+          '08006',
+          'ERR_STREAM_PREMATURE_CLOSE',
+        ].includes(e.code) ||
+        (!e.code &&
+          /^(Connection terminated|Connection timeout|timeout expired|read ECONNRESET|stream ended|socket hang up)/i.test(
+            e.message,
+          ));
+      if (!network || attempt >= 3) throw e;
+      await delay(60000 * attempt);
+    }
   }
 }
 
@@ -110,7 +159,13 @@ async function run(config) {
     checked = [];
   verifyReceipt(proof, config.databases, started);
   for (const db of config.databases) {
-    const result = await transfer(config, db);
+    const result = await retrySite(
+      () => transfer(config, db),
+      () => {
+        assert.deepEqual(read(), proof);
+        verifyReceipt(proof, config.databases, Date.now());
+      },
+    );
     checked.push({ name: db.name, ...result });
     console.log(new Date().toISOString(), db.name, result);
   }
@@ -125,7 +180,10 @@ async function run(config) {
   fs.renameSync(config.output + '.tmp', config.output);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   setTimeout(() => process.exit(124), 35 * 60000).unref();
   try {
     await run(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')));
