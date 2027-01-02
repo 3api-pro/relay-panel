@@ -21,14 +21,42 @@ try {
   installed = true;
   await admin(`begin;create role wg_east nologin;create role wg_west nologin;
  grant usage on schema writer_guard to wg_east,wg_west;
- grant execute on function writer_guard.admit(text,bigint,text,text,text),writer_guard.finish(text,bigint,uuid,text) to wg_east,wg_west;commit`);
+ grant execute on function writer_guard.admit(text,bigint,text,text,text),writer_guard.admit(text,bigint,text,text,text,uuid),writer_guard.finish(text,bigint,uuid,text) to wg_east,wg_west;commit`);
   roles = true;
   const [east, peer, west] = await Promise.all(
     ['wg_east', 'wg_east', 'wg_west'].map(connect),
   );
+  await admin(`insert into writer_guard.sites(site,owner_login) values('native','region_a');
+    insert into writer_guard.slots values ('native','wg_east','region_a','native-owner'),
+    ('native','wg_west','region_a','native-http-web')`);
+  const native = (client, job, id, parent = null) =>
+    client("select writer_guard.admit('native',1,$1,$2,repeat('b',64),$3) v", [
+      job,
+      id,
+      parent,
+    ]);
+  const close = (client, ticket) =>
+    client("select writer_guard.finish('native',1,$1,'ok')", [ticket]);
+  await assert.rejects(native(east, '', 'bare'), /process ticket required/);
+  const owner = await native(east, 'native-owner', 'p');
+  await assert.rejects(native(peer, 'native-owner', 'p2'), /one_job/);
+  await assert.rejects(
+    native(west, 'native-owner', 'bad'),
+    /process ticket required/,
+  );
+  const web = await native(west, 'native-http-web', 'web');
+  await assert.rejects(native(east, '', 'foreign', web), /inactive process/);
+  const t = await native(west, '', 'request', web);
+  assert.equal(await native(east, '', 'request', owner), null);
+  await assert.rejects(close(east, t), /invalid receipt/);
+  await assert.rejects(close(west, web), /requests pending/);
+  await close(west, t);
+  await close(west, web);
+  await assert.rejects(native(west, '', 'late', web), /inactive process/);
+  await close(east, owner);
   for (const s of ['one', 'two', 'three', 'four']) {
     await admin(
-      "insert into writer_guard.sites(site,owner_login) values($1,'wg_east')",
+      "insert into writer_guard.sites(site,owner_login,native_only) values($1,'wg_east',false)",
       [s],
     );
     await admin(
